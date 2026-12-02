@@ -8,16 +8,20 @@
   },
   "scripts": {
     "prebuild": "rm -rf dist",
-    "build": "tsup src/interfaces/cli/index.ts --dts --format cjs --target node20 --out-dir dist",
-    "build:dev": "tsup src/interfaces/cli/index.ts --dts --sourcemap --format cjs --target node20 --out-dir dist",
-    "build:watch": "tsup src/interfaces/cli/index.ts --dts --sourcemap --format cjs --target node20 --out-dir dist --watch",
+    "build": "tsdown src/interfaces/cli/index.ts --format cjs --platform node --target node24 --no-fixed-extension --out-dir dist",
+    "build:dev": "tsdown src/interfaces/cli/index.ts --format cjs --platform node --target node24 --no-fixed-extension --out-dir dist --sourcemap",
+    "build:watch": "tsdown src/interfaces/cli/index.ts --format cjs --platform node --target node24 --no-fixed-extension --out-dir dist --sourcemap --watch",
     "dev": "tsx src/interfaces/cli/index.ts",
-    "test": "NODE_OPTIONS='--max-old-space-size=2048' vitest --no-file-parallelism",
-    "test:coverage": "NODE_OPTIONS='--max-old-space-size=2048' vitest --coverage",
-    "lint": "eslint src/ --ext .ts",
-    "lint:fix": "eslint src/ --ext .ts --fix",
-    "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\"",
+    "pretest": "npm run build",
+    "test": "NODE_OPTIONS='--max-old-space-size=2048' vitest run",
+    "test:watch": "NODE_OPTIONS='--max-old-space-size=2048' vitest",
+    "pretest:coverage": "npm run build",
+    "test:coverage": "NODE_OPTIONS='--max-old-space-size=2048' vitest run --coverage",
+    "lint": "biome lint src tests",
+    "lint:fix": "biome lint --write src tests",
+    "format": "biome format --write src tests",
+    "format:check": "biome format src tests",
+    "check": "biome check src tests",
     "typecheck": "tsc --noEmit",
     "typecheck:dev": "tsc --noEmit --project tsconfig.dev.json"
   },
@@ -44,25 +48,22 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^24.22.3 || >=26.13.1"
   },
   "dependencies": {
-    "commander": "^14.0.1",
-    "neverthrow": "^8.2.0",
-    "reflect-metadata": "^0.2.2",
-    "tsyringe": "^4.10.0",
-    "zod": "^4.1.12"
+    "commander": "15.1.0",
+    "neverthrow": "8.2.0",
+    "reflect-metadata": "0.2.2",
+    "tsyringe": "4.10.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.6.2",
-    "@typescript-eslint/eslint-plugin": "^8.44.1",
-    "@typescript-eslint/parser": "^8.44.1",
-    "@vitest/coverage-v8": "^3.2.4",
-    "eslint": "^9.36.0",
-    "prettier": "^3.6.2",
-    "tsup": "^8.5.0",
-    "tsx": "^4.20.6",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.8",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
   }
 }

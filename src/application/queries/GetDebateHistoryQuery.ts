@@ -4,9 +4,9 @@
  * Rationale: Separates read operations from write operations
  */
 
-import { SimulationId } from '../../core/value-objects/SimulationId';
-import { AgentId } from '../../core/value-objects/AgentId';
-import { ArgumentType } from '../../simulations/debate';
+import type { SimulationId } from '../../core/value-objects/SimulationId';
+import type { AgentId } from '../../core/value-objects/AgentId';
+import type { ArgumentType } from '../../simulations/debate';
 
 export interface GetDebateHistoryQuery {
   readonly simulationId?: SimulationId; // Optional - defaults to active

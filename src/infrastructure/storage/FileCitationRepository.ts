@@ -5,9 +5,9 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import {
-  ICitationRepository,
+  type ICitationRepository,
   CitationStorageError,
   CitationNotFoundError,
   CitationResolutionError,
@@ -15,10 +15,10 @@ import {
 import { Citation } from '../../core/entities/Citation';
 import { CitationId } from '../../core/value-objects/CitationId';
 import type { SimulationId } from '../../core/value-objects/SimulationId';
-import { CitationType } from '../../core/value-objects/CitationType';
+import type { CitationType } from '../../core/value-objects/CitationType';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import { ObjectStorage } from './ObjectStorage';
-import { HashResolver } from './HashResolver';
+import type { ObjectStorage } from './ObjectStorage';
+import type { HashResolver } from './HashResolver';
 import { Tokens } from '../../shared/tokens';
 import {
   CitationDataSchema,

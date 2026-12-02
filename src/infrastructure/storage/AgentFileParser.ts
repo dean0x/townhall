@@ -5,7 +5,7 @@
  */
 
 import { promises as fs } from 'fs';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { ValidationError, StorageError } from '../../shared/errors';
 import { Agent } from '../../core/entities/Agent';
 import { AgentIdGenerator } from '../../core/value-objects/AgentId';

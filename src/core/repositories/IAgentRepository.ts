@@ -4,14 +4,14 @@
  * Rationale: Agents defined as markdown files with YAML frontmatter
  */
 
-import { Result } from '../../shared/result';
-import {
+import type { Result } from '../../shared/result';
+import type {
   NotFoundError,
   StorageError,
   ValidationError,
 } from '../../shared/errors';
-import { Agent } from '../entities/Agent';
-import { AgentId } from '../value-objects/AgentId';
+import type { Agent } from '../entities/Agent';
+import type { AgentId } from '../value-objects/AgentId';
 
 export interface AgentMetadata {
   readonly id: AgentId;

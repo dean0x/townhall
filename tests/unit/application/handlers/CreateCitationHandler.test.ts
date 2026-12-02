@@ -17,6 +17,8 @@ import { DebateSimulation } from '../../../../src/simulations/debate';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { CitationType } from '../../../../src/core/value-objects/CitationType';
+import { Citation } from '../../../../src/core/entities/Citation';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('CreateCitationHandler', () => {
   let handler: CreateCitationHandler;
@@ -103,19 +105,23 @@ describe('CreateCitationHandler', () => {
       }
     });
 
-    it('should reject missing type', async () => {
-      const command = {
-        source: 'Test Source',
-      } as CreateCitationCommand;
+    it.each([
+      ['omitted', {}],
+      ['undefined', { type: undefined }],
+      ['null', { type: null }],
+      ['empty', { type: '' }],
+    ])(
+      'returns a required type error when the type is %s',
+      async (_label, fields) => {
+        const command: unknown = { source: 'Test Source', ...fields };
 
-      const result = await handler.handle(command);
+        const result = await handler.handle(command as CreateCitationCommand);
 
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error).toBeInstanceOf(ValidationError);
-        expect(result.error.message).toContain('type is required');
+        const error = expectErr(result);
+        expect(error).toBeInstanceOf(ValidationError);
+        expect(error.message).toBe('Citation type is required');
       }
-    });
+    );
 
     it('should reject year before 1000', async () => {
       const command: CreateCitationCommand = {
@@ -344,6 +350,47 @@ describe('CreateCitationHandler', () => {
   });
 
   describe('Successful Creation', () => {
+    it.each(['url', 'doi', 'quote'] as const)(
+      'saves a citation without the empty %s',
+      async (field) => {
+        const timestamp = TimestampGenerator.fromDate(
+          new Date('2025-01-26T10:00:00.000Z')
+        );
+        const simulationId = expectOk(
+          SimulationIdGenerator.fromHash('1'.repeat(64))
+        );
+        const simulation = expectOk(
+          DebateSimulation.reconstitute(
+            simulationId,
+            'Test Debate',
+            timestamp,
+            'active',
+            [],
+            [],
+            []
+          )
+        );
+        const source = 'Test Source';
+        const type = CitationType.PAPER;
+        const baseline = Citation.create(source, type, {}, cryptoService);
+        const save = vi
+          .mocked(mockCitationRepo.save)
+          .mockResolvedValue(ok(baseline.id));
+        vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+          ok(simulation)
+        );
+
+        const result = await handler.handle({ source, type, [field]: '' });
+
+        expect(expectOk(result)).toBe(baseline.id);
+        expect(save).toHaveBeenCalledWith(
+          expect.objectContaining({ id: baseline.id }),
+          simulationId
+        );
+        expect(save.mock.calls[0]?.[0].metadata).toStrictEqual({});
+      }
+    );
+
     it('should create citation with required fields only', async () => {
       const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
         'Test',

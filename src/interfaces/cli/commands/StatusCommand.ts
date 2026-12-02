@@ -4,10 +4,10 @@
  * Rationale: Shows current simulation context (Git-like status)
  */
 
-import { Command } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
+import type { Command } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok } from '../../../shared/result';
+import type { DomainError, ValidationError } from '../../../shared/errors';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
 
 export class StatusCommand extends BaseCommand {

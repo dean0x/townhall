@@ -207,24 +207,32 @@ After initialization, Townhall creates:
 
 ## Development
 
+Use Node.js `^24.22.3 || >=26.13.1` and npm 11. The `.nvmrc` file specifies Node.js `26.14.0`.
+
 ```bash
 # Install dependencies
-npm install
+npm ci
 
-# Build the project
-npm run build
-
-# Run tests
+# Run tests once (builds the CLI first)
 npm test
 
-# Type checking
+# Build the CLI before you start watch mode
+npm run build
+
+# Run tests in watch mode
+npm run test:watch
+
+# Check types
 npm run typecheck
 
-# Linting
+# Check for lint errors
 npm run lint
 
-# Format code
-npm run format
+# Check code format
+npm run format:check
+
+# Run the Biome checks
+npm run check
 ```
 
 ## Architecture Principles

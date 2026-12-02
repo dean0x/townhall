@@ -4,7 +4,7 @@
  * Rationale: Encapsulates vote data with validation
  */
 
-import { AgentId } from './AgentId';
+import type { AgentId } from './AgentId';
 import { TimestampGenerator } from './Timestamp';
 
 export interface VoteCreateParams {

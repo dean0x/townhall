@@ -9,7 +9,7 @@
  */
 
 import { z } from 'zod';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { StorageError } from '../../shared/errors';
 
 // =============================================================================

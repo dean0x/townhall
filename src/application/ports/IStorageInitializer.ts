@@ -7,8 +7,8 @@
  * without depending on concrete infrastructure implementations.
  */
 
-import { Result } from '../../shared/result';
-import { StorageError } from '../../shared/errors';
+import type { Result } from '../../shared/result';
+import type { StorageError } from '../../shared/errors';
 
 export interface IStorageInitializer {
   /**

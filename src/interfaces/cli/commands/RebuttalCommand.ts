@@ -4,22 +4,25 @@
  * Rationale: Separates CLI concerns from business logic with proper error propagation
  */
 
-import { Command } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { ICommandBus } from '../../../application/handlers/CommandBus';
+import type { Command } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { IArgumentRepository } from '../../../simulations/debate/repositories';
-import { SubmitRebuttalCommand } from '../../../application/commands/SubmitRebuttalCommand';
-import { SubmitRebuttalResult } from '../../../application/handlers/SubmitRebuttalHandler';
+import type { SubmitRebuttalCommand } from '../../../application/commands/SubmitRebuttalCommand';
+import type { SubmitRebuttalResult } from '../../../application/handlers/SubmitRebuttalHandler';
 import {
-  RebuttalType,
-  ArgumentContent,
+  type RebuttalType,
+  type ArgumentContent,
   ArgumentType,
-  ArgumentId,
+  type ArgumentId,
   ArgumentIdGenerator,
 } from '../../../simulations/debate';
-import { AgentIdGenerator, AgentId } from '../../../core/value-objects/AgentId';
+import {
+  AgentIdGenerator,
+  type AgentId,
+} from '../../../core/value-objects/AgentId';
 
 interface RebuttalOptions {
   target: string;

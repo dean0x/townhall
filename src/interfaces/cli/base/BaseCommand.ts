@@ -5,9 +5,9 @@
  */
 
 import { Command } from 'commander';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { ILogger } from '../../../application/ports/ILogger';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { ILogger } from '../../../application/ports/ILogger';
 
 export interface CommandContext {
   logger: ILogger;

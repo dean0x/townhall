@@ -4,7 +4,7 @@
  * Rationale: Encapsulates voting requirements
  */
 
-import { AgentId } from '../../core/value-objects/AgentId';
+import type { AgentId } from '../../core/value-objects/AgentId';
 
 export interface VoteToCloseCommand {
   readonly agentId: AgentId;

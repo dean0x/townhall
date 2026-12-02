@@ -8,11 +8,11 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result } from '../../shared/result';
-import { StorageError } from '../../shared/errors';
-import { ICommandHandler } from './CommandBus';
-import { InitializeRepositoryCommand } from '../commands/InitializeRepositoryCommand';
-import { IStorageInitializer } from '../ports/IStorageInitializer';
+import type { Result } from '../../shared/result';
+import type { StorageError } from '../../shared/errors';
+import type { ICommandHandler } from './CommandBus';
+import type { InitializeRepositoryCommand } from '../commands/InitializeRepositoryCommand';
+import type { IStorageInitializer } from '../ports/IStorageInitializer';
 import { Tokens } from '../../shared/tokens';
 
 @injectable()

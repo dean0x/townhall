@@ -5,28 +5,28 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err, propagateError } from '../../shared/result';
+import { type Result, ok, err, propagateError } from '../../shared/result';
 import { NotFoundError, StorageError } from '../../shared/errors';
 import type { IArgumentRepository } from '../../simulations/debate/repositories/IArgumentRepository';
 import {
   Argument,
-  ArgumentContent,
+  type ArgumentContent,
   Rebuttal,
   VALID_REBUTTAL_TYPES,
   Concession,
   VALID_CONCESSION_TYPES,
-  ArgumentId,
+  type ArgumentId,
   ArgumentIdGenerator,
   parseArgumentType,
 } from '../../simulations/debate';
 import {
-  SimulationId,
+  type SimulationId,
   SimulationIdGenerator,
 } from '../../core/value-objects/SimulationId';
-import { AgentId } from '../../core/value-objects/AgentId';
+import type { AgentId } from '../../core/value-objects/AgentId';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import { ICryptoService } from '../../core/services/ICryptoService';
-import { ObjectStorage } from './ObjectStorage';
+import type { ICryptoService } from '../../core/services/ICryptoService';
+import type { ObjectStorage } from './ObjectStorage';
 import { Tokens } from '../../shared/tokens';
 import {
   ArgumentDataSchema,

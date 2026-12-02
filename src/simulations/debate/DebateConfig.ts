@@ -4,7 +4,7 @@
  * Rationale: Enables registry to create debates without knowing concrete implementation
  */
 
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import type {
   ISimulationTypeConfig,
@@ -12,14 +12,14 @@ import type {
   SimulationTypeInfo,
 } from '../../core/simulation/ISimulationConfig';
 import { SimulationTypeFactory } from '../../core/simulation/SimulationType';
-import { Timestamp } from '../../core/value-objects/Timestamp';
+import type { Timestamp } from '../../core/value-objects/Timestamp';
 import type { ICryptoService } from '../../core/services/ICryptoService';
 import {
   DebateSimulation,
-  DebateSimulationConfig,
+  type DebateSimulationConfig,
   DEFAULT_DEBATE_CONFIG,
 } from './DebateSimulation';
-import { DebateStatus } from './value-objects/DebateStatus';
+import type { DebateStatus } from './value-objects/DebateStatus';
 import { ARGUMENT_ACTION_TYPE } from './entities/Argument';
 import { REBUTTAL_ACTION_TYPE } from './entities/Rebuttal';
 import { CONCESSION_ACTION_TYPE } from './entities/Concession';

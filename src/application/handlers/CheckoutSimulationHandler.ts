@@ -5,10 +5,10 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
-import { NotFoundError, StorageError } from '../../shared/errors';
-import { ICommandHandler } from './CommandBus';
-import { CheckoutSimulationCommand } from '../commands/CheckoutSimulationCommand';
+import { type Result, ok, err } from '../../shared/result';
+import type { NotFoundError, StorageError } from '../../shared/errors';
+import type { ICommandHandler } from './CommandBus';
+import type { CheckoutSimulationCommand } from '../commands/CheckoutSimulationCommand';
 import type { IDebateRepository } from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
 

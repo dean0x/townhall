@@ -7,19 +7,19 @@
 import { injectable, inject } from 'tsyringe';
 import { promises as fs } from 'fs';
 import { join, basename, resolve, relative } from 'path';
-import { Result, ok, err, propagateError } from '../../shared/result';
+import { type Result, ok, err, propagateError } from '../../shared/result';
 import {
   NotFoundError,
   StorageError,
-  ValidationError,
+  type ValidationError,
 } from '../../shared/errors';
-import {
+import type {
   IAgentRepository,
   AgentMetadata,
 } from '../../core/repositories/IAgentRepository';
-import { ILogger } from '../../application/ports/ILogger';
-import { Agent } from '../../core/entities/Agent';
-import { AgentId } from '../../core/value-objects/AgentId';
+import type { ILogger } from '../../application/ports/ILogger';
+import type { Agent } from '../../core/entities/Agent';
+import type { AgentId } from '../../core/value-objects/AgentId';
 import { AgentFileParser } from './AgentFileParser';
 import { Tokens } from '../../shared/tokens';
 import { hasErrorCode, isNodeSystemError } from './NodeSystemError';

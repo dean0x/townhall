@@ -5,15 +5,15 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { NotFoundError, ConflictError } from '../../shared/errors';
-import { ICommandHandler } from './CommandBus';
-import { VoteToCloseCommand } from '../commands/VoteToCloseCommand';
+import type { ICommandHandler } from './CommandBus';
+import type { VoteToCloseCommand } from '../commands/VoteToCloseCommand';
 import type { IDebateRepository } from '../../simulations/debate/repositories';
-import { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import { VoteCalculator } from '../../simulations/debate';
+import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import type { VoteCalculator } from '../../simulations/debate';
 import { DebateStatus } from '../../simulations/debate';
-import { ITimestampService } from '../../core/services/ITimestampService';
+import type { ITimestampService } from '../../core/services/ITimestampService';
 import { Vote } from '../../core/value-objects/Vote';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';

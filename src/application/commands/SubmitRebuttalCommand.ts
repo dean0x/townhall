@@ -4,8 +4,8 @@
  * Rationale: Encapsulates rebuttal-specific requirements
  */
 
-import { AgentId } from '../../core/value-objects/AgentId';
-import {
+import type { AgentId } from '../../core/value-objects/AgentId';
+import type {
   ArgumentId,
   ArgumentType,
   ArgumentContent,

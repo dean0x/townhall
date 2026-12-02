@@ -3,7 +3,9 @@
  * Tests Result type migration and rebuttal-specific validation
  */
 
+import 'reflect-metadata';
 import { describe, it, expect } from 'vitest';
+import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
 import {
   Rebuttal,
   CreateRebuttalParams,
@@ -54,6 +56,37 @@ describe('Rebuttal Entity', () => {
   });
 
   describe('Factory method - create()', () => {
+    it('assigns the fixed ID for a logical rebuttal', () => {
+      const realCrypto = new NodeCryptoService();
+      const rebuttal = expectOk(
+        Rebuttal.create(
+          {
+            ...createBaseRebuttalParams('logical'),
+            agentId: expectOk(
+              AgentIdGenerator.fromString(
+                '12345678-1234-4234-8234-123456789abc'
+              )
+            ),
+            simulationId: expectOk(
+              SimulationIdGenerator.fromHash('1'.repeat(64))
+            ),
+            timestamp: expectOk(
+              TimestampGenerator.fromString('2025-01-26T10:00:00.000Z')
+            ),
+            targetArgumentId: ArgumentIdGenerator.fromContent(
+              'target argument',
+              realCrypto
+            ),
+          },
+          realCrypto
+        )
+      );
+
+      expect(rebuttal.id).toBe(
+        '0445d686c1b4268a79c5e82270c6a94326937c286df599abf29ae19d9c16960e'
+      );
+    });
+
     it('should create logical rebuttal with valid parameters', () => {
       const params = createBaseRebuttalParams('logical');
 

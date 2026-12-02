@@ -3,7 +3,9 @@
  * Tests citation creation, content addressing, and metadata handling
  */
 
+import 'reflect-metadata';
 import { describe, it, expect } from 'vitest';
+import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
 import { Citation } from '../../../../src/core/entities/Citation';
 import {
   CitationType,
@@ -80,6 +82,28 @@ describe('Citation Entity', () => {
   });
 
   describe('Content-addressed ID generation', () => {
+    it.each([
+      ['undefined page and year', {}],
+      ['zero page', { page: 0 }],
+      ['NaN page', { page: Number.NaN }],
+      ['zero year', { year: 0 }],
+      ['NaN year', { year: Number.NaN }],
+      ['empty DOI', { doi: '' }],
+      ['empty URL', { url: '' }],
+      ['empty quote', { quote: '' }],
+    ])('uses the same SHA-256 ID with %s', (_case, metadata) => {
+      const citation = Citation.create(
+        'Reference Paper',
+        CitationType.PAPER,
+        metadata,
+        new NodeCryptoService()
+      );
+
+      expect(citation.id).toBe(
+        '3233d051530e063d9a73f1230338ed30f419fd2e08555b1a1ba6590d7ac8175b'
+      );
+    });
+
     it('should generate deterministic ID from citation content', () => {
       const citation1 = Citation.create(
         'Same Source',

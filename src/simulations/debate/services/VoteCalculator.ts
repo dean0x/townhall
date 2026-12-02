@@ -10,12 +10,12 @@
  * providing debate-specific API that takes DebateSimulation as parameter.
  */
 
-import { Result, ok, err } from '../../../shared/result';
+import { type Result, ok, err } from '../../../shared/result';
 import { BusinessRuleError } from '../../../shared/errors';
 import {
   GenericVoteCalculator,
-  VotingRules as CoreVotingRules,
-  VoteStatus as CoreVoteStatus,
+  type VotingRules as CoreVotingRules,
+  type VoteStatus as CoreVoteStatus,
 } from '../../../core/voting';
 import type { AgentId } from '../../../core/value-objects/AgentId';
 import type { DebateSimulation } from '../DebateSimulation';

@@ -4,10 +4,10 @@
  * Rationale: Encapsulates complex validation rules for different argument types
  */
 
-import { Result, ok, err } from '../../../shared/result';
+import { type Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
 import { ArgumentType } from '../value-objects/ArgumentType';
-import {
+import type {
   DeductiveStructure,
   InductiveStructure,
   EmpiricalStructure,

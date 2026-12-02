@@ -10,7 +10,7 @@
  * - Relationship queries
  */
 
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { BusinessRuleError } from '../../shared/errors';
 import type { ActionId } from '../simulation/IAction';
 import type { IRelationship } from './IRelationship';

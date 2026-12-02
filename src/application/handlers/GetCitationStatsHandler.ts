@@ -9,15 +9,15 @@
  */
 
 import { inject, injectable } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
-import {
+import { type Result, ok, err } from '../../shared/result';
+import type {
   GetCitationStatsQuery,
   CitationStats,
 } from '../queries/GetCitationStatsQuery';
-import { ICitationRepository } from '../../core/repositories/ICitationRepository';
+import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
 import type { SimulationId } from '../../core/value-objects/SimulationId';
 import { isPeerReviewed } from '../../core/value-objects/CitationType';
-import { IQueryHandler } from './QueryBus';
+import type { IQueryHandler } from './QueryBus';
 import { ValidationError } from '../../shared/errors';
 import { Tokens } from '../../shared/tokens';
 

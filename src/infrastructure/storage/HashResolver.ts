@@ -5,9 +5,9 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { NotFoundError, ConflictError } from '../../shared/errors';
-import { ObjectStorage } from './ObjectStorage';
+import type { ObjectStorage } from './ObjectStorage';
 import { Tokens } from '../../shared/tokens';
 
 export interface IHashResolver {

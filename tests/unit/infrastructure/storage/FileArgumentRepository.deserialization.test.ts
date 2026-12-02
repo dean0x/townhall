@@ -16,7 +16,8 @@ import { ArgumentType } from '../../../../src/simulations/debate';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
-import { expectOk } from '../../../helpers/result-assertions';
+import { StorageError } from '../../../../src/shared/errors';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('FileArgumentRepository - Deserialization Refactoring', () => {
@@ -47,6 +48,43 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
   });
 
   describe('Base Argument deserialization', () => {
+    it.each(['findById', 'findBySimulation'])(
+      '%s returns a deserialize error for a deductive record with an inductive structure',
+      async (method) => {
+        const id = 'a'.repeat(64);
+        expectOk(
+          await storage.store('arguments', {
+            id,
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Both lamps use the same switch.',
+              structure: {
+                observations: ['Lamp A is on.', 'Lamp B is on.'],
+                generalization: 'Both lamps use the same switch.',
+                confidence: 0.8,
+              },
+            },
+            timestamp: mockTimestamp,
+            simulationId: mockSimulationId,
+            metadata: {
+              hash: id,
+              shortHash: id.slice(0, 7),
+              sequenceNumber: 0,
+            },
+          })
+        );
+
+        const error =
+          method === 'findById'
+            ? expectErr(await repository.findById(id))
+            : expectErr(await repository.findBySimulation(mockSimulationId));
+
+        expect(error).toBeInstanceOf(StorageError);
+        expect(error).toMatchObject({ operation: 'deserialize' });
+      }
+    );
+
     it('should deserialize a basic deductive argument', async () => {
       const content = {
         text: 'All humans are mortal. Socrates is human. Therefore, Socrates is mortal.',

@@ -4,7 +4,7 @@
  * Rationale: Type-safe discrimination of simulation types
  */
 
-import { Brand } from '../../shared/types';
+import type { Brand } from '../../shared/types';
 
 /**
  * Known simulation types in the system.

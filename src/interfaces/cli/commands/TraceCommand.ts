@@ -4,14 +4,14 @@
  * Rationale: Displays argument lineage and response chains
  */
 
-import { Command } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { IQueryBus } from '../../../application/handlers/QueryBus';
-import { GetArgumentChainQuery } from '../../../application/queries/GetArgumentChainQuery';
-import { GetArgumentChainResult } from '../../../application/handlers/GetArgumentChainHandler';
-import { ArgumentId } from '../../../simulations/debate';
+import type { Command } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { IQueryBus } from '../../../application/handlers/QueryBus';
+import type { GetArgumentChainQuery } from '../../../application/queries/GetArgumentChainQuery';
+import type { GetArgumentChainResult } from '../../../application/handlers/GetArgumentChainHandler';
+import type { ArgumentId } from '../../../simulations/debate';
 
 interface ValidatedTraceOptions {
   argumentId: ArgumentId;

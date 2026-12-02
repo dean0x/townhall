@@ -6,18 +6,18 @@
 
 import { injectable, inject } from 'tsyringe';
 import { Command } from 'commander';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { DomainError, InternalError } from '../../shared/errors';
-import { ICommandBus } from '../../application/handlers/CommandBus';
-import { IQueryBus } from '../../application/handlers/QueryBus';
-import { ILogger } from '../../application/ports/ILogger';
+import type { ICommandBus } from '../../application/handlers/CommandBus';
+import type { IQueryBus } from '../../application/handlers/QueryBus';
+import type { ILogger } from '../../application/ports/ILogger';
 import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../simulations/debate/repositories';
 import type { ObjectStorage as _ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
 import { Tokens } from './container-config';
-import { CommandContext } from './base/BaseCommand';
+import type { CommandContext } from './base/BaseCommand';
 
 // All commands with Result types
 import { ArgumentCommand } from './commands/ArgumentCommand';

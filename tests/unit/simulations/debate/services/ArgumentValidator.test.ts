@@ -4,6 +4,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import type {
+  DeductiveStructure,
+  EmpiricalStructure,
+  InductiveStructure,
+} from '../../../../../src/simulations/debate/entities/Argument';
+import { expectErr } from '../../../../helpers/result-assertions';
 import {
   ArgumentValidator,
   ArgumentType,
@@ -11,6 +17,35 @@ import {
 
 describe('ArgumentValidator Service', () => {
   const validator = new ArgumentValidator();
+
+  it('returns an error when premises are absent', () => {
+    const structure: unknown = { conclusion: 'The lamp is on.' };
+    const result = validator.validateDeductive(structure as DeductiveStructure);
+
+    expect(expectErr(result).message).toBe(
+      'Deductive arguments require at least 2 premises'
+    );
+  });
+
+  it('returns an error when observations are absent', () => {
+    const structure: unknown = {
+      generalization: 'The lamps use the same switch.',
+    };
+    const result = validator.validateInductive(structure as InductiveStructure);
+
+    expect(expectErr(result).message).toBe(
+      'Inductive arguments require at least 2 observations'
+    );
+  });
+
+  it('returns an error when evidence is absent', () => {
+    const structure: unknown = { claim: 'The lamp uses less power.' };
+    const result = validator.validateEmpirical(structure as EmpiricalStructure);
+
+    expect(expectErr(result).message).toBe(
+      'Empirical arguments require at least one piece of evidence'
+    );
+  });
 
   describe('Deductive argument validation', () => {
     it('should validate correct deductive structure', () => {

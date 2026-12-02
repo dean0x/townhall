@@ -7,13 +7,13 @@
 
 import { CitationId } from '../value-objects/CitationId';
 import {
-  CitationType,
+  type CitationType,
   isPeerReviewed as checkPeerReviewed,
   getCredibilityScore as getTypeCredibility,
 } from '../value-objects/CitationType';
 import type { Timestamp } from '../value-objects/Timestamp';
 import { TimestampGenerator } from '../value-objects/Timestamp';
-import { ICryptoService } from '../services/ICryptoService';
+import type { ICryptoService } from '../services/ICryptoService';
 
 export interface CitationMetadata {
   readonly doi?: string; // Digital Object Identifier

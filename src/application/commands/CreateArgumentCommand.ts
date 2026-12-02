@@ -4,9 +4,9 @@
  * Rationale: Type-safe operation parameters
  */
 
-import { AgentId } from '../../core/value-objects/AgentId';
-import { ArgumentType, ArgumentContent } from '../../simulations/debate';
-import { CitationId } from '../../core/value-objects/CitationId';
+import type { AgentId } from '../../core/value-objects/AgentId';
+import type { ArgumentType, ArgumentContent } from '../../simulations/debate';
+import type { CitationId } from '../../core/value-objects/CitationId';
 
 export interface CreateArgumentCommand {
   readonly agentId: AgentId;

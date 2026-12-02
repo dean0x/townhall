@@ -4,7 +4,7 @@
  * Rationale: Provides debate structure analysis
  */
 
-import { ArgumentId } from '../../simulations/debate';
+import type { ArgumentId } from '../../simulations/debate';
 
 export interface GetArgumentChainQuery {
   readonly rootArgumentId: ArgumentId;

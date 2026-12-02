@@ -4,14 +4,17 @@
  * Rationale: Separates CLI concerns from business logic with proper error propagation
  */
 
-import { Command } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { ICommandBus } from '../../../application/handlers/CommandBus';
-import { VoteToCloseCommand } from '../../../application/commands/VoteToCloseCommand';
-import { VoteToCloseResult } from '../../../application/handlers/VoteToCloseHandler';
-import { AgentIdGenerator, AgentId } from '../../../core/value-objects/AgentId';
+import type { Command } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
+import type { VoteToCloseCommand } from '../../../application/commands/VoteToCloseCommand';
+import type { VoteToCloseResult } from '../../../application/handlers/VoteToCloseHandler';
+import {
+  AgentIdGenerator,
+  type AgentId,
+} from '../../../core/value-objects/AgentId';
 
 interface VoteOptions {
   agent: string;

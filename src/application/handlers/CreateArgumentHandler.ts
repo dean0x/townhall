@@ -5,23 +5,23 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { ValidationError, NotFoundError } from '../../shared/errors';
-import { ICommandHandler } from './CommandBus';
-import { CreateArgumentCommand } from '../commands/CreateArgumentCommand';
+import type { ICommandHandler } from './CommandBus';
+import type { CreateArgumentCommand } from '../commands/CreateArgumentCommand';
 import type {
   IDebateRepository,
   IArgumentRepository,
 } from '../../simulations/debate/repositories';
-import { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import { ICitationRepository } from '../../core/repositories/ICitationRepository';
+import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
 import {
-  ArgumentValidator,
+  type ArgumentValidator,
   Argument,
-  ArgumentId,
+  type ArgumentId,
 } from '../../simulations/debate';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import { ICryptoService } from '../../core/services/ICryptoService';
+import type { ICryptoService } from '../../core/services/ICryptoService';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
 import {

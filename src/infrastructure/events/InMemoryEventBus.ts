@@ -5,7 +5,7 @@
  */
 
 import { injectable } from 'tsyringe';
-import { IEventBus, DomainEvent } from '../../application/ports/IEventBus';
+import type { IEventBus, DomainEvent } from '../../application/ports/IEventBus';
 
 type EventHandler = (event: DomainEvent) => Promise<void>;
 

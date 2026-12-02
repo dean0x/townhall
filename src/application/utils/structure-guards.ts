@@ -3,7 +3,7 @@
  * These allow TypeScript to narrow types without unsafe 'as any' casts
  */
 
-import {
+import type {
   ArgumentStructure,
   DeductiveStructure,
   InductiveStructure,
