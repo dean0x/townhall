@@ -6,9 +6,9 @@
  */
 
 import 'reflect-metadata';
-import { promises as fs } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 
@@ -336,7 +336,7 @@ describe('ObjectStorage Security Tests', () => {
       // This tests the final path validation
       // Even if type/id validation somehow fails, path validation should catch it
       const result = await storage.store('arguments', {
-        id: 'a'.repeat(100) + '/../../../etc/passwd',
+        id: `${'a'.repeat(100)}/../../../etc/passwd`,
         data: 'malicious',
       });
 
@@ -347,7 +347,7 @@ describe('ObjectStorage Security Tests', () => {
     it('should prevent path traversal with multiple ../ in retrieve()', async () => {
       const result = await storage.retrieve(
         'arguments',
-        'a'.repeat(100) + '/../../../etc/passwd'
+        `${'a'.repeat(100)}/../../../etc/passwd`
       );
 
       // Should be caught by ID validation first, but if not, path validation catches it

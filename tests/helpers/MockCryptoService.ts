@@ -3,7 +3,7 @@
  * Provides predictable values for UUIDs and hashes
  */
 
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { ICryptoService } from '../../src/core/services/ICryptoService';
 
 /**

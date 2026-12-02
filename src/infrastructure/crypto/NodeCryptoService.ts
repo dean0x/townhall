@@ -4,7 +4,7 @@
  * Rationale: Isolates Node.js dependencies from Core layer
  */
 
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { injectable } from 'tsyringe';
 import type { ICryptoService } from '../../core/services/ICryptoService';
 

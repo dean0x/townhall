@@ -6,9 +6,9 @@
  */
 
 import 'reflect-metadata';
-import { promises as fs } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { Agent } from '../../../../src/core/entities/Agent';
@@ -463,7 +463,7 @@ Outside
     });
 
     it('should handle very long file paths', async () => {
-      const longId = 'agent-' + 'a'.repeat(200);
+      const longId = `agent-${'a'.repeat(200)}`;
       const longPath = join(agentsDir, `${longId}.md`);
 
       // Create the file first

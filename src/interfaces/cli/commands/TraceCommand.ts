@@ -140,7 +140,7 @@ export class TraceCommand extends BaseCommand {
 
     // Truncate summary if too long
     if (summary.length > 60) {
-      summary = summary.substring(0, 57) + '...';
+      summary = `${summary.substring(0, 57)}...`;
     }
 
     console.log(

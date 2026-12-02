@@ -3,9 +3,9 @@
  * Tests the full debate simulation flow
  */
 
-import { execSync } from 'child_process';
-import { existsSync, rmSync } from 'fs';
-import { join } from 'path';
+import { execSync } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('Townhall CLI E2E Workflow', () => {
@@ -38,7 +38,7 @@ describe('Townhall CLI E2E Workflow', () => {
     const agentDir = join(process.cwd(), '.townhall', 'agents');
     const agentFile = join(agentDir, 'test-agent.md');
 
-    const fs = await import('fs/promises');
+    const fs = await import('node:fs/promises');
     await fs.mkdir(agentDir, { recursive: true });
 
     // Write exactly the same format that works manually
@@ -115,7 +115,7 @@ A test agent for debugging purposes.`,
       expect(logResult).toContain('[active]');
 
       // Check if agent file still exists before voting
-      const fs = require('fs');
+      const fs = require('node:fs');
       const agentFilePath = join(
         process.cwd(),
         '.townhall',

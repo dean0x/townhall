@@ -177,7 +177,7 @@ export class RebuttalCommand extends BaseCommand {
     const rebuttal = result.value;
     this.displaySuccess('Rebuttal submitted', {
       ID: `${rebuttal.argumentId.slice(0, 12)}... (short: ${rebuttal.shortHash})`,
-      Target: validatedOptions.targetArgumentId.slice(0, 12) + '...',
+      Target: `${validatedOptions.targetArgumentId.slice(0, 12)}...`,
       Type: validatedOptions.rebuttalType,
       Confidence: `${validatedOptions.confidence}%`,
       Timestamp: new Date(rebuttal.timestamp).toLocaleString(),

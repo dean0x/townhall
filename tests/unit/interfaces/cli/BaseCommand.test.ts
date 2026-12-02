@@ -144,7 +144,7 @@ describe('BaseCommand', () => {
     });
 
     it('should display success messages properly', () => {
-      const displaySuccess = testCommand['displaySuccess'].bind(testCommand);
+      const displaySuccess = testCommand.displaySuccess.bind(testCommand);
 
       displaySuccess('Operation successful', {
         ID: '12345',
@@ -161,7 +161,7 @@ describe('BaseCommand', () => {
 
   describe('error handling', () => {
     it('should format different error types correctly', () => {
-      const handleError = testCommand['handleError'].bind(testCommand);
+      const handleError = testCommand.handleError.bind(testCommand);
 
       const errors = [
         {
@@ -229,7 +229,7 @@ describe('BaseCommand', () => {
       context.exitOnError = true;
       testCommand = new TestCommand(context);
 
-      const handleError = testCommand['handleError'].bind(testCommand);
+      const handleError = testCommand.handleError.bind(testCommand);
 
       expect(() => handleError(new ValidationError('Test error'))).toThrow(
         'process.exit called'
@@ -241,7 +241,7 @@ describe('BaseCommand', () => {
       context.exitOnError = false;
       testCommand = new TestCommand(context);
 
-      const handleError = testCommand['handleError'].bind(testCommand);
+      const handleError = testCommand.handleError.bind(testCommand);
 
       handleError(new ValidationError('Test error'));
       expect(processExitSpy).not.toHaveBeenCalled();
@@ -250,7 +250,7 @@ describe('BaseCommand', () => {
 
   describe('chainResults helper', () => {
     it('should execute operations in sequence and return all results', async () => {
-      const chainResults = testCommand['chainResults'].bind(testCommand);
+      const chainResults = testCommand.chainResults.bind(testCommand);
 
       const result = await chainResults(
         async () => ok('first'),
@@ -263,7 +263,7 @@ describe('BaseCommand', () => {
     });
 
     it('should stop on first error and return it', async () => {
-      const chainResults = testCommand['chainResults'].bind(testCommand);
+      const chainResults = testCommand.chainResults.bind(testCommand);
 
       const result = await chainResults(
         async () => ok('first'),

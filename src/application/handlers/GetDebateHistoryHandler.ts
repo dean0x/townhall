@@ -161,7 +161,7 @@ export class GetDebateHistoryHandler
       const agentName = agentMap.get(argument.agentId) || 'Unknown Agent';
       const preview =
         argument.content.text.length > 100
-          ? argument.content.text.substring(0, 100) + '...'
+          ? `${argument.content.text.substring(0, 100)}...`
           : argument.content.text;
 
       return {

@@ -4,8 +4,8 @@
  * Rationale: Simple file-based agent definitions for MVP
  */
 
-import { promises as fs } from 'fs';
-import { basename, join, relative, resolve } from 'path';
+import { promises as fs } from 'node:fs';
+import { basename, join, relative, resolve } from 'node:path';
 import { inject, injectable } from 'tsyringe';
 import type { ILogger } from '../../application/ports/ILogger';
 import type { Agent } from '../../core/entities/Agent';

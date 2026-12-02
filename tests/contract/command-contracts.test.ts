@@ -29,7 +29,7 @@ describe('Command/Query Handler Contracts', () => {
   beforeEach(async () => {
     // Clean up any existing .townhall directory
     try {
-      const fs = await import('fs/promises');
+      const fs = await import('node:fs/promises');
       await fs.rm('.townhall', { recursive: true, force: true });
     } catch {
       // Ignore errors if directory doesn't exist
@@ -44,7 +44,7 @@ describe('Command/Query Handler Contracts', () => {
   afterEach(async () => {
     // Clean up after each test to ensure isolation
     try {
-      const fs = await import('fs/promises');
+      const fs = await import('node:fs/promises');
       await fs.rm('.townhall', { recursive: true, force: true });
     } catch {
       // Ignore errors if directory doesn't exist
@@ -104,8 +104,8 @@ describe('Command/Query Handler Contracts', () => {
   describe('CreateArgumentCommand', () => {
     beforeEach(async () => {
       // Ensure agent file exists for this test suite
-      const fs = await import('fs/promises');
-      const path = await import('path');
+      const fs = await import('node:fs/promises');
+      const path = await import('node:path');
 
       // Ensure .townhall/agents directory exists
       await fs.mkdir('.townhall/agents', { recursive: true });

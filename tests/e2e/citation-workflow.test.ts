@@ -3,9 +3,9 @@
  * Tests the complete citation lifecycle from creation to usage tracking
  */
 
-import { execSync } from 'child_process';
-import { existsSync, rmSync } from 'fs';
-import { join } from 'path';
+import { execSync } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // E2E tests require longer timeouts due to CLI execution and file I/O
@@ -35,7 +35,7 @@ describe('Citation Management E2E Workflow', { timeout: 30000 }, () => {
     const agentDir = join(townhallDir, 'agents');
     const agentFile = join(agentDir, 'test-agent.md');
 
-    const fs = await import('fs/promises');
+    const fs = await import('node:fs/promises');
     await fs.mkdir(agentDir, { recursive: true });
 
     await fs.writeFile(

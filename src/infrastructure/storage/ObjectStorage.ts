@@ -4,9 +4,9 @@
  * Rationale: Immutable, content-addressed storage for debate data
  */
 
-import { createHash } from 'crypto';
-import { promises as fs, constants as fsConstants } from 'fs';
-import { join, relative, resolve } from 'path';
+import { createHash } from 'node:crypto';
+import { promises as fs, constants as fsConstants } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { injectable } from 'tsyringe';
 import { StorageError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
