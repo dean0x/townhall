@@ -236,11 +236,12 @@ export class Argument implements IAction<ArgumentId> {
 
     for (let index = 0; index < structure.evidence.length; index++) {
       const evidence = structure.evidence[index];
-      if (
-        !evidence ||
-        !evidence.source ||
-        evidence.source.trim().length === 0
-      ) {
+      if (!evidence) {
+        return err(
+          new ValidationError(`Evidence item ${index + 1} is missing`)
+        );
+      }
+      if (!evidence.source || evidence.source.trim().length === 0) {
         return err(
           new ValidationError(`Evidence item ${index + 1} must have a source`)
         );
