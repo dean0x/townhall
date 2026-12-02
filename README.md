@@ -213,11 +213,11 @@ Use Node.js `^24.22.3 || >=26.13.1` and npm 11. The `.nvmrc` file specifies Node
 # Install dependencies
 npm ci
 
-# Build before you run tests
-npm run build
-
-# Run tests once
+# Run tests once (builds the CLI first)
 npm test
+
+# Build the CLI before you start watch mode
+npm run build
 
 # Run tests in watch mode
 npm run test:watch
