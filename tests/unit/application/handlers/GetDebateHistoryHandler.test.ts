@@ -5,6 +5,7 @@
 
 import 'reflect-metadata';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectDefined } from '../../../helpers/expect-defined';
 import { GetDebateHistoryHandler } from '../../../../src/application/handlers/GetDebateHistoryHandler';
 import type { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
 import type { Agent } from '../../../../src/core/entities/Agent';
@@ -575,9 +576,12 @@ describe('GetDebateHistoryHandler', () => {
       const history = result._unsafeUnwrap();
       expect(history.relationships).toBeDefined();
       expect(history.relationships).toHaveLength(1);
-      expect(history.relationships![0].type).toBe('rebuts');
-      expect(history.relationships![0].fromId).toBe('arg-rebut');
-      expect(history.relationships![0].toId).toBe('arg-base');
+      const relationship = expectDefined(
+        expectDefined(history.relationships)[0]
+      );
+      expect(relationship.type).toBe('rebuts');
+      expect(relationship.fromId).toBe('arg-rebut');
+      expect(relationship.toId).toBe('arg-base');
     });
 
     it('should not include relationships when not requested', async () => {

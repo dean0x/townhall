@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { expectDefined } from '../../../helpers/expect-defined';
 import { CheckoutSimulationHandler } from '../../../../src/application/handlers/CheckoutSimulationHandler';
 import { CommandBus } from '../../../../src/application/handlers/CommandBus';
 import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
@@ -303,9 +304,9 @@ describe('Checkout Workflow Integration Tests', () => {
       );
 
       expect(activeSim).toBeDefined();
-      expect(activeSim!.topic).toBe('Active One');
+      expect(expectDefined(activeSim).topic).toBe('Active One');
       expect(inactiveSim).toBeDefined();
-      expect(inactiveSim!.topic).toBe('Not Active');
+      expect(expectDefined(inactiveSim).topic).toBe('Not Active');
     });
   });
 

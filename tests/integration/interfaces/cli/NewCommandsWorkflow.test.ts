@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectDefined } from '../../../helpers/expect-defined';
 import { GetArgumentChainHandler } from '../../../../src/application/handlers/GetArgumentChainHandler';
 import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
 import { QueryBus } from '../../../../src/application/handlers/QueryBus';
@@ -137,7 +138,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
         (s) => s.id === activeResult.value.id
       );
       expect(activeSim).toBeDefined();
-      expect(activeSim!.topic).toBe('Active Debate');
+      expect(expectDefined(activeSim).topic).toBe('Active Debate');
     });
 
     it('should support sorting by creation date', async () => {

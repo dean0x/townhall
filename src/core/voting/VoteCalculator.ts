@@ -186,9 +186,15 @@ export class GenericVoteCalculator {
     // Calculate time between votes
     const voteTimes: number[] = [];
     for (let i = 1; i < sorted.length; i++) {
-      const current = new Date(sorted[i]!.timestamp).getTime();
-      const previous = new Date(sorted[i - 1]!.timestamp).getTime();
-      voteTimes.push(current - previous);
+      const current = sorted[i];
+      const previous = sorted[i - 1];
+      if (current === undefined || previous === undefined) {
+        continue;
+      }
+      voteTimes.push(
+        new Date(current.timestamp).getTime() -
+          new Date(previous.timestamp).getTime()
+      );
     }
 
     const averageVoteTime =

@@ -282,10 +282,8 @@ export class RelationshipGraph {
     // Find roots (nodes with no incoming edges)
     const roots: ActionId[] = [];
     for (const nodeId of index.allNodes) {
-      if (
-        !index.incoming.has(nodeId) ||
-        index.incoming.get(nodeId)!.length === 0
-      ) {
+      const incoming = index.incoming.get(nodeId);
+      if (incoming === undefined || incoming.length === 0) {
         roots.push(nodeId);
         depthMap.set(nodeId, 0);
       }
@@ -301,7 +299,10 @@ export class RelationshipGraph {
     const processed = new Set<ActionId>();
 
     while (queue.length > 0) {
-      const current = queue.shift()!;
+      const current = queue.shift();
+      if (current === undefined) {
+        break;
+      }
 
       if (processed.has(current)) {
         continue;

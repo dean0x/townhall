@@ -194,10 +194,12 @@ export class LogCommand extends BaseCommand {
 
     // Build relationship map
     history.relationships?.forEach((rel: any) => {
-      if (!relationshipMap.has(rel.toId)) {
-        relationshipMap.set(rel.toId, []);
+      const childIds = relationshipMap.get(rel.toId);
+      if (childIds === undefined) {
+        relationshipMap.set(rel.toId, [rel.fromId]);
+      } else {
+        childIds.push(rel.fromId);
       }
-      relationshipMap.get(rel.toId)!.push(rel.fromId);
     });
 
     // Find root arguments (those not referenced by others)

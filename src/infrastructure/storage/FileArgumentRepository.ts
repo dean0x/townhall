@@ -263,7 +263,8 @@ export class FileArgumentRepository implements IArgumentRepository {
 
     const matches = listResult.value.filter((id) => id.startsWith(shortHash));
 
-    if (matches.length === 0) {
+    const [match] = matches;
+    if (match === undefined) {
       return err(new NotFoundError('Argument', shortHash));
     }
 
@@ -276,7 +277,7 @@ export class FileArgumentRepository implements IArgumentRepository {
       );
     }
 
-    return ok(matches[0]! as ArgumentId);
+    return ok(match as ArgumentId);
   }
 
   public async getAllIds(

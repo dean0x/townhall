@@ -126,16 +126,15 @@ export class GetArgumentChainHandler
 
     // Build child nodes in parallel
     const childNodes = await Promise.all(
-      childIds
-        .filter((id) => childArgs.has(id))
-        .map((id) =>
-          this.buildChain(
-            childArgs.get(id)!,
-            currentDepth + 1,
-            maxDepth,
-            includeMetadata
-          )
-        )
+      childIds.flatMap((id) => {
+        const child = childArgs.get(id);
+        if (child === undefined) {
+          return [];
+        }
+        return [
+          this.buildChain(child, currentDepth + 1, maxDepth, includeMetadata),
+        ];
+      })
     );
 
     node.children.push(

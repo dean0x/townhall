@@ -21,8 +21,14 @@ export const AgentIdGenerator = Object.freeze({
 
     // Format as UUID v4 (RFC 4122)
     // Set version (4) and variant bits
-    bytes[6] = (bytes[6]! & 0x0f) | 0x40; // Version 4
-    bytes[8] = (bytes[8]! & 0x3f) | 0x80; // Variant 10
+    const version = bytes[6];
+    if (version !== undefined) {
+      bytes[6] = (version & 0x0f) | 0x40;
+    }
+    const variant = bytes[8];
+    if (variant !== undefined) {
+      bytes[8] = (variant & 0x3f) | 0x80;
+    }
 
     // Format as UUID string
     const hex = Array.from(bytes)

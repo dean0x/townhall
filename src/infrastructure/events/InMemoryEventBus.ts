@@ -30,10 +30,12 @@ export class InMemoryEventBus implements IEventBus {
   }
 
   public subscribe(eventType: string, handler: EventHandler): void {
-    if (!this.handlers.has(eventType)) {
-      this.handlers.set(eventType, new Set());
+    const handlers = this.handlers.get(eventType);
+    if (handlers === undefined) {
+      this.handlers.set(eventType, new Set([handler]));
+    } else {
+      handlers.add(handler);
     }
-    this.handlers.get(eventType)!.add(handler);
   }
 
   public unsubscribe(eventType: string, handler: EventHandler): void {

@@ -7,6 +7,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { expectDefined } from '../helpers/expect-defined';
 
 // E2E tests require longer timeouts due to CLI execution and file I/O
 describe('Citation Management E2E Workflow', { timeout: 30000 }, () => {
@@ -97,7 +98,7 @@ A test agent for citation testing.`,
       // Extract citation ID from output (looking for "ID: abc123... (short: abc1234)")
       const idMatch = citation1Result.match(/short: ([a-f0-9]{7})/);
       expect(idMatch).toBeTruthy();
-      const citation1ShortId = idMatch![1];
+      const citation1ShortId = expectDefined(expectDefined(idMatch)[1]);
 
       // 3. Create second citation (also peer-reviewed)
       const citation2Result = execSync(
@@ -107,7 +108,7 @@ A test agent for citation testing.`,
       );
       expect(citation2Result).toContain('Citation created');
       const id2Match = citation2Result.match(/short: ([a-f0-9]{7})/);
-      const citation2ShortId = id2Match![1];
+      const citation2ShortId = expectDefined(expectDefined(id2Match)[1]);
 
       // 4. Create third citation (website, not peer-reviewed)
       const citation3Result = execSync(
@@ -182,7 +183,7 @@ A test agent for citation testing.`,
       // Extract short ID
       const shortIdMatch = citationResult.match(/short: ([a-f0-9]{7})/);
       expect(shortIdMatch).toBeTruthy();
-      const shortId = shortIdMatch![1];
+      const shortId = expectDefined(expectDefined(shortIdMatch)[1]);
 
       // Use short ID in argument (deductive requires 2+ premises)
       const argResult = execSync(
@@ -224,9 +225,15 @@ A test agent for citation testing.`,
       );
 
       // Extract short IDs
-      const id1 = citation1.match(/short: ([a-f0-9]{7})/)![1];
-      const id2 = citation2.match(/short: ([a-f0-9]{7})/)![1];
-      const id3 = citation3.match(/short: ([a-f0-9]{7})/)![1];
+      const id1 = expectDefined(
+        expectDefined(citation1.match(/short: ([a-f0-9]{7})/))[1]
+      );
+      const id2 = expectDefined(
+        expectDefined(citation2.match(/short: ([a-f0-9]{7})/))[1]
+      );
+      const id3 = expectDefined(
+        expectDefined(citation3.match(/short: ([a-f0-9]{7})/))[1]
+      );
 
       // Create argument citing all 3 (empirical requires claim + evidence + relevance)
       const argResult = execSync(

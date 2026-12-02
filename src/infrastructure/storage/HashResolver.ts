@@ -53,7 +53,8 @@ export class HashResolver implements IHashResolver {
     // Find matching hashes
     const matches = hashes.filter((hash) => hash.startsWith(shortHash));
 
-    if (matches.length === 0) {
+    const [match] = matches;
+    if (match === undefined) {
       return err(new NotFoundError(`${type} object`, shortHash));
     }
 
@@ -65,8 +66,7 @@ export class HashResolver implements IHashResolver {
       );
     }
 
-    // matches[0] is guaranteed to be defined since matches.length === 1
-    return ok(matches[0]!);
+    return ok(match);
   }
 
   /**

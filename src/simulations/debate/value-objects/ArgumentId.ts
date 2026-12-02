@@ -56,7 +56,8 @@ export const ArgumentIdGenerator = Object.freeze({
     availableIds: ArgumentId[]
   ): ArgumentId | null {
     const matches = availableIds.filter((id) => id.startsWith(shortHash));
-    return matches.length === 1 ? matches[0]! : null;
+    const [match] = matches;
+    return matches.length === 1 && match !== undefined ? match : null;
   },
 });
 

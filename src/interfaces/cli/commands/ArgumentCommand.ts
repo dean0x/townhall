@@ -293,30 +293,32 @@ export class ArgumentCommand extends BaseCommand {
       );
     }
 
-    // Validate relevance is provided for each evidence
-    if (
-      !options.relevance ||
-      options.relevance.length !== options.evidence.length
-    ) {
-      return err(
+    const { evidence: sources, relevance } = options;
+    const invalidRelevance = () =>
+      err(
         new ValidationError(
-          `Empirical arguments require --relevance for each evidence source (expected ${options.evidence.length}, got ${options.relevance?.length || 0})`,
+          `Empirical arguments require --relevance for each evidence source (expected ${sources.length}, got ${relevance?.length || 0})`,
           'relevance'
         )
       );
+    if (!relevance || relevance.length !== sources.length) {
+      return invalidRelevance();
     }
 
-    const evidence = options.evidence.map((source, index) => {
-      const ev: { source: string; relevance: string; citation?: string } = {
-        source,
-        relevance: options.relevance![index]!,
-      };
-      const citation = options.citation?.[index];
-      if (citation) {
-        ev.citation = citation;
+    const evidence: { source: string; relevance: string; citation?: string }[] =
+      [];
+    for (const [index, source] of sources.entries()) {
+      const relevanceForSource = relevance[index];
+      if (relevanceForSource === undefined) {
+        return invalidRelevance();
       }
-      return ev;
-    });
+      const citation = options.citation?.[index];
+      evidence.push({
+        source,
+        relevance: relevanceForSource,
+        ...(citation ? { citation } : {}),
+      });
+    }
 
     return ok({
       text: options.claim,
