@@ -43,7 +43,7 @@ export {
 
 // Value Objects
 export {
-  ArgumentId,
+  type ArgumentId,
   ArgumentIdGenerator,
   ArgumentType,
   ARGUMENT_TYPES,
@@ -82,7 +82,7 @@ export {
 } from './DebateSimulation';
 
 // Voting
-export { CloseVote, createCloseVote, isCloseVote } from './CloseVote';
+export { type CloseVote, createCloseVote, isCloseVote } from './CloseVote';
 
 // Phases
 export {

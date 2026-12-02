@@ -7,18 +7,23 @@
 
 // Type identification
 export {
-  SimulationType,
-  SimulationTypeName,
+  type SimulationType,
+  type SimulationTypeName,
   SimulationTypeFactory,
 } from './SimulationType';
 
 // Core interfaces
-export { ISimulation, SimulationSummary } from './ISimulation';
-export { IAction, ActionId, ActionSummary, isAction } from './IAction';
+export { type ISimulation, type SimulationSummary } from './ISimulation';
 export {
-  ISimulationTypeConfig,
-  SimulationCreateParams,
-  SimulationTypeInfo,
+  type IAction,
+  type ActionId,
+  type ActionSummary,
+  isAction,
+} from './IAction';
+export {
+  type ISimulationTypeConfig,
+  type SimulationCreateParams,
+  type SimulationTypeInfo,
 } from './ISimulationConfig';
 
 // Registry

@@ -4,15 +4,18 @@
  * Rationale: Separates query logic from presentation with proper error propagation
  */
 
-import { Command, Option } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { IQueryBus } from '../../../application/handlers/QueryBus';
-import { GetDebateHistoryQuery } from '../../../application/queries/GetDebateHistoryQuery';
-import { DebateHistoryResult } from '../../../application/handlers/GetDebateHistoryHandler';
-import { ArgumentType } from '../../../simulations/debate';
-import { AgentIdGenerator, AgentId } from '../../../core/value-objects/AgentId';
+import { type Command, Option } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { IQueryBus } from '../../../application/handlers/QueryBus';
+import type { GetDebateHistoryQuery } from '../../../application/queries/GetDebateHistoryQuery';
+import type { DebateHistoryResult } from '../../../application/handlers/GetDebateHistoryHandler';
+import type { ArgumentType } from '../../../simulations/debate';
+import {
+  AgentIdGenerator,
+  type AgentId,
+} from '../../../core/value-objects/AgentId';
 
 interface LogOptions {
   graph?: boolean;

@@ -5,7 +5,7 @@
  */
 
 import { injectable } from 'tsyringe';
-import { Result, err } from '../../shared/result';
+import { type Result, err } from '../../shared/result';
 import { InternalError } from '../../shared/errors';
 
 export interface ICommandHandler<TCommand, TResult> {

@@ -4,7 +4,7 @@
  * Rationale: Defines the three supported argument types in debates
  */
 
-import { Result, ok, err } from '../../../shared/result';
+import { type Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
 
 export enum ArgumentType {

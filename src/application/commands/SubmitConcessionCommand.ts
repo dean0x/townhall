@@ -4,8 +4,8 @@
  * Rationale: Encapsulates concession-specific requirements
  */
 
-import { AgentId } from '../../core/value-objects/AgentId';
-import { ArgumentId, ConcessionType } from '../../simulations/debate';
+import type { AgentId } from '../../core/value-objects/AgentId';
+import type { ArgumentId, ConcessionType } from '../../simulations/debate';
 
 export interface SubmitConcessionCommand {
   readonly agentId: AgentId;

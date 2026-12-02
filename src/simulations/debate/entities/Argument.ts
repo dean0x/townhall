@@ -4,14 +4,17 @@
  * Rationale: Content-addressed arguments ensure data integrity
  */
 
-import { Result, ok, err } from '../../../shared/result';
+import { type Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
-import { ArgumentId, ArgumentIdGenerator } from '../value-objects/ArgumentId';
-import { AgentId } from '../../../core/value-objects/AgentId';
-import { SimulationId } from '../../../core/value-objects/SimulationId';
-import { Timestamp } from '../../../core/value-objects/Timestamp';
+import {
+  type ArgumentId,
+  ArgumentIdGenerator,
+} from '../value-objects/ArgumentId';
+import type { AgentId } from '../../../core/value-objects/AgentId';
+import type { SimulationId } from '../../../core/value-objects/SimulationId';
+import type { Timestamp } from '../../../core/value-objects/Timestamp';
 import { ArgumentType } from '../value-objects/ArgumentType';
-import { ICryptoService } from '../../../core/services/ICryptoService';
+import type { ICryptoService } from '../../../core/services/ICryptoService';
 import type { IAction } from '../../../core/simulation/IAction';
 
 /**

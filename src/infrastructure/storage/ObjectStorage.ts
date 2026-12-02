@@ -8,7 +8,7 @@ import { createHash } from 'crypto';
 import { promises as fs, constants as fsConstants } from 'fs';
 import { join, resolve, relative } from 'path';
 import { injectable } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { StorageError } from '../../shared/errors';
 import { hasErrorCode } from './NodeSystemError';
 

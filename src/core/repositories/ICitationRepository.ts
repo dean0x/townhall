@@ -5,11 +5,11 @@
  * Implementations in infrastructure layer (e.g., FileCitationRepository).
  */
 
-import { Result } from '../../shared/result';
-import { Citation } from '../entities/Citation';
-import { CitationId } from '../value-objects/CitationId';
-import { SimulationId } from '../value-objects/SimulationId';
-import { CitationType } from '../value-objects/CitationType';
+import type { Result } from '../../shared/result';
+import type { Citation } from '../entities/Citation';
+import type { CitationId } from '../value-objects/CitationId';
+import type { SimulationId } from '../value-objects/SimulationId';
+import type { CitationType } from '../value-objects/CitationType';
 
 /**
  * Repository interface for Citation entities

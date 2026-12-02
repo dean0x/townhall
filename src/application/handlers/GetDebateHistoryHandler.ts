@@ -5,19 +5,19 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
-import { IQueryHandler } from './QueryBus';
-import { GetDebateHistoryQuery } from '../queries/GetDebateHistoryQuery';
+import { type Result, ok, err } from '../../shared/result';
+import type { IQueryHandler } from './QueryBus';
+import type { GetDebateHistoryQuery } from '../queries/GetDebateHistoryQuery';
 import type {
   IDebateRepository,
   IArgumentRepository,
 } from '../../simulations/debate/repositories';
-import { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import {
+import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import type {
   RelationshipBuilder,
-  type ArgumentRelationship,
+  ArgumentRelationship,
 } from '../../simulations/debate';
-import { Argument, Rebuttal, Concession } from '../../simulations/debate';
+import { type Argument, Rebuttal, Concession } from '../../simulations/debate';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
 

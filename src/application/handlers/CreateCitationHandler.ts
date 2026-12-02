@@ -9,13 +9,13 @@
  */
 
 import { inject, injectable } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
-import { CreateCitationCommand } from '../commands/CreateCitationCommand';
+import { type Result, ok, err } from '../../shared/result';
+import type { CreateCitationCommand } from '../commands/CreateCitationCommand';
 import { Citation } from '../../core/entities/Citation';
-import { CitationId } from '../../core/value-objects/CitationId';
-import { ICitationRepository } from '../../core/repositories/ICitationRepository';
-import { ICryptoService } from '../../core/services/ICryptoService';
-import { ICommandHandler } from './CommandBus';
+import type { CitationId } from '../../core/value-objects/CitationId';
+import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
+import type { ICryptoService } from '../../core/services/ICryptoService';
+import type { ICommandHandler } from './CommandBus';
 import { ValidationError } from '../../shared/errors';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';

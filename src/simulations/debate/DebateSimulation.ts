@@ -4,21 +4,21 @@
  * Rationale: Single active debate constraint enforced at application layer
  */
 
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import {
-  SimulationId,
+  type SimulationId,
   SimulationIdGenerator,
 } from '../../core/value-objects/SimulationId';
-import { Timestamp } from '../../core/value-objects/Timestamp';
-import { AgentId } from '../../core/value-objects/AgentId';
+import type { Timestamp } from '../../core/value-objects/Timestamp';
+import type { AgentId } from '../../core/value-objects/AgentId';
 import { DebateStatus } from './value-objects/DebateStatus';
-import { ArgumentId } from './value-objects/ArgumentId';
-import { CloseVote } from './CloseVote';
+import type { ArgumentId } from './value-objects/ArgumentId';
+import type { CloseVote } from './CloseVote';
 import type { ICryptoService } from '../../core/services/ICryptoService';
 import type { ISimulation } from '../../core/simulation/ISimulation';
 import {
-  SimulationType,
+  type SimulationType,
   SimulationTypeFactory,
 } from '../../core/simulation/SimulationType';
 

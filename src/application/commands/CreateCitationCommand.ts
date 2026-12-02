@@ -4,7 +4,7 @@
  * Follows CQRS pattern: write operation that modifies state.
  */
 
-import { CitationType } from '../../core/value-objects/CitationType';
+import type { CitationType } from '../../core/value-objects/CitationType';
 
 /**
  * Command to create a citation in the active simulation

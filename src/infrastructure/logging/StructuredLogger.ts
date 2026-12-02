@@ -5,7 +5,11 @@
  */
 
 import { injectable } from 'tsyringe';
-import { ILogger, LogContext, LogLevel } from '../../application/ports/ILogger';
+import type {
+  ILogger,
+  LogContext,
+  LogLevel,
+} from '../../application/ports/ILogger';
 
 interface LogEntry {
   readonly timestamp: string;

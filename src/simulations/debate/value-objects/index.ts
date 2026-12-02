@@ -2,7 +2,7 @@
  * Debate value objects public exports
  */
 
-export { ArgumentId, ArgumentIdGenerator } from './ArgumentId';
+export { type ArgumentId, ArgumentIdGenerator } from './ArgumentId';
 export {
   ArgumentType,
   ARGUMENT_TYPES,

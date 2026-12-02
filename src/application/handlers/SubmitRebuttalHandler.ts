@@ -5,27 +5,27 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import {
   ValidationError,
   NotFoundError,
   ConflictError,
 } from '../../shared/errors';
-import { ICommandHandler } from './CommandBus';
-import { SubmitRebuttalCommand } from '../commands/SubmitRebuttalCommand';
+import type { ICommandHandler } from './CommandBus';
+import type { SubmitRebuttalCommand } from '../commands/SubmitRebuttalCommand';
 import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../simulations/debate/repositories';
-import { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
 import {
-  ArgumentValidator,
+  type ArgumentValidator,
   Rebuttal,
-  ArgumentId,
-  RelationshipBuilder,
+  type ArgumentId,
+  type RelationshipBuilder,
 } from '../../simulations/debate';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import { ICryptoService } from '../../core/services/ICryptoService';
+import type { ICryptoService } from '../../core/services/ICryptoService';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
 import {

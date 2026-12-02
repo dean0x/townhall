@@ -4,14 +4,14 @@
  * Rationale: Displays detailed argument information with relationships
  */
 
-import { Command } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { IQueryBus } from '../../../application/handlers/QueryBus';
-import { GetArgumentQuery } from '../../../application/queries/GetArgumentQuery';
-import { GetArgumentResult } from '../../../application/handlers/GetArgumentHandler';
-import {
+import type { Command } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { IQueryBus } from '../../../application/handlers/QueryBus';
+import type { GetArgumentQuery } from '../../../application/queries/GetArgumentQuery';
+import type { GetArgumentResult } from '../../../application/handlers/GetArgumentHandler';
+import type {
   ArgumentId,
   DeductiveStructure,
   InductiveStructure,

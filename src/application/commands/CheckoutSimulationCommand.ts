@@ -4,7 +4,7 @@
  * Rationale: Decouples checkout action from business logic
  */
 
-import { SimulationId } from '../../core/value-objects/SimulationId';
+import type { SimulationId } from '../../core/value-objects/SimulationId';
 
 export interface CheckoutSimulationCommand {
   readonly simulationId: SimulationId;

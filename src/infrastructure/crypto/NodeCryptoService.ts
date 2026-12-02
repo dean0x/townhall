@@ -6,7 +6,7 @@
 
 import { injectable } from 'tsyringe';
 import { randomBytes, createHash } from 'crypto';
-import { ICryptoService } from '../../core/services/ICryptoService';
+import type { ICryptoService } from '../../core/services/ICryptoService';
 
 /**
  * Production implementation of ICryptoService using Node.js crypto

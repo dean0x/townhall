@@ -7,8 +7,8 @@
  * of this interface with simulation-specific entity types.
  */
 
-import { Result } from '../../shared/result';
-import {
+import type { Result } from '../../shared/result';
+import type {
   NotFoundError,
   StorageError,
   ConflictError,

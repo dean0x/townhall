@@ -8,9 +8,9 @@
   },
   "scripts": {
     "prebuild": "rm -rf dist",
-    "build": "tsup src/interfaces/cli/index.ts --dts --format cjs --target node20 --out-dir dist",
-    "build:dev": "tsup src/interfaces/cli/index.ts --dts --sourcemap --format cjs --target node20 --out-dir dist",
-    "build:watch": "tsup src/interfaces/cli/index.ts --dts --sourcemap --format cjs --target node20 --out-dir dist --watch",
+    "build": "tsdown src/interfaces/cli/index.ts --format cjs --platform node --target node24 --no-fixed-extension --out-dir dist",
+    "build:dev": "tsdown src/interfaces/cli/index.ts --format cjs --platform node --target node24 --no-fixed-extension --out-dir dist --sourcemap",
+    "build:watch": "tsdown src/interfaces/cli/index.ts --format cjs --platform node --target node24 --no-fixed-extension --out-dir dist --sourcemap --watch",
     "dev": "tsx src/interfaces/cli/index.ts",
     "test": "NODE_OPTIONS='--max-old-space-size=2048' vitest --no-file-parallelism",
     "test:coverage": "NODE_OPTIONS='--max-old-space-size=2048' vitest --coverage",

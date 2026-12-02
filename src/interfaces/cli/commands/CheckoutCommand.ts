@@ -4,14 +4,14 @@
  * Rationale: Switches active simulation context (Git-like checkout)
  */
 
-import { Command } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { ICommandBus } from '../../../application/handlers/CommandBus';
-import { CheckoutSimulationCommand } from '../../../application/commands/CheckoutSimulationCommand';
-import { CheckoutSimulationResult } from '../../../application/handlers/CheckoutSimulationHandler';
-import { SimulationId } from '../../../core/value-objects/SimulationId';
+import type { Command } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
+import type { CheckoutSimulationCommand } from '../../../application/commands/CheckoutSimulationCommand';
+import type { CheckoutSimulationResult } from '../../../application/handlers/CheckoutSimulationHandler';
+import type { SimulationId } from '../../../core/value-objects/SimulationId';
 
 interface ValidatedCheckoutOptions {
   simulationId: SimulationId;

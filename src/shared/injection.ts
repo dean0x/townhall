@@ -16,8 +16,8 @@
 
 import {
   container,
-  DependencyContainer,
-  InjectionToken as TSyringeToken,
+  type DependencyContainer,
+  type InjectionToken as TSyringeToken,
 } from 'tsyringe';
 
 /**

@@ -5,15 +5,15 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
-import { ICommandHandler } from './CommandBus';
-import { InitializeDebateCommand } from '../commands/InitializeDebateCommand';
+import type { ICommandHandler } from './CommandBus';
+import type { InitializeDebateCommand } from '../commands/InitializeDebateCommand';
 import type { IDebateRepository } from '../../simulations/debate/repositories';
-import { ICryptoService } from '../../core/services/ICryptoService';
+import type { ICryptoService } from '../../core/services/ICryptoService';
 import { DebateSimulation } from '../../simulations/debate';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import { SimulationId } from '../../core/value-objects/SimulationId';
+import type { SimulationId } from '../../core/value-objects/SimulationId';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
 

@@ -7,7 +7,7 @@
 import { injectable, inject } from 'tsyringe';
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { Result, ok, err, propagateError } from '../../shared/result';
+import { type Result, ok, err, propagateError } from '../../shared/result';
 import {
   NotFoundError,
   StorageError,
@@ -16,18 +16,21 @@ import {
 import type { IDebateRepository } from '../../simulations/debate/repositories/IDebateRepository';
 import {
   DebateSimulation,
-  CloseVote,
+  type CloseVote,
   parseDebateStatus,
-  ArgumentId,
+  type ArgumentId,
   ArgumentIdGenerator,
 } from '../../simulations/debate';
 import {
-  SimulationId,
+  type SimulationId,
   SimulationIdGenerator,
 } from '../../core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import { AgentId, AgentIdGenerator } from '../../core/value-objects/AgentId';
-import { ObjectStorage } from './ObjectStorage';
+import {
+  type AgentId,
+  AgentIdGenerator,
+} from '../../core/value-objects/AgentId';
+import type { ObjectStorage } from './ObjectStorage';
 import { Tokens } from '../../shared/tokens';
 import { hasErrorCode } from './NodeSystemError';
 import {

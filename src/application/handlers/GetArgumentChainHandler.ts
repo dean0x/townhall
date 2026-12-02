@@ -5,12 +5,12 @@
  */
 
 import { injectable, inject } from 'tsyringe';
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { NotFoundError } from '../../shared/errors';
-import { IQueryHandler } from './QueryBus';
-import { GetArgumentChainQuery } from '../queries/GetArgumentChainQuery';
+import type { IQueryHandler } from './QueryBus';
+import type { GetArgumentChainQuery } from '../queries/GetArgumentChainQuery';
 import type { IArgumentRepository } from '../../simulations/debate/repositories';
-import { Argument } from '../../simulations/debate';
+import type { Argument } from '../../simulations/debate';
 import { DebateTokens } from '../../simulations/debate/tokens';
 
 export interface ArgumentNode {

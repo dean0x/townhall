@@ -7,7 +7,7 @@
  * All other core/ code works with interfaces, not concrete types.
  */
 
-import { Result, ok, err } from '../../shared/result';
+import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
 import type { SimulationType } from './SimulationType';
 import type { SimulationTypeInfo } from './ISimulationConfig';

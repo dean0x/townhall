@@ -4,19 +4,19 @@
  * Rationale: Enables agents to create and manage citations
  */
 
-import { Command, Option } from 'commander';
-import { BaseCommand, CommandContext } from '../base/BaseCommand';
-import { Result, ok, err } from '../../../shared/result';
-import { DomainError, ValidationError } from '../../../shared/errors';
-import { ICommandBus } from '../../../application/handlers/CommandBus';
-import { IQueryBus } from '../../../application/handlers/QueryBus';
-import { CreateCitationCommand } from '../../../application/commands/CreateCitationCommand';
-import {
+import { type Command, Option } from 'commander';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { type Result, ok, err } from '../../../shared/result';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
+import type { IQueryBus } from '../../../application/handlers/QueryBus';
+import type { CreateCitationCommand } from '../../../application/commands/CreateCitationCommand';
+import type {
   GetCitationStatsQuery,
   CitationStats,
 } from '../../../application/queries/GetCitationStatsQuery';
-import { CitationId } from '../../../core/value-objects/CitationId';
-import { CitationType } from '../../../core/value-objects/CitationType';
+import type { CitationId } from '../../../core/value-objects/CitationId';
+import type { CitationType } from '../../../core/value-objects/CitationType';
 import type { SimulationId as _SimulationId } from '../../../core/value-objects/SimulationId';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
 

@@ -11,19 +11,19 @@
  * and delegates graph operations to RelationshipGraph.
  */
 
-import { Result, ok, err, propagateError } from '../../../shared/result';
+import { type Result, ok, err, propagateError } from '../../../shared/result';
 import { BusinessRuleError } from '../../../shared/errors';
 import {
-  IRelationshipBuilder,
-  IRelationship,
-  SingleTargetRelationship,
+  type IRelationshipBuilder,
+  type IRelationship,
+  type SingleTargetRelationship,
   RelationshipGraph,
 } from '../../../core/relationships';
 import type { ActionId } from '../../../core/simulation/IAction';
-import { Argument } from '../entities/Argument';
-import { Rebuttal } from '../entities/Rebuttal';
-import { Concession } from '../entities/Concession';
-import { ArgumentId } from '../value-objects/ArgumentId';
+import type { Argument } from '../entities/Argument';
+import type { Rebuttal } from '../entities/Rebuttal';
+import type { Concession } from '../entities/Concession';
+import type { ArgumentId } from '../value-objects/ArgumentId';
 
 /**
  * Debate-specific relationship representation.
