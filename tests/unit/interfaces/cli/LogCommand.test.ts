@@ -38,15 +38,16 @@ function setup(result: DebateHistoryResult = history) {
   const queryBus: IQueryBus = { execute };
   const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => {});
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const info = vi.fn();
   const command = new LogCommand(queryBus, {
-    logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+    logger: { info, error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
     exitOnError: false,
   })
     .build()
     .exitOverride()
     .configureOutput({ writeErr: consoleError });
 
-  return { command, execute, consoleLog, consoleError };
+  return { command, execute, consoleLog, consoleError, info };
 }
 
 function expectedListOutput() {
@@ -117,11 +118,15 @@ describe('LogCommand', () => {
   });
 
   it('omits the type filter when the command receives an empty option value', async () => {
-    const { command, execute, consoleLog } = setup();
+    const { command, execute, consoleLog, info } = setup();
     command.setOptionValue('type', '');
 
     await command.parseAsync([], { from: 'user' });
 
+    expect(command.opts()).toMatchObject({ type: '' });
+    expect(info).toHaveBeenCalledWith('Retrieving debate history', {
+      options: { includeRelationships: false, jsonOutput: false },
+    });
     expect(execute.mock.calls).toEqual([
       [{ includeRelationships: false }, 'GetDebateHistoryQuery'],
     ]);
