@@ -30,5 +30,5 @@ it('returns a validation error when an empirical evidence item is missing', () =
     crypto
   );
 
-  expect(expectErr(result).message).toBe('Evidence item 1 is missing');
+  expect(expectErr(result).message).toBe('Evidence item 1 must have a source');
 });
