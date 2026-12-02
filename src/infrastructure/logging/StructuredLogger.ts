@@ -94,17 +94,14 @@ export class StructuredLogger implements ILogger {
   }
 
   private log(level: LogLevel, message: string, context?: LogContext): void {
+    const timestamp = new Date().toISOString();
+    const mergedContext = { ...this.baseContext, ...context };
     const entry: LogEntry = {
-      timestamp: new Date().toISOString(),
+      timestamp,
       level,
       message,
-      context: { ...this.baseContext, ...context },
+      ...(Object.keys(mergedContext).length > 0 && { context: mergedContext }),
     };
-
-    // Remove empty context if no additional context provided
-    if (Object.keys(entry.context || {}).length === 0) {
-      delete (entry as any).context;
-    }
 
     const output = JSON.stringify(entry);
 
