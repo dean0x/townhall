@@ -110,7 +110,7 @@ export class Argument implements IAction<ArgumentId> {
     cryptoService: ICryptoService
   ): Result<Argument, ValidationError> {
     // Validate argument structure based on type
-    const validationResult = this.validateStructure(
+    const validationResult = Argument.validateStructure(
       params.type,
       params.content.structure
     );
@@ -156,11 +156,17 @@ export class Argument implements IAction<ArgumentId> {
   ): Result<void, ValidationError> {
     switch (type) {
       case ArgumentType.DEDUCTIVE:
-        return this.validateDeductiveStructure(structure as DeductiveStructure);
+        return Argument.validateDeductiveStructure(
+          structure as DeductiveStructure
+        );
       case ArgumentType.INDUCTIVE:
-        return this.validateInductiveStructure(structure as InductiveStructure);
+        return Argument.validateInductiveStructure(
+          structure as InductiveStructure
+        );
       case ArgumentType.EMPIRICAL:
-        return this.validateEmpiricalStructure(structure as EmpiricalStructure);
+        return Argument.validateEmpiricalStructure(
+          structure as EmpiricalStructure
+        );
       default: {
         // Exhaustive check: will cause compile error if new ArgumentType is added
         const exhaustiveCheck: never = type;

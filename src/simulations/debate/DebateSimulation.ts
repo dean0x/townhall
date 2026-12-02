@@ -84,7 +84,7 @@ export class DebateSimulation
   public static create(
     params: CreateSimulationParams
   ): Result<DebateSimulation, ValidationError> {
-    const topicValidation = this.validateTopic(params.topic);
+    const topicValidation = DebateSimulation.validateTopic(params.topic);
     if (topicValidation.isErr()) {
       return err(topicValidation.error);
     }

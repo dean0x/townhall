@@ -53,10 +53,10 @@ export class SimulationTypeRegistry {
    */
   static register(config: SimulationTypeInfo): void {
     const typeKey = String(config.type);
-    if (this.types.has(typeKey)) {
+    if (SimulationTypeRegistry.types.has(typeKey)) {
       throw new Error(`Simulation type '${typeKey}' is already registered`);
     }
-    this.types.set(typeKey, config);
+    SimulationTypeRegistry.types.set(typeKey, config);
   }
 
   /**
@@ -68,7 +68,7 @@ export class SimulationTypeRegistry {
     type: SimulationType | string
   ): Result<SimulationTypeInfo, ValidationError> {
     const typeKey = String(type);
-    const info = this.types.get(typeKey);
+    const info = SimulationTypeRegistry.types.get(typeKey);
     if (!info) {
       return err(new ValidationError(`Unknown simulation type: '${typeKey}'`));
     }
@@ -79,21 +79,21 @@ export class SimulationTypeRegistry {
    * Check if a simulation type is registered.
    */
   static has(type: SimulationType | string): boolean {
-    return this.types.has(String(type));
+    return SimulationTypeRegistry.types.has(String(type));
   }
 
   /**
    * Get all registered simulation types.
    */
   static getAll(): readonly SimulationTypeInfo[] {
-    return Array.from(this.types.values());
+    return Array.from(SimulationTypeRegistry.types.values());
   }
 
   /**
    * Get all registered type identifiers.
    */
   static getTypeNames(): readonly string[] {
-    return Array.from(this.types.keys());
+    return Array.from(SimulationTypeRegistry.types.keys());
   }
 
   /**
@@ -101,13 +101,13 @@ export class SimulationTypeRegistry {
    * Primarily for testing - allows resetting registry state.
    */
   static clear(): void {
-    this.types.clear();
+    SimulationTypeRegistry.types.clear();
   }
 
   /**
    * Get count of registered types.
    */
   static get count(): number {
-    return this.types.size;
+    return SimulationTypeRegistry.types.size;
   }
 }

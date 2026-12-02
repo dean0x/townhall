@@ -31,7 +31,7 @@ export class ArgumentIdGenerator {
    * @returns Result with ArgumentId or ValidationError
    */
   public static fromHash(hash: string): Result<ArgumentId, ValidationError> {
-    if (!this.isValidHash(hash)) {
+    if (!ArgumentIdGenerator.isValidHash(hash)) {
       return err(
         new ValidationError('Invalid SHA-256 hash format for ArgumentId')
       );

@@ -83,14 +83,14 @@ export class Rebuttal extends Argument {
     params: CreateRebuttalParams,
     cryptoService: ICryptoService
   ): Result<Rebuttal, ValidationError> {
-    const rebuttalTypeValidation = this.validateRebuttalType(
+    const rebuttalTypeValidation = Rebuttal.validateRebuttalType(
       params.rebuttalType
     );
     if (rebuttalTypeValidation.isErr()) {
       return err(rebuttalTypeValidation.error);
     }
 
-    const targetArgumentValidation = this.validateTargetArgument(
+    const targetArgumentValidation = Rebuttal.validateTargetArgument(
       params.targetArgumentId,
       params.agentId
     );

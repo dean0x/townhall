@@ -45,7 +45,7 @@ export class AgentIdGenerator {
    * @returns Result with AgentId or ValidationError
    */
   public static fromString(uuid: string): Result<AgentId, ValidationError> {
-    if (!this.isValidUUID(uuid)) {
+    if (!AgentIdGenerator.isValidUUID(uuid)) {
       return err(new ValidationError('Invalid UUID format for AgentId'));
     }
     return ok(uuid as AgentId);

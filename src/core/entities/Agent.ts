@@ -51,24 +51,24 @@ export class Agent {
   public static create(
     params: CreateAgentParams
   ): Result<Agent, ValidationError> {
-    const nameValidation = this.validateName(params.name);
+    const nameValidation = Agent.validateName(params.name);
     if (nameValidation.isErr()) {
       return err(nameValidation.error);
     }
 
-    const typeValidation = this.validateType(params.type);
+    const typeValidation = Agent.validateType(params.type);
     if (typeValidation.isErr()) {
       return err(typeValidation.error);
     }
 
-    const capabilitiesValidation = this.validateCapabilities(
+    const capabilitiesValidation = Agent.validateCapabilities(
       params.capabilities
     );
     if (capabilitiesValidation.isErr()) {
       return err(capabilitiesValidation.error);
     }
 
-    const filePathValidation = this.validateFilePath(params.filePath);
+    const filePathValidation = Agent.validateFilePath(params.filePath);
     if (filePathValidation.isErr()) {
       return err(filePathValidation.error);
     }

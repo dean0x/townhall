@@ -35,7 +35,7 @@ export class SimulationIdGenerator {
   }
 
   public static fromHash(hash: string): Result<SimulationId, ValidationError> {
-    if (!this.isValidHash(hash)) {
+    if (!SimulationIdGenerator.isValidHash(hash)) {
       return err(
         new ValidationError('Invalid SHA-256 hash format', 'simulationId')
       );

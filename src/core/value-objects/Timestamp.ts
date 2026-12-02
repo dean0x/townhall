@@ -21,7 +21,7 @@ export class TimestampGenerator {
   public static fromString(
     isoString: string
   ): Result<Timestamp, ValidationError> {
-    if (!this.isValidISO8601(isoString)) {
+    if (!TimestampGenerator.isValidISO8601(isoString)) {
       return err(
         new ValidationError('Invalid ISO 8601 timestamp format', 'timestamp')
       );
@@ -56,12 +56,12 @@ export class TimestampGenerator {
     a: Timestamp,
     b: Timestamp
   ): Result<number, ValidationError> {
-    const dateAResult = this.toDate(a);
+    const dateAResult = TimestampGenerator.toDate(a);
     if (!dateAResult.isOk()) {
       return err(dateAResult.error);
     }
 
-    const dateBResult = this.toDate(b);
+    const dateBResult = TimestampGenerator.toDate(b);
     if (!dateBResult.isOk()) {
       return err(dateBResult.error);
     }

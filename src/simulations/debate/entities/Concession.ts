@@ -64,14 +64,14 @@ export class Concession extends Argument {
     params: CreateConcessionParams,
     cryptoService: ICryptoService
   ): Result<Concession, ValidationError> {
-    const concessionTypeValidation = this.validateConcessionType(
+    const concessionTypeValidation = Concession.validateConcessionType(
       params.concessionType
     );
     if (concessionTypeValidation.isErr()) {
       return err(concessionTypeValidation.error);
     }
 
-    const conditionalValidation = this.validateConditionalRequirements(
+    const conditionalValidation = Concession.validateConditionalRequirements(
       params.concessionType,
       params.conditions
     );
@@ -79,7 +79,7 @@ export class Concession extends Argument {
       return err(conditionalValidation.error);
     }
 
-    const targetArgumentValidation = this.validateTargetArgument(
+    const targetArgumentValidation = Concession.validateTargetArgument(
       params.targetArgumentId
     );
     if (targetArgumentValidation.isErr()) {
