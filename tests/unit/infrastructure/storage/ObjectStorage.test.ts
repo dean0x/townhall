@@ -31,7 +31,7 @@ describe('ObjectStorage Security Tests', () => {
     // Clean up test directory
     try {
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch (error) {
+    } catch {
       // Ignore cleanup errors
     }
   });
@@ -386,7 +386,7 @@ describe('ObjectStorage Security Tests', () => {
 
         // Should be caught by type validation
         expect(result.isErr()).toBe(true);
-      } catch (error) {
+      } catch {
         // Symlink creation might fail on some systems, that's OK
       } finally {
         await fs.rm(outsideDir, { recursive: true, force: true });

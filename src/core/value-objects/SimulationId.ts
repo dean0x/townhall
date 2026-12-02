@@ -24,7 +24,7 @@ export const SimulationIdGenerator = Object.freeze({
       const content = `${topic}:${timestamp}`;
       const hash = cryptoService.hash(content, 'sha256');
       return ok(hash as SimulationId);
-    } catch (error) {
+    } catch {
       return err(
         new ValidationError(
           'Failed to generate simulation ID hash',

@@ -27,7 +27,7 @@ describe('Citation Management E2E Workflow', { timeout: 30000 }, () => {
     // Initialize repository
     try {
       execSync(`node ${cliPath} init`, { encoding: 'utf8', timeout: 5000 });
-    } catch (error) {
+    } catch {
       await new Promise((resolve) => setTimeout(resolve, 100));
       execSync(`node ${cliPath} init`, { encoding: 'utf8', timeout: 5000 });
     }

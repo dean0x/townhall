@@ -16,7 +16,7 @@ import { FileCitationRepository } from '../../../../src/infrastructure/storage/F
 import { HashResolver } from '../../../../src/infrastructure/storage/HashResolver';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectErr, expectOk } from '../../../helpers/result-assertions';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('FileCitationRepository Integration Tests', () => {
   const cryptoService = new MockCryptoService();
@@ -47,7 +47,7 @@ describe('FileCitationRepository Integration Tests', () => {
     // Clean up test directory
     try {
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch (error) {
+    } catch {
       // Ignore cleanup errors
     }
   });

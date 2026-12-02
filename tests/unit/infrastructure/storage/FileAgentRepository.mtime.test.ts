@@ -129,7 +129,7 @@ description: Original description
 # Original`;
 
       await fs.writeFile(agentFile, content1, 'utf8');
-      const stats1 = await fs.stat(agentFile);
+      await fs.stat(agentFile);
       await repository.refresh();
 
       // Verify original content

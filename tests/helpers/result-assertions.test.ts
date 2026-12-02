@@ -126,7 +126,7 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when Result is Err', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectOkWith(result, (v) => true)).toThrow(
+      expect(() => expectOkWith(result, () => true)).toThrow(
         'Expected Result to be Ok, but got Err: Error'
       );
     });
@@ -151,7 +151,7 @@ describe('Result Assertion Helpers', () => {
 
     it('should use custom error message', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectErrWith(result, (e) => false, 'Custom error')).toThrow(
+      expect(() => expectErrWith(result, () => false, 'Custom error')).toThrow(
         'Custom error'
       );
     });

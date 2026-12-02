@@ -36,10 +36,7 @@ describe('Checkout Workflow Integration Tests', () => {
   let testDir: string;
   let storage: ObjectStorage;
   let simulationRepo: FileSimulationRepository;
-  let agentRepo: FileAgentRepository;
-  let argumentRepo: FileArgumentRepository;
   let commandBus: CommandBus;
-  let queryBus: QueryBus;
 
   beforeEach(async () => {
     testDir = join(
@@ -50,11 +47,11 @@ describe('Checkout Workflow Integration Tests', () => {
 
     storage = new ObjectStorage(testDir);
     simulationRepo = new FileSimulationRepository(storage, testDir);
-    agentRepo = new FileAgentRepository(mockLogger, testDir);
-    argumentRepo = new FileArgumentRepository(storage);
+    new FileAgentRepository(mockLogger, testDir);
+    new FileArgumentRepository(storage);
 
     commandBus = new CommandBus();
-    queryBus = new QueryBus();
+    new QueryBus();
 
     // Register handlers
     const initHandler = new InitializeDebateHandler(
@@ -232,7 +229,7 @@ describe('Checkout Workflow Integration Tests', () => {
     it('should list all simulations', async () => {
       // Create three simulations
       const topics = ['Sim A', 'Sim B', 'Sim C'];
-      const simulations = await Promise.all(
+      await Promise.all(
         topics.map(async (topic) => {
           const result = DebateSimulation.create({
             topic,

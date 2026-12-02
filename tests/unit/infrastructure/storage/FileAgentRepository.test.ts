@@ -46,7 +46,7 @@ describe('FileAgentRepository Security Tests', () => {
     // Clean up test directory
     try {
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch (error) {
+    } catch {
       // Ignore cleanup errors
     }
   });
@@ -345,7 +345,7 @@ Outside
         if (loadResult.isErr()) {
           expect(result.error.message).toContain('Path traversal detected');
         }
-      } catch (error) {
+      } catch {
         // Symlink creation might fail on some systems, that's OK
       } finally {
         await fs.rm(outsideDir, { recursive: true, force: true });

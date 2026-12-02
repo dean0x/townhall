@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
 import type { InitializeDebateCommand } from '../../src/application/commands/InitializeDebateCommand';
 import type { ICommandBus } from '../../src/application/handlers/CommandBus';
-import type { CreateArgumentResult } from '../../src/application/handlers/CreateArgumentHandler';
 import type { DebateHistoryResult } from '../../src/application/handlers/GetDebateHistoryHandler';
 import type { InitializeDebateResult } from '../../src/application/handlers/InitializeDebateHandler';
 import type { IQueryBus } from '../../src/application/handlers/QueryBus';

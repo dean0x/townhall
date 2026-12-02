@@ -9,10 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
-import {
-  AgentId,
-  AgentIdGenerator,
-} from '../../../../src/core/value-objects/AgentId';
+import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
@@ -21,7 +18,6 @@ import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStor
 import {
   Argument,
   type ArgumentId,
-  ArgumentIdGenerator,
   DebateSimulation,
 } from '../../../../src/simulations/debate';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';

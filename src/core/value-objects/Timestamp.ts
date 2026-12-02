@@ -40,7 +40,7 @@ export const TimestampGenerator = Object.freeze({
         );
       }
       return ok(date);
-    } catch (error) {
+    } catch {
       return err(
         new ValidationError(
           'Invalid timestamp: cannot convert to Date',

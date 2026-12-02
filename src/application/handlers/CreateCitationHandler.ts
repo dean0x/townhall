@@ -198,7 +198,7 @@ export class CreateCitationHandler
       }
 
       return ok(undefined);
-    } catch (error) {
+    } catch {
       return err(new ValidationError('Invalid URL format'));
     }
   }

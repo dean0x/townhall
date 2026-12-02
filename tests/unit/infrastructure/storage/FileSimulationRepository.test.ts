@@ -15,7 +15,7 @@ import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('FileSimulationRepository Security Tests', () => {
-  const cryptoService = new MockCryptoService();
+  new MockCryptoService();
   let repository: FileSimulationRepository;
   let storage: ObjectStorage;
   let testDir: string;
@@ -113,7 +113,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('SimulationId validation in findById()', () => {
-    const cryptoService = new MockCryptoService();
+    new MockCryptoService();
     it('should reject path traversal with ../ in simulation ID', async () => {
       const maliciousId = '../../../etc/passwd' as SimulationId;
       const result = await repository.findById(maliciousId);

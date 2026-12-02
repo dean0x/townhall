@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import type { AgentId } from '../../../../src/core/value-objects/AgentId';
 import type { Timestamp } from '../../../../src/core/value-objects/Timestamp';
 import {
-  CloseVote,
   createCloseVote,
   isCloseVote,
 } from '../../../../src/simulations/debate/CloseVote';

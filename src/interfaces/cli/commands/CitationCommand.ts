@@ -14,7 +14,6 @@ import type {
 } from '../../../application/queries/GetCitationStatsQuery';
 import type { CitationId } from '../../../core/value-objects/CitationId';
 import type { CitationType } from '../../../core/value-objects/CitationType';
-import type { SimulationId as _SimulationId } from '../../../core/value-objects/SimulationId';
 import { type DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';

@@ -19,7 +19,7 @@ import {
 } from '../../../../src/simulations/debate';
 import type { IArgumentRepository } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectErr, expectOk } from '../../../helpers/result-assertions';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('GetArgumentHandler', () => {
   let handler: GetArgumentHandler;

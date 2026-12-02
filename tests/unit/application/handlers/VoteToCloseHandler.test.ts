@@ -20,7 +20,6 @@ import {
 } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import {
-  Argument,
   DebateSimulation,
   VoteCalculator,
 } from '../../../../src/simulations/debate';

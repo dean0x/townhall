@@ -341,7 +341,7 @@ describe('GetCitationStatsHandler', () => {
         simulationId: testSimulationId as string,
       };
 
-      const result = await handler.handle(query);
+      await handler.handle(query);
 
       expect(mockCitationRepo.getUsageCountsBatch).toHaveBeenCalledOnce();
       expect(mockCitationRepo.getUsageCountsBatch).toHaveBeenCalledWith([

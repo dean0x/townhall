@@ -16,7 +16,6 @@ import {
   ConflictError,
   NotFoundError,
   StorageError,
-  ValidationError,
 } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import { Argument, DebateSimulation } from '../../../../src/simulations/debate';

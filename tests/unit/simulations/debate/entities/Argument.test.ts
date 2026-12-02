@@ -9,11 +9,7 @@ import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId'
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
 import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
-import {
-  Argument,
-  ArgumentIdGenerator,
-  ArgumentType,
-} from '../../../../../src/simulations/debate';
+import { Argument, ArgumentType } from '../../../../../src/simulations/debate';
 import type { ArgumentStructure } from '../../../../../src/simulations/debate/entities/Argument';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../../helpers/result-assertions';

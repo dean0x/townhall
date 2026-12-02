@@ -14,7 +14,6 @@ import {
   type ICitationRepository,
 } from '../../../../src/core/repositories/ICitationRepository';
 import type { CitationId } from '../../../../src/core/value-objects/CitationId';
-import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { NotFoundError, ValidationError } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';

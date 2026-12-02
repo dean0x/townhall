@@ -177,7 +177,7 @@ export class ArgumentCommand extends BaseCommand {
       // Validate format
       AgentIdGenerator.fromString(agentId);
       return ok(agentId);
-    } catch (error) {
+    } catch {
       return err(
         new ValidationError(
           `Invalid agent ID format: ${agentId}. Must be a valid UUID`,

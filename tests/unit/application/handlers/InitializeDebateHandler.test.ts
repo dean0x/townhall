@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InitializeDebateCommand } from '../../../../src/application/commands/InitializeDebateCommand';
 import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
 import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
-import { ConflictError, StorageError } from '../../../../src/shared/errors';
+import { StorageError } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';

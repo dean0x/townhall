@@ -16,10 +16,10 @@ import {
 } from '../../../../src/simulations/debate';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectErr, expectOk } from '../../../helpers/result-assertions';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CheckoutSimulationHandler', () => {
-  const cryptoService = new MockCryptoService();
+  new MockCryptoService();
   let handler: CheckoutSimulationHandler;
   let mockSimulationRepo: IDebateRepository;
 
@@ -131,7 +131,7 @@ describe('CheckoutSimulationHandler', () => {
   });
 
   describe('Error handling', () => {
-    const cryptoService = new MockCryptoService();
+    new MockCryptoService();
     it('should return NotFoundError when simulation does not exist', async () => {
       const simulationId = 'nonexistent' as SimulationId;
       const command: CheckoutSimulationCommand = { simulationId };

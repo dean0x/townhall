@@ -7,19 +7,16 @@ import { describe, expect, it } from 'vitest';
 import {
   AgentDataSchema,
   AgentIdSchema,
-  ArgumentContentSchema,
   ArgumentDataSchema,
   ArgumentIdSchema,
   CitationDataSchema,
   DeductiveStructureSchema,
   EmpiricalStructureSchema,
-  EvidenceSchema,
   hasRequiredFields,
   InductiveStructureSchema,
   parseStorageArray,
   parseStorageData,
   SimulationDataSchema,
-  SimulationIdSchema,
   TimestampSchema,
 } from '../../../../src/infrastructure/storage/schemas';
 import { StorageError } from '../../../../src/shared/errors';

@@ -28,7 +28,7 @@ describe('Townhall CLI E2E Workflow', () => {
     // Initialize repository to ensure .townhall directory exists
     try {
       execSync(`node ${cliPath} init`, { encoding: 'utf8', timeout: 5000 });
-    } catch (error) {
+    } catch {
       // Retry once if init fails
       await new Promise((resolve) => setTimeout(resolve, 100));
       execSync(`node ${cliPath} init`, { encoding: 'utf8', timeout: 5000 });
@@ -157,7 +157,7 @@ A test agent for debugging purposes.`;
 
     it('should require active debate for arguments', () => {
       try {
-        const output = execSync(
+        execSync(
           `node ${cliPath} argument --agent f05482e4-324d-4b50-8be3-a49f870cd968 --type deductive --premise "Test premise 1" --premise "Test premise 2" --conclusion "Test conclusion"`,
           { encoding: 'utf8' }
         );

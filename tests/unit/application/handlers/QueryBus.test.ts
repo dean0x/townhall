@@ -10,11 +10,7 @@ import {
   type IQueryHandler,
   QueryBus,
 } from '../../../../src/application/handlers/QueryBus';
-import {
-  InternalError,
-  NotFoundError,
-  ValidationError,
-} from '../../../../src/shared/errors';
+import { InternalError, NotFoundError } from '../../../../src/shared/errors';
 import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test query types

@@ -100,7 +100,7 @@ describe('CreateArgumentHandler', () => {
   describe('Successful argument creation', () => {
     it('should create deductive argument successfully', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const simulationId = expectOk(
+      expectOk(
         SimulationIdGenerator.fromTopicAndTimestamp(
           'Test',
           TimestampGenerator.now(),
