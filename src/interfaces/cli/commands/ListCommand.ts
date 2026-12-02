@@ -22,7 +22,7 @@ export class ListCommand extends BaseCommand {
     // No options needed for basic list command
   }
 
-  protected validateOptions(_options: any): Result<undefined, ValidationError> {
+  protected validateOptions(): Result<undefined, ValidationError> {
     // No validation needed
     return ok(undefined);
   }

@@ -5,7 +5,10 @@
  */
 
 import { type Command, Option } from 'commander';
-import type { DebateHistoryResult } from '../../../application/handlers/GetDebateHistoryHandler';
+import type {
+  ArgumentSummary,
+  DebateHistoryResult,
+} from '../../../application/handlers/GetDebateHistoryHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
 import type { GetDebateHistoryQuery } from '../../../application/queries/GetDebateHistoryQuery';
 import {
@@ -157,7 +160,10 @@ export class LogCommand extends BaseCommand {
     return ok(limit);
   }
 
-  private displayHistory(history: any, options: ValidatedLogOptions): void {
+  private displayHistory(
+    history: DebateHistoryResult,
+    options: ValidatedLogOptions
+  ): void {
     console.log(`Debate: ${history.topic} [${history.status}]`);
     console.log(
       `Participants: ${history.participantCount} | Arguments: ${history.argumentCount}`
@@ -177,8 +183,8 @@ export class LogCommand extends BaseCommand {
     }
   }
 
-  private displayListView(history: any): void {
-    history.arguments.forEach((arg: any, index: number) => {
+  private displayListView(history: DebateHistoryResult): void {
+    history.arguments.forEach((arg, index) => {
       const timestamp = new Date(arg.timestamp).toLocaleString();
       console.log(
         `${index + 1}. [${arg.shortHash}] ${arg.agentName} (${arg.type}) - ${timestamp}`
@@ -188,12 +194,12 @@ export class LogCommand extends BaseCommand {
     });
   }
 
-  private displayGraphView(history: any): void {
+  private displayGraphView(history: DebateHistoryResult): void {
     // Simple tree representation
     const relationshipMap = new Map<string, string[]>();
 
     // Build relationship map
-    history.relationships?.forEach((rel: any) => {
+    history.relationships?.forEach((rel) => {
       const childIds = relationshipMap.get(rel.toId);
       if (childIds === undefined) {
         relationshipMap.set(rel.toId, [rel.fromId]);
@@ -203,22 +209,22 @@ export class LogCommand extends BaseCommand {
     });
 
     // Find root arguments (those not referenced by others)
-    const referencedIds = new Set(
-      history.relationships?.map((r: any) => r.fromId) || []
+    const referencedIds = new Set<string>(
+      history.relationships?.map((r) => r.fromId) || []
     );
     const rootArguments = history.arguments.filter(
-      (arg: any) => !referencedIds.has(arg.id)
+      (arg) => !referencedIds.has(arg.id)
     );
 
     // Display each root and its children
-    rootArguments.forEach((root: any) => {
+    rootArguments.forEach((root) => {
       this.displayArgumentTree(root, history.arguments, relationshipMap, 0);
     });
   }
 
   private displayArgumentTree(
-    argument: any,
-    allArguments: any[],
+    argument: ArgumentSummary,
+    allArguments: readonly ArgumentSummary[],
     relationshipMap: Map<string, string[]>,
     depth: number
   ): void {

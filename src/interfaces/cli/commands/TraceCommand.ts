@@ -5,7 +5,10 @@
  */
 
 import type { Command } from 'commander';
-import type { GetArgumentChainResult } from '../../../application/handlers/GetArgumentChainHandler';
+import type {
+  ArgumentNode,
+  GetArgumentChainResult,
+} from '../../../application/handlers/GetArgumentChainHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
 import type { GetArgumentChainQuery } from '../../../application/queries/GetArgumentChainQuery';
 import { type DomainError, ValidationError } from '../../../shared/errors';
@@ -117,7 +120,11 @@ export class TraceCommand extends BaseCommand {
     return ok(undefined);
   }
 
-  private displayTree(node: any, prefix: string, isLast: boolean): void {
+  private displayTree(
+    node: ArgumentNode,
+    prefix: string,
+    isLast: boolean
+  ): void {
     const marker = isLast ? '└── ' : '├── ';
     const extension = isLast ? '    ' : '│   ';
 
@@ -127,15 +134,16 @@ export class TraceCommand extends BaseCommand {
     const created = new Date(node.argument.timestamp).toLocaleString();
 
     // Get the conclusion or text summary
+    const { structure, text } = node.argument.content;
     let summary = '';
-    if (node.argument.content.structure.conclusion) {
-      summary = node.argument.content.structure.conclusion;
-    } else if (node.argument.content.structure.generalization) {
-      summary = node.argument.content.structure.generalization;
-    } else if (node.argument.content.structure.claim) {
-      summary = node.argument.content.structure.claim;
-    } else if (node.argument.content.text) {
-      summary = node.argument.content.text;
+    if ('conclusion' in structure && structure.conclusion) {
+      summary = structure.conclusion;
+    } else if ('generalization' in structure && structure.generalization) {
+      summary = structure.generalization;
+    } else if ('claim' in structure && structure.claim) {
+      summary = structure.claim;
+    } else if (text) {
+      summary = text;
     }
 
     // Truncate summary if too long
@@ -151,7 +159,7 @@ export class TraceCommand extends BaseCommand {
 
     // Display children
     const children = node.children || [];
-    children.forEach((child: any, index: number) => {
+    children.forEach((child, index) => {
       const isLastChild = index === children.length - 1;
       this.displayTree(child, prefix + extension, isLastChild);
     });

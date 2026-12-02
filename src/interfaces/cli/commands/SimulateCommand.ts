@@ -14,7 +14,7 @@ import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface SimulateOptions {
   topic: string;
-  maxRounds?: string;
+  maxRounds?: string | undefined;
 }
 
 interface ValidatedSimulateOptions {
@@ -36,15 +36,17 @@ export class SimulateCommand extends BaseCommand {
       .description('Start a new debate simulation')
       .argument('<topic>', 'The debate topic')
       .option('--max-rounds <number>', 'Maximum number of debate rounds', '10')
-      .action(async (topic: string, options: any) => {
-        const result = await this.executeWithOptions({
-          topic,
-          maxRounds: options.maxRounds,
-        });
-        if (result.isErr()) {
-          this.handleError(result.error);
+      .action(
+        async (topic: string, options: Pick<SimulateOptions, 'maxRounds'>) => {
+          const result = await this.executeWithOptions({
+            topic,
+            maxRounds: options.maxRounds,
+          });
+          if (result.isErr()) {
+            this.handleError(result.error);
+          }
         }
-      });
+      );
 
     command.addCommand(debateCmd);
   }

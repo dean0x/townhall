@@ -189,7 +189,7 @@ export class TownhallCLI {
     );
   }
 
-  private convertToDomainError(error: any): DomainError {
+  private convertToDomainError(error: unknown): DomainError {
     if (error instanceof DomainError) {
       return error;
     }
