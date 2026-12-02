@@ -5,7 +5,10 @@
 
 import { describe, it, expect } from 'vitest';
 import { Citation } from '../../../../src/core/entities/Citation';
-import { CitationType, getCredibilityScore } from '../../../../src/core/value-objects/CitationType';
+import {
+  CitationType,
+  getCredibilityScore,
+} from '../../../../src/core/value-objects/CitationType';
 import { CitationId } from '../../../../src/core/value-objects/CitationId';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
@@ -49,7 +52,9 @@ describe('Citation Entity', () => {
       expect(citation.metadata.doi).toBe('10.1234/example');
       expect(citation.metadata.url).toBe('https://example.com/paper');
       expect(citation.metadata.page).toBe(42);
-      expect(citation.metadata.quote).toBe('Neural networks are powerful tools');
+      expect(citation.metadata.quote).toBe(
+        'Neural networks are powerful tools'
+      );
       expect(citation.metadata.authors).toEqual(['John Doe', 'Jane Smith']);
       expect(citation.metadata.year).toBe(2023);
     });

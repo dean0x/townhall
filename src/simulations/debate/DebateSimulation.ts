@@ -6,7 +6,10 @@
 
 import { Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
-import { SimulationId, SimulationIdGenerator } from '../../core/value-objects/SimulationId';
+import {
+  SimulationId,
+  SimulationIdGenerator,
+} from '../../core/value-objects/SimulationId';
 import { Timestamp } from '../../core/value-objects/Timestamp';
 import { AgentId } from '../../core/value-objects/AgentId';
 import { DebateStatus } from './value-objects/DebateStatus';
@@ -14,7 +17,10 @@ import { ArgumentId } from './value-objects/ArgumentId';
 import { CloseVote } from './CloseVote';
 import type { ICryptoService } from '../../core/services/ICryptoService';
 import type { ISimulation } from '../../core/simulation/ISimulation';
-import { SimulationType, SimulationTypeFactory } from '../../core/simulation/SimulationType';
+import {
+  SimulationType,
+  SimulationTypeFactory,
+} from '../../core/simulation/SimulationType';
 
 /**
  * Configuration for debate simulations.
@@ -48,7 +54,9 @@ export interface CreateSimulationParams {
  * DebateSimulation entity representing a structured debate.
  * Implements ISimulation for generic simulation handling.
  */
-export class DebateSimulation implements ISimulation<DebateSimulationConfig, DebateStatus> {
+export class DebateSimulation
+  implements ISimulation<DebateSimulationConfig, DebateStatus>
+{
   /**
    * Simulation type discriminator for ISimulation interface.
    */
@@ -73,7 +81,9 @@ export class DebateSimulation implements ISimulation<DebateSimulationConfig, Deb
     Object.freeze(this);
   }
 
-  public static create(params: CreateSimulationParams): Result<DebateSimulation, ValidationError> {
+  public static create(
+    params: CreateSimulationParams
+  ): Result<DebateSimulation, ValidationError> {
     const topicValidation = this.validateTopic(params.topic);
     if (topicValidation.isErr()) {
       return err(topicValidation.error);
@@ -125,7 +135,11 @@ export class DebateSimulation implements ISimulation<DebateSimulationConfig, Deb
   ): Result<DebateSimulation, ValidationError> {
     // Validate required fields to detect corruption
     if (!id || !topic || !createdAt || !status) {
-      return err(new ValidationError('Data corruption: Missing required fields in simulation data'));
+      return err(
+        new ValidationError(
+          'Data corruption: Missing required fields in simulation data'
+        )
+      );
     }
 
     const simulation = new DebateSimulation(
@@ -174,7 +188,10 @@ export class DebateSimulation implements ISimulation<DebateSimulationConfig, Deb
    * @param _isConcession - Whether this is a concession (used by handlers for status validation)
    * @returns New DebateSimulation with the argument added
    */
-  public addArgument(argumentId: ArgumentId, _isConcession: boolean = false): DebateSimulation {
+  public addArgument(
+    argumentId: ArgumentId,
+    _isConcession: boolean = false
+  ): DebateSimulation {
     // ARCHITECTURE: Validation moved to application layer (handlers)
     // Rationale: Domain entities should be pure data transformations without business logic validation
     // The handlers will ensure:
@@ -225,7 +242,12 @@ export class DebateSimulation implements ISimulation<DebateSimulationConfig, Deb
    * @param timestamp - When the vote was cast
    * @returns New DebateSimulation with the vote recorded
    */
-  public recordCloseVote(agentId: AgentId, vote: boolean, reason: string | undefined, timestamp: Timestamp): DebateSimulation {
+  public recordCloseVote(
+    agentId: AgentId,
+    vote: boolean,
+    reason: string | undefined,
+    timestamp: Timestamp
+  ): DebateSimulation {
     // For now, allow the vote and let the handler validate participants
     // This maintains the Entity as pure data without business rule validation
 
@@ -254,8 +276,8 @@ export class DebateSimulation implements ISimulation<DebateSimulationConfig, Deb
    * @returns Object with yes, no, and total vote counts
    */
   public getVoteCount(): { yes: number; no: number; total: number } {
-    const yes = this.votesToClose.filter(v => v.vote).length;
-    const no = this.votesToClose.filter(v => !v.vote).length;
+    const yes = this.votesToClose.filter((v) => v.vote).length;
+    const no = this.votesToClose.filter((v) => !v.vote).length;
     return { yes, no, total: yes + no };
   }
 
@@ -300,7 +322,9 @@ export class DebateSimulation implements ISimulation<DebateSimulationConfig, Deb
 
   private static validateTopic(topic: string): Result<void, ValidationError> {
     if (topic.length === 0 || topic.length > 500) {
-      return err(new ValidationError('Topic must be between 1 and 500 characters'));
+      return err(
+        new ValidationError('Topic must be between 1 and 500 characters')
+      );
     }
     return ok(undefined);
   }

@@ -20,8 +20,8 @@ export class InMemoryEventBus implements IEventBus {
     }
 
     // Execute all handlers in parallel
-    const promises = Array.from(handlers).map(handler =>
-      handler(event).catch(error => {
+    const promises = Array.from(handlers).map((handler) =>
+      handler(event).catch((error) => {
         console.error(`Event handler failed for ${event.eventType}:`, error);
       })
     );

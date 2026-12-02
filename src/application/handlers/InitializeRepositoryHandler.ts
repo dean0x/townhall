@@ -16,12 +16,17 @@ import { IStorageInitializer } from '../ports/IStorageInitializer';
 import { Tokens } from '../../shared/tokens';
 
 @injectable()
-export class InitializeRepositoryHandler implements ICommandHandler<InitializeRepositoryCommand, void> {
+export class InitializeRepositoryHandler
+  implements ICommandHandler<InitializeRepositoryCommand, void>
+{
   constructor(
-    @inject(Tokens.StorageInitializer.symbol) private readonly storage: IStorageInitializer
+    @inject(Tokens.StorageInitializer.symbol)
+    private readonly storage: IStorageInitializer
   ) {}
 
-  public async handle(_command: InitializeRepositoryCommand): Promise<Result<void, StorageError>> {
+  public async handle(
+    _command: InitializeRepositoryCommand
+  ): Promise<Result<void, StorageError>> {
     // For now, we ignore the force flag since ObjectStorage.initialize()
     // doesn't check if repository already exists
     // TODO: Add existence check if force=false behavior is needed

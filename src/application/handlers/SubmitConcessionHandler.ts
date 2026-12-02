@@ -6,11 +6,18 @@
 
 import { injectable, inject } from 'tsyringe';
 import { Result, ok, err } from '../../shared/result';
-import { NotFoundError, ConflictError, ValidationError } from '../../shared/errors';
+import {
+  NotFoundError,
+  ConflictError,
+  ValidationError,
+} from '../../shared/errors';
 import { ArgumentType, Concession, ArgumentId } from '../../simulations/debate';
 import { ICommandHandler } from './CommandBus';
 import { SubmitConcessionCommand } from '../commands/SubmitConcessionCommand';
-import type { IArgumentRepository, IDebateRepository } from '../../simulations/debate/repositories';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../simulations/debate/repositories';
 import { IAgentRepository } from '../../core/repositories/IAgentRepository';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import { ICryptoService } from '../../core/services/ICryptoService';
@@ -25,15 +32,23 @@ export interface SubmitConcessionResult {
 }
 
 @injectable()
-export class SubmitConcessionHandler implements ICommandHandler<SubmitConcessionCommand, SubmitConcessionResult> {
+export class SubmitConcessionHandler
+  implements ICommandHandler<SubmitConcessionCommand, SubmitConcessionResult>
+{
   constructor(
-    @inject(DebateTokens.ArgumentRepository.symbol) private readonly argumentRepo: IArgumentRepository,
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository,
-    @inject(Tokens.AgentRepository.symbol) private readonly agentRepo: IAgentRepository,
-    @inject(Tokens.CryptoService.symbol) private readonly cryptoService: ICryptoService
+    @inject(DebateTokens.ArgumentRepository.symbol)
+    private readonly argumentRepo: IArgumentRepository,
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository,
+    @inject(Tokens.AgentRepository.symbol)
+    private readonly agentRepo: IAgentRepository,
+    @inject(Tokens.CryptoService.symbol)
+    private readonly cryptoService: ICryptoService
   ) {}
 
-  public async handle(command: SubmitConcessionCommand): Promise<Result<SubmitConcessionResult, Error>> {
+  public async handle(
+    command: SubmitConcessionCommand
+  ): Promise<Result<SubmitConcessionResult, Error>> {
     // Get active simulation
     const activeResult = await this.simulationRepo.getActive();
     if (activeResult.isErr()) {
@@ -43,9 +58,13 @@ export class SubmitConcessionHandler implements ICommandHandler<SubmitConcession
     const simulation = activeResult.value;
 
     // Verify target argument exists
-    const targetResult = await this.argumentRepo.findById(command.targetArgumentId);
+    const targetResult = await this.argumentRepo.findById(
+      command.targetArgumentId
+    );
     if (targetResult.isErr()) {
-      return err(new NotFoundError('Target argument', command.targetArgumentId));
+      return err(
+        new NotFoundError('Target argument', command.targetArgumentId)
+      );
     }
 
     const targetArgument = targetResult.value;
@@ -58,43 +77,54 @@ export class SubmitConcessionHandler implements ICommandHandler<SubmitConcession
 
     // SECURITY: Authorization check - verify agent can participate
     if (simulation.status !== 'active') {
-      return err(new ValidationError(
-        `Cannot submit concession to ${simulation.status} debate. Debate must be active.`
-      ));
+      return err(
+        new ValidationError(
+          `Cannot submit concession to ${simulation.status} debate. Debate must be active.`
+        )
+      );
     }
 
     // SECURITY: Business rule - cannot concede to your own argument
     if (targetArgument.agentId === command.agentId) {
-      return err(new ValidationError(
-        'Cannot concede to your own argument. Concessions must target arguments from other agents.'
-      ));
+      return err(
+        new ValidationError(
+          'Cannot concede to your own argument. Concessions must target arguments from other agents.'
+        )
+      );
     }
 
     // Get sequence number for concession (concessions are arguments too)
     const sequenceNumber = simulation.getArgumentCount() + 1;
 
     // Create concession
-    const concessionResult = Concession.create({
-      agentId: command.agentId,
-      type: ArgumentType.DEDUCTIVE, // Default type for concessions
-      content: {
-        text: command.explanation || `Concession (${command.concessionType})`,
-        structure: {
-          premises: [
-            'I acknowledge the validity of the target argument',
-            'The evidence presented is compelling'
-          ],
-          conclusion: `Therefore, I ${command.concessionType}ly concede to this argument`,
+    const concessionResult = Concession.create(
+      {
+        agentId: command.agentId,
+        type: ArgumentType.DEDUCTIVE, // Default type for concessions
+        content: {
+          text: command.explanation || `Concession (${command.concessionType})`,
+          structure: {
+            premises: [
+              'I acknowledge the validity of the target argument',
+              'The evidence presented is compelling',
+            ],
+            conclusion: `Therefore, I ${command.concessionType}ly concede to this argument`,
+          },
         },
+        simulationId: simulation.id,
+        timestamp: TimestampGenerator.now(),
+        targetArgumentId: command.targetArgumentId,
+        concessionType: command.concessionType,
+        ...(command.explanation !== undefined && {
+          explanation: command.explanation,
+        }),
+        ...(command.conditions !== undefined && {
+          conditions: command.conditions,
+        }),
+        sequenceNumber,
       },
-      simulationId: simulation.id,
-      timestamp: TimestampGenerator.now(),
-      targetArgumentId: command.targetArgumentId,
-      concessionType: command.concessionType,
-      ...(command.explanation !== undefined && { explanation: command.explanation }),
-      ...(command.conditions !== undefined && { conditions: command.conditions }),
-      sequenceNumber,
-    }, this.cryptoService);
+      this.cryptoService
+    );
 
     if (concessionResult.isErr()) {
       return err(concessionResult.error);

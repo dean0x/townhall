@@ -31,11 +31,15 @@ export class ShowCommand extends BaseCommand {
   }
 
   protected setupOptions(command: Command): void {
-    command
-      .argument('<argument-id>', 'Full argument ID (64-char hash) to display');
+    command.argument(
+      '<argument-id>',
+      'Full argument ID (64-char hash) to display'
+    );
   }
 
-  protected validateOptions(rawOptions: unknown): Result<ValidatedShowOptions, ValidationError> {
+  protected validateOptions(
+    rawOptions: unknown
+  ): Result<ValidatedShowOptions, ValidationError> {
     // Extract argument ID from first positional argument
     let argumentId: string;
 
@@ -49,10 +53,7 @@ export class ShowCommand extends BaseCommand {
     }
 
     if (!argumentId || argumentId.trim().length === 0) {
-      return err(new ValidationError(
-        'Argument ID is required',
-        'argumentId'
-      ));
+      return err(new ValidationError('Argument ID is required', 'argumentId'));
     }
 
     return ok({
@@ -60,7 +61,9 @@ export class ShowCommand extends BaseCommand {
     });
   }
 
-  protected async execute(validatedOptions: ValidatedShowOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedShowOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Retrieving argument details', {
       argumentId: validatedOptions.argumentId,
     });
@@ -70,7 +73,10 @@ export class ShowCommand extends BaseCommand {
       includeRelationships: true,
     };
 
-    const result = await this.queryBus.execute<GetArgumentQuery, GetArgumentResult>(query, 'GetArgumentQuery');
+    const result = await this.queryBus.execute<
+      GetArgumentQuery,
+      GetArgumentResult
+    >(query, 'GetArgumentQuery');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -117,7 +123,9 @@ export class ShowCommand extends BaseCommand {
         console.log('');
         console.log(`  Generalization: ${structure.generalization}`);
         if (structure.confidence !== undefined) {
-          console.log(`  Confidence: ${(structure.confidence * 100).toFixed(0)}%`);
+          console.log(
+            `  Confidence: ${(structure.confidence * 100).toFixed(0)}%`
+          );
         }
         break;
       }
@@ -156,28 +164,30 @@ export class ShowCommand extends BaseCommand {
 
       if (relationships.rebuttals.length > 0) {
         console.log(`  Rebuttals (${relationships.rebuttals.length}):`);
-        relationships.rebuttals.forEach(id => {
+        relationships.rebuttals.forEach((id) => {
           console.log(`    - ${id}`);
         });
       }
 
       if (relationships.concessions.length > 0) {
         console.log(`  Concessions (${relationships.concessions.length}):`);
-        relationships.concessions.forEach(id => {
+        relationships.concessions.forEach((id) => {
           console.log(`    - ${id}`);
         });
       }
 
       if (relationships.supports.length > 0) {
         console.log(`  Supports (${relationships.supports.length}):`);
-        relationships.supports.forEach(id => {
+        relationships.supports.forEach((id) => {
           console.log(`    - ${id}`);
         });
       }
 
-      if (relationships.rebuttals.length === 0 &&
-          relationships.concessions.length === 0 &&
-          relationships.supports.length === 0) {
+      if (
+        relationships.rebuttals.length === 0 &&
+        relationships.concessions.length === 0 &&
+        relationships.supports.length === 0
+      ) {
         console.log('  (no responses)');
       }
     }

@@ -42,15 +42,16 @@ export class VoteCommand extends BaseCommand {
       .option('--reason <text>', 'Optional reason for your vote');
   }
 
-  protected validateOptions(options: VoteOptions): Result<ValidatedVoteOptions, ValidationError> {
+  protected validateOptions(
+    options: VoteOptions
+  ): Result<ValidatedVoteOptions, ValidationError> {
     // Validate vote direction
     const vote = options.yes ? true : options.no ? false : undefined;
 
     if (vote === undefined) {
-      return err(new ValidationError(
-        'You must specify either --yes or --no',
-        'vote'
-      ));
+      return err(
+        new ValidationError('You must specify either --yes or --no', 'vote')
+      );
     }
 
     // Validate agent ID
@@ -68,7 +69,9 @@ export class VoteCommand extends BaseCommand {
     return ok(validated);
   }
 
-  protected async execute(validatedOptions: ValidatedVoteOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedVoteOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Casting vote to close', {
       agent: validatedOptions.agentId,
       vote: validatedOptions.vote,
@@ -81,7 +84,10 @@ export class VoteCommand extends BaseCommand {
       ...(validatedOptions.reason && { reason: validatedOptions.reason }),
     };
 
-    const result = await this.commandBus.execute<VoteToCloseCommand, VoteToCloseResult>(command, 'VoteToCloseCommand');
+    const result = await this.commandBus.execute<
+      VoteToCloseCommand,
+      VoteToCloseResult
+    >(command, 'VoteToCloseCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -91,7 +97,9 @@ export class VoteCommand extends BaseCommand {
 
     // Display vote results
     this.displaySuccess('Vote cast successfully');
-    console.log(`Total votes: ${voteResult.totalVotes}/${voteResult.votesNeeded} needed`);
+    console.log(
+      `Total votes: ${voteResult.totalVotes}/${voteResult.votesNeeded} needed`
+    );
 
     if (voteResult.debateClosed) {
       console.log('');

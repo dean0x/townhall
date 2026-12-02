@@ -16,12 +16,17 @@ import { NotFoundError, ValidationError } from '../../shared/errors';
 import { Tokens } from '../../shared/tokens';
 
 @injectable()
-export class GetCitationHandler implements IQueryHandler<GetCitationQuery, Citation> {
+export class GetCitationHandler
+  implements IQueryHandler<GetCitationQuery, Citation>
+{
   constructor(
-    @inject(Tokens.CitationRepository.symbol) private readonly citationRepo: ICitationRepository
+    @inject(Tokens.CitationRepository.symbol)
+    private readonly citationRepo: ICitationRepository
   ) {}
 
-  public async handle(query: GetCitationQuery): Promise<Result<Citation, Error>> {
+  public async handle(
+    query: GetCitationQuery
+  ): Promise<Result<Citation, Error>> {
     const citationId = query.citationId;
 
     // Try as full ID first
@@ -38,9 +43,11 @@ export class GetCitationHandler implements IQueryHandler<GetCitationQuery, Citat
       fullId = resolveResult.value;
     } else {
       // ID too short - provide clear feedback
-      return err(new ValidationError(
-        `Citation ID '${citationId}' is too short. Short IDs require at least 7 characters.`
-      ));
+      return err(
+        new ValidationError(
+          `Citation ID '${citationId}' is too short. Short IDs require at least 7 characters.`
+        )
+      );
     }
 
     // Retrieve citation

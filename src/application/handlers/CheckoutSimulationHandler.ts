@@ -20,20 +20,30 @@ export interface CheckoutSimulationResult {
 }
 
 @injectable()
-export class CheckoutSimulationHandler implements ICommandHandler<CheckoutSimulationCommand, CheckoutSimulationResult> {
+export class CheckoutSimulationHandler
+  implements
+    ICommandHandler<CheckoutSimulationCommand, CheckoutSimulationResult>
+{
   constructor(
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository
   ) {}
 
-  public async handle(command: CheckoutSimulationCommand): Promise<Result<CheckoutSimulationResult, NotFoundError | StorageError>> {
+  public async handle(
+    command: CheckoutSimulationCommand
+  ): Promise<Result<CheckoutSimulationResult, NotFoundError | StorageError>> {
     // Switch to the specified simulation (overwrites HEAD)
-    const switchResult = await this.simulationRepo.switchActive(command.simulationId);
+    const switchResult = await this.simulationRepo.switchActive(
+      command.simulationId
+    );
     if (switchResult.isErr()) {
       return err(switchResult.error);
     }
 
     // Retrieve the simulation details to return
-    const simulationResult = await this.simulationRepo.findById(command.simulationId);
+    const simulationResult = await this.simulationRepo.findById(
+      command.simulationId
+    );
     if (simulationResult.isErr()) {
       return err(simulationResult.error);
     }

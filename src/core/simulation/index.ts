@@ -6,7 +6,11 @@
  */
 
 // Type identification
-export { SimulationType, SimulationTypeName, SimulationTypeFactory } from './SimulationType';
+export {
+  SimulationType,
+  SimulationTypeName,
+  SimulationTypeFactory,
+} from './SimulationType';
 
 // Core interfaces
 export { ISimulation, SimulationSummary } from './ISimulation';

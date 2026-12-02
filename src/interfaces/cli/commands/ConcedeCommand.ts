@@ -41,13 +41,21 @@ export class ConcedeCommand extends BaseCommand {
 
   protected setupOptions(command: Command): void {
     command
-      .requiredOption('--target <id>', 'Target argument ID to concede to (full hash or short hash)')
+      .requiredOption(
+        '--target <id>',
+        'Target argument ID to concede to (full hash or short hash)'
+      )
       .requiredOption('--agent <id>', 'Agent ID submitting the concession')
-      .requiredOption('--reason <text>', 'Reason for conceding: convinced, evidence, or logic-superior')
+      .requiredOption(
+        '--reason <text>',
+        'Reason for conceding: convinced, evidence, or logic-superior'
+      )
       .option('--acknowledgement <text>', 'Optional acknowledgement message');
   }
 
-  protected async validateOptions(options: ConcedeOptions): Promise<Result<ValidatedConcedeOptions, ValidationError>> {
+  protected async validateOptions(
+    options: ConcedeOptions
+  ): Promise<Result<ValidatedConcedeOptions, ValidationError>> {
     // Validate agent ID
     const agentIdResult = this.validateAgentId(options.agent);
     if (agentIdResult.isErr()) {
@@ -69,7 +77,9 @@ export class ConcedeCommand extends BaseCommand {
     // Determine conditions based on concession type
     let conditions: string | undefined;
     if (concessionTypeResult.value === 'conditional') {
-      conditions = options.acknowledgement || 'I concede this point under current conditions';
+      conditions =
+        options.acknowledgement ||
+        'I concede this point under current conditions';
     }
 
     const validated: ValidatedConcedeOptions = {
@@ -78,12 +88,15 @@ export class ConcedeCommand extends BaseCommand {
       concessionType: concessionTypeResult.value,
     };
     if (conditions) validated.conditions = conditions;
-    if (options.acknowledgement) validated.explanation = options.acknowledgement;
+    if (options.acknowledgement)
+      validated.explanation = options.acknowledgement;
 
     return ok(validated);
   }
 
-  protected async execute(validatedOptions: ValidatedConcedeOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedConcedeOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Submitting concession', {
       target: validatedOptions.targetArgumentId,
       agent: validatedOptions.agentId,
@@ -94,11 +107,18 @@ export class ConcedeCommand extends BaseCommand {
       agentId: validatedOptions.agentId,
       targetArgumentId: validatedOptions.targetArgumentId,
       concessionType: validatedOptions.concessionType,
-      ...(validatedOptions.conditions && { conditions: validatedOptions.conditions }),
-      ...(validatedOptions.explanation && { explanation: validatedOptions.explanation }),
+      ...(validatedOptions.conditions && {
+        conditions: validatedOptions.conditions,
+      }),
+      ...(validatedOptions.explanation && {
+        explanation: validatedOptions.explanation,
+      }),
     };
 
-    const result = await this.commandBus.execute<SubmitConcessionCommand, SubmitConcessionResult>(command, 'SubmitConcessionCommand');
+    const result = await this.commandBus.execute<
+      SubmitConcessionCommand,
+      SubmitConcessionResult
+    >(command, 'SubmitConcessionCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -106,10 +126,10 @@ export class ConcedeCommand extends BaseCommand {
 
     const concession = result.value;
     this.displaySuccess('Concession submitted', {
-      'ID': `${concession.concessionId.slice(0, 12)}...`,
-      'Target': `${concession.targetId.slice(0, 12)}...`,
-      'Reason': concession.reason,
-      'Created': new Date(concession.createdAt).toLocaleString(),
+      ID: `${concession.concessionId.slice(0, 12)}...`,
+      Target: `${concession.targetId.slice(0, 12)}...`,
+      Reason: concession.reason,
+      Created: new Date(concession.createdAt).toLocaleString(),
     });
 
     this.context.logger.info('Concession submitted successfully', {
@@ -125,7 +145,9 @@ export class ConcedeCommand extends BaseCommand {
     return AgentIdGenerator.fromString(agentId);
   }
 
-  private async validateTargetId(targetId: string): Promise<Result<ArgumentId, ValidationError>> {
+  private async validateTargetId(
+    targetId: string
+  ): Promise<Result<ArgumentId, ValidationError>> {
     // Try as full hash first
     const hashResult = ArgumentIdGenerator.fromHash(targetId);
     if (hashResult.isOk()) {
@@ -133,27 +155,36 @@ export class ConcedeCommand extends BaseCommand {
     }
 
     // Try short hash resolution via repository
-    const expandResult = await this.argumentRepository.expandShortHash(targetId);
+    const expandResult =
+      await this.argumentRepository.expandShortHash(targetId);
     if (expandResult.isErr()) {
-      return err(new ValidationError(`Invalid argument ID: ${targetId}. Must be a valid UUID or unambiguous short hash.`));
+      return err(
+        new ValidationError(
+          `Invalid argument ID: ${targetId}. Must be a valid UUID or unambiguous short hash.`
+        )
+      );
     }
     return ok(expandResult.value);
   }
 
-  private validateAndMapReason(reason: string): Result<'full' | 'partial' | 'conditional', ValidationError> {
+  private validateAndMapReason(
+    reason: string
+  ): Result<'full' | 'partial' | 'conditional', ValidationError> {
     const validReasons = ['convinced', 'evidence', 'logic-superior'];
 
     if (!validReasons.includes(reason)) {
-      return err(new ValidationError(
-        `Invalid reason. Must be one of: ${validReasons.join(', ')}`,
-        'reason'
-      ));
+      return err(
+        new ValidationError(
+          `Invalid reason. Must be one of: ${validReasons.join(', ')}`,
+          'reason'
+        )
+      );
     }
 
     // Map user-friendly reasons to concession types
     const mapping: Record<string, 'full' | 'partial' | 'conditional'> = {
-      'convinced': 'full',
-      'evidence': 'partial',
+      convinced: 'full',
+      evidence: 'partial',
       'logic-superior': 'conditional',
     };
 

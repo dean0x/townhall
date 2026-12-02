@@ -26,7 +26,13 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
   const cryptoService = new MockCryptoService();
 
   const mockAgentId = AgentIdGenerator.generate(cryptoService);
-  const mockSimulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('test', '2025-01-26T10:00:00.000Z', cryptoService));
+  const mockSimulationId = expectOk(
+    SimulationIdGenerator.fromTopicAndTimestamp(
+      'test',
+      '2025-01-26T10:00:00.000Z',
+      cryptoService
+    )
+  );
   const mockTimestamp = TimestampGenerator.now();
 
   beforeEach(async () => {
@@ -50,13 +56,18 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       // Save argument
       const saveResult = await repository.save(argument);
@@ -88,13 +99,18 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.INDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.INDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(argument);
       const retrieved = expectOk(await repository.findById(argument.id));
@@ -108,32 +124,42 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
   describe('Rebuttal deserialization', () => {
     it('should deserialize a rebuttal correctly', async () => {
       // Create target argument first
-      const targetArgument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Original argument',
-          structure: { premises: ['P1', 'P2'], conclusion: 'C' },
-        },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Original argument',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(targetArgument);
 
       // Create rebuttal
-      const rebuttal = expectOk(Rebuttal.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Counter argument',
-          structure: { premises: ['R1', 'R2'], conclusion: 'RC' },
-        },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-        targetArgumentId: targetArgument.id,
-        rebuttalType: 'logical',
-      }, cryptoService));
+      const rebuttal = expectOk(
+        Rebuttal.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Counter argument',
+              structure: { premises: ['R1', 'R2'], conclusion: 'RC' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+            targetArgumentId: targetArgument.id,
+            rebuttalType: 'logical',
+          },
+          cryptoService
+        )
+      );
 
       await repository.saveRebuttal(rebuttal);
 
@@ -147,34 +173,53 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
     });
 
     it('should deserialize different rebuttal types', async () => {
-      const targetArgument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.EMPIRICAL,
-        content: {
-          text: 'Target',
-          structure: {
-            evidence: [{ source: 'Study', citation: 'Journal 2025', relevance: 'Direct' }],
-            claim: 'Test',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.EMPIRICAL,
+            content: {
+              text: 'Target',
+              structure: {
+                evidence: [
+                  {
+                    source: 'Study',
+                    citation: 'Journal 2025',
+                    relevance: 'Direct',
+                  },
+                ],
+                claim: 'Test',
+              },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
           },
-        },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       await repository.save(targetArgument);
 
       const rebuttalTypes = ['logical', 'empirical', 'methodological'] as const;
 
       for (const rebuttalType of rebuttalTypes) {
-        const rebuttal = expectOk(Rebuttal.create({
-          agentId: mockAgentId,
-          type: ArgumentType.DEDUCTIVE,
-          content: { text: `${rebuttalType} rebuttal`, structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-          simulationId: mockSimulationId,
-          timestamp: mockTimestamp,
-          targetArgumentId: targetArgument.id,
-          rebuttalType,
-        }, cryptoService));
+        const rebuttal = expectOk(
+          Rebuttal.create(
+            {
+              agentId: mockAgentId,
+              type: ArgumentType.DEDUCTIVE,
+              content: {
+                text: `${rebuttalType} rebuttal`,
+                structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+              },
+              simulationId: mockSimulationId,
+              timestamp: mockTimestamp,
+              targetArgumentId: targetArgument.id,
+              rebuttalType,
+            },
+            cryptoService
+          )
+        );
 
         await repository.saveRebuttal(rebuttal);
         const retrieved = expectOk(await repository.findById(rebuttal.id));
@@ -187,90 +232,145 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
 
   describe('Concession deserialization', () => {
     it('should deserialize a full concession', async () => {
-      const targetArgument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Original', structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Original',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(targetArgument);
 
-      const concession = expectOk(Concession.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'I concede', structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-        targetArgumentId: targetArgument.id,
-        concessionType: 'full',
-      }, cryptoService));
+      const concession = expectOk(
+        Concession.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'I concede',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+            targetArgumentId: targetArgument.id,
+            concessionType: 'full',
+          },
+          cryptoService
+        )
+      );
 
       await repository.saveConcession(concession);
       const retrieved = expectOk(await repository.findById(concession.id));
 
       expect(retrieved).toBeInstanceOf(Concession);
       expect((retrieved as Concession).concessionType).toBe('full');
-      expect((retrieved as Concession).targetArgumentId).toBe(targetArgument.id);
+      expect((retrieved as Concession).targetArgumentId).toBe(
+        targetArgument.id
+      );
     });
 
     it('should deserialize a conditional concession with conditions', async () => {
-      const targetArgument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Original', structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Original',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(targetArgument);
 
-      const concession = expectOk(Concession.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'I conditionally concede', structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-        targetArgumentId: targetArgument.id,
-        concessionType: 'conditional',
-        conditions: 'Only if we assume perfect information',
-        explanation: 'This assumption may not hold in practice',
-      }, cryptoService));
+      const concession = expectOk(
+        Concession.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'I conditionally concede',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+            targetArgumentId: targetArgument.id,
+            concessionType: 'conditional',
+            conditions: 'Only if we assume perfect information',
+            explanation: 'This assumption may not hold in practice',
+          },
+          cryptoService
+        )
+      );
 
       await repository.saveConcession(concession);
       const retrieved = expectOk(await repository.findById(concession.id));
 
       expect(retrieved).toBeInstanceOf(Concession);
       expect((retrieved as Concession).concessionType).toBe('conditional');
-      expect((retrieved as Concession).conditions).toBe('Only if we assume perfect information');
-      expect((retrieved as Concession).explanation).toBe('This assumption may not hold in practice');
+      expect((retrieved as Concession).conditions).toBe(
+        'Only if we assume perfect information'
+      );
+      expect((retrieved as Concession).explanation).toBe(
+        'This assumption may not hold in practice'
+      );
     });
 
     it('should deserialize different concession types', async () => {
-      const targetArgument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Target', structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Target',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(targetArgument);
 
       const concessionTypes = ['full', 'partial', 'conditional'] as const;
 
       for (const concessionType of concessionTypes) {
-        const concession = expectOk(Concession.create({
-          agentId: mockAgentId,
-          type: ArgumentType.DEDUCTIVE,
-          content: { text: `${concessionType} concession`, structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-          simulationId: mockSimulationId,
-          timestamp: mockTimestamp,
-          targetArgumentId: targetArgument.id,
-          concessionType,
-          conditions: concessionType === 'conditional' ? 'Some condition' : undefined,
-        }, cryptoService));
+        const concession = expectOk(
+          Concession.create(
+            {
+              agentId: mockAgentId,
+              type: ArgumentType.DEDUCTIVE,
+              content: {
+                text: `${concessionType} concession`,
+                structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+              },
+              simulationId: mockSimulationId,
+              timestamp: mockTimestamp,
+              targetArgumentId: targetArgument.id,
+              concessionType,
+              conditions:
+                concessionType === 'conditional' ? 'Some condition' : undefined,
+            },
+            cryptoService
+          )
+        );
 
         await repository.saveConcession(concession);
         const retrieved = expectOk(await repository.findById(concession.id));
@@ -284,29 +384,57 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
   describe('Batch operations - findByIds', () => {
     it('should batch load multiple arguments by ID', async () => {
       // Create multiple arguments
-      const arg1 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Argument 1', structure: { premises: ['P1', 'P2'], conclusion: 'C1' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const arg1 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Argument 1',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C1' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
-      const arg2 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.INDUCTIVE,
-        content: { text: 'Argument 2', structure: { observations: ['O1', 'O2'], generalization: 'G', confidence: 0.8 } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const arg2 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.INDUCTIVE,
+            content: {
+              text: 'Argument 2',
+              structure: {
+                observations: ['O1', 'O2'],
+                generalization: 'G',
+                confidence: 0.8,
+              },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
-      const arg3 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Argument 3', structure: { premises: ['P3', 'P4'], conclusion: 'C3' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const arg3 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Argument 3',
+              structure: { premises: ['P3', 'P4'], conclusion: 'C3' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(arg1);
       await repository.save(arg2);
@@ -335,13 +463,21 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
     });
 
     it('should handle missing IDs gracefully', async () => {
-      const arg1 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Argument 1', structure: { premises: ['P1', 'P2'], conclusion: 'C1' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const arg1 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Argument 1',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C1' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(arg1);
 
@@ -359,13 +495,21 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
     });
 
     it('should deduplicate duplicate IDs', async () => {
-      const arg1 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Argument 1', structure: { premises: ['P1', 'P2'], conclusion: 'C1' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const arg1 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Argument 1',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C1' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(arg1);
 
@@ -384,46 +528,74 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
   describe('Mixed argument types in same simulation', () => {
     it('should correctly deserialize multiple argument types', async () => {
       // Create base argument
-      const baseArg = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Base', structure: { premises: ['P1', 'P2'], conclusion: 'C' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const baseArg = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Base',
+              structure: { premises: ['P1', 'P2'], conclusion: 'C' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       await repository.save(baseArg);
 
       // Create rebuttal
-      const rebuttal = expectOk(Rebuttal.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Rebuttal', structure: { premises: ['R1', 'R2'], conclusion: 'RC' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-        targetArgumentId: baseArg.id,
-        rebuttalType: 'logical',
-      }, cryptoService));
+      const rebuttal = expectOk(
+        Rebuttal.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Rebuttal',
+              structure: { premises: ['R1', 'R2'], conclusion: 'RC' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+            targetArgumentId: baseArg.id,
+            rebuttalType: 'logical',
+          },
+          cryptoService
+        )
+      );
 
       await repository.saveRebuttal(rebuttal);
 
       // Create concession
-      const concession = expectOk(Concession.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: { text: 'Concession', structure: { premises: ['C1', 'C2'], conclusion: 'CC' } },
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-        targetArgumentId: baseArg.id,
-        concessionType: 'partial',
-      }, cryptoService));
+      const concession = expectOk(
+        Concession.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content: {
+              text: 'Concession',
+              structure: { premises: ['C1', 'C2'], conclusion: 'CC' },
+            },
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+            targetArgumentId: baseArg.id,
+            concessionType: 'partial',
+          },
+          cryptoService
+        )
+      );
 
       await repository.saveConcession(concession);
 
       // Retrieve all and verify correct types
       const retrievedBase = expectOk(await repository.findById(baseArg.id));
-      const retrievedRebuttal = expectOk(await repository.findById(rebuttal.id));
-      const retrievedConcession = expectOk(await repository.findById(concession.id));
+      const retrievedRebuttal = expectOk(
+        await repository.findById(rebuttal.id)
+      );
+      const retrievedConcession = expectOk(
+        await repository.findById(concession.id)
+      );
 
       expect(retrievedBase).toBeInstanceOf(Argument);
       expect(retrievedBase).not.toBeInstanceOf(Rebuttal);
@@ -433,10 +605,12 @@ describe('FileArgumentRepository - Deserialization Refactoring', () => {
       expect(retrievedConcession).toBeInstanceOf(Concession);
 
       // Verify by simulation returns all types correctly
-      const allArgs = expectOk(await repository.findBySimulation(mockSimulationId));
+      const allArgs = expectOk(
+        await repository.findBySimulation(mockSimulationId)
+      );
       expect(allArgs).toHaveLength(3);
 
-      const types = allArgs.map(arg => {
+      const types = allArgs.map((arg) => {
         if (arg instanceof Concession) return 'concession';
         if (arg instanceof Rebuttal) return 'rebuttal';
         return 'argument';

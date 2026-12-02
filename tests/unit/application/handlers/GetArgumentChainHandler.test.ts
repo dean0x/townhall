@@ -25,28 +25,41 @@ describe('GetArgumentChainHandler', () => {
   const cryptoService = new MockCryptoService();
 
   const mockAgentId = AgentIdGenerator.generate(cryptoService);
-  const mockSimulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('test', '2025-01-26T10:00:00.000Z', cryptoService));
+  const mockSimulationId = expectOk(
+    SimulationIdGenerator.fromTopicAndTimestamp(
+      'test',
+      '2025-01-26T10:00:00.000Z',
+      cryptoService
+    )
+  );
   const mockTimestamp = TimestampGenerator.now();
 
   // Helper to create test arguments
   const createArgument = (text: string): Argument => {
-    return expectOk(Argument.create({
-      agentId: mockAgentId,
-      type: ArgumentType.DEDUCTIVE,
-      content: {
-        text,
-        structure: {
-          premises: ['Premise 1', 'Premise 2'],
-          conclusion: text,
+    return expectOk(
+      Argument.create(
+        {
+          agentId: mockAgentId,
+          type: ArgumentType.DEDUCTIVE,
+          content: {
+            text,
+            structure: {
+              premises: ['Premise 1', 'Premise 2'],
+              conclusion: text,
+            },
+          },
+          simulationId: mockSimulationId,
+          timestamp: mockTimestamp,
         },
-      },
-      simulationId: mockSimulationId,
-      timestamp: mockTimestamp,
-    }, cryptoService));
+        cryptoService
+      )
+    );
   };
 
   // Helper to create a Map result for findByIds mock
-  const createFindByIdsResult = (...args: Argument[]): Map<ArgumentId, Argument> => {
+  const createFindByIdsResult = (
+    ...args: Argument[]
+  ): Map<ArgumentId, Argument> => {
     const map = new Map<ArgumentId, Argument>();
     for (const arg of args) {
       map.set(arg.id, arg);
@@ -83,11 +96,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -135,28 +150,34 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(child1, child2)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(child1, child2))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child1.id, child2.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child1.id, child2.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -180,29 +201,34 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
       vi.mocked(mockArgumentRepo.findByIds)
         .mockResolvedValueOnce(ok(createFindByIdsResult(child1)))
         .mockResolvedValueOnce(ok(createFindByIdsResult(grandchild1)));
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child1.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [grandchild1.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child1.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [grandchild1.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -226,28 +252,34 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(rebuttal, support)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(rebuttal, support))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [rebuttal.id],
-          concessions: [],
-          supports: [support.id],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [rebuttal.id],
+            concessions: [],
+            supports: [support.id],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -268,23 +300,27 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(rebuttal)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(rebuttal))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [rebuttal.id],
-          concessions: ['concession1' as ArgumentId], // Should be ignored
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [rebuttal.id],
+            concessions: ['concession1' as ArgumentId], // Should be ignored
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -308,11 +344,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -336,23 +374,27 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 1, // Root + one level of children
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(child)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(child))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [grandchild.id],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [grandchild.id],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -376,11 +418,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -397,11 +441,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -421,11 +467,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -449,11 +497,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -474,23 +524,27 @@ describe('GetArgumentChainHandler', () => {
         includeMetadata: true,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(child)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(child))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -535,24 +589,28 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
       // findByIds returns only the arguments that exist - child2Id is missing
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(child1)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(child1))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child1.id, child2Id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child1.id, child2Id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -578,34 +636,41 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
       vi.mocked(mockArgumentRepo.findByIds)
         .mockResolvedValueOnce(ok(createFindByIdsResult(child1, child2)))
         .mockResolvedValueOnce(ok(createFindByIdsResult(grandchild)));
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child1.id, child2.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [grandchild.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValueOnce(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child1.id, child2.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [grandchild.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 
@@ -626,11 +691,13 @@ describe('GetArgumentChainHandler', () => {
       };
 
       vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(rootArg));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok({
-        rebuttals: [],
-        concessions: [],
-        supports: [],
-      }));
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok({
+          rebuttals: [],
+          concessions: [],
+          supports: [],
+        })
+      );
 
       const result = await handler.handle(query);
 
@@ -654,24 +721,28 @@ describe('GetArgumentChainHandler', () => {
         maxDepth: 10,
       };
 
-      vi.mocked(mockArgumentRepo.findById)
-        .mockResolvedValueOnce(ok(rootArg));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValueOnce(ok(rootArg));
 
       // Batch load returns all children in single call
-      vi.mocked(mockArgumentRepo.findByIds)
-        .mockResolvedValue(ok(createFindByIdsResult(child1, child2, child3)));
+      vi.mocked(mockArgumentRepo.findByIds).mockResolvedValue(
+        ok(createFindByIdsResult(child1, child2, child3))
+      );
 
       vi.mocked(mockArgumentRepo.findRelationships)
-        .mockResolvedValueOnce(ok({
-          rebuttals: [child1.id, child2.id, child3.id],
-          concessions: [],
-          supports: [],
-        }))
-        .mockResolvedValue(ok({
-          rebuttals: [],
-          concessions: [],
-          supports: [],
-        }));
+        .mockResolvedValueOnce(
+          ok({
+            rebuttals: [child1.id, child2.id, child3.id],
+            concessions: [],
+            supports: [],
+          })
+        )
+        .mockResolvedValue(
+          ok({
+            rebuttals: [],
+            concessions: [],
+            supports: [],
+          })
+        );
 
       const result = await handler.handle(query);
 

@@ -10,7 +10,10 @@ import { InMemoryEventBus } from '../../../../src/infrastructure/events/InMemory
 import { DomainEvent } from '../../../../src/application/ports/IEventBus';
 
 // Helper to create test events
-function createTestEvent(eventType: string, data: Record<string, unknown> = {}): DomainEvent {
+function createTestEvent(
+  eventType: string,
+  data: Record<string, unknown> = {}
+): DomainEvent {
   return {
     eventId: `event-${Date.now()}-${Math.random()}`,
     timestamp: new Date().toISOString(),
@@ -320,12 +323,12 @@ describe('InMemoryEventBus', () => {
       const executionOrder: number[] = [];
 
       const handler1 = vi.fn(async () => {
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 50));
         executionOrder.push(1);
       });
 
       const handler2 = vi.fn(async () => {
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await new Promise((resolve) => setTimeout(resolve, 10));
         executionOrder.push(2);
       });
 

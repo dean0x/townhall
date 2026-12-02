@@ -6,18 +6,22 @@
  */
 
 import { CitationId } from '../value-objects/CitationId';
-import { CitationType, isPeerReviewed as checkPeerReviewed, getCredibilityScore as getTypeCredibility } from '../value-objects/CitationType';
+import {
+  CitationType,
+  isPeerReviewed as checkPeerReviewed,
+  getCredibilityScore as getTypeCredibility,
+} from '../value-objects/CitationType';
 import type { Timestamp } from '../value-objects/Timestamp';
 import { TimestampGenerator } from '../value-objects/Timestamp';
 import { ICryptoService } from '../services/ICryptoService';
 
 export interface CitationMetadata {
-  readonly doi?: string;      // Digital Object Identifier
-  readonly url?: string;      // Web URL
-  readonly page?: number;     // Page number
-  readonly quote?: string;    // Direct quote from source
-  readonly authors?: string[];  // Author names
-  readonly year?: number;     // Publication year
+  readonly doi?: string; // Digital Object Identifier
+  readonly url?: string; // Web URL
+  readonly page?: number; // Page number
+  readonly quote?: string; // Direct quote from source
+  readonly authors?: string[]; // Author names
+  readonly year?: number; // Publication year
 }
 
 export class Citation {
@@ -53,13 +57,7 @@ export class Citation {
     const hash = cryptoService.hash(content, 'sha256');
     const id = CitationId.fromString(hash);
 
-    return new Citation(
-      id,
-      source,
-      type,
-      metadata,
-      TimestampGenerator.now()
-    );
+    return new Citation(id, source, type, metadata, TimestampGenerator.now());
   }
 
   /**

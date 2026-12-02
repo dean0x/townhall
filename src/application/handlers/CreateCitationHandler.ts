@@ -26,12 +26,17 @@ export class CreateCitationHandler
   implements ICommandHandler<CreateCitationCommand, CitationId>
 {
   constructor(
-    @inject(Tokens.CitationRepository.symbol) private readonly citationRepo: ICitationRepository,
-    @inject(Tokens.CryptoService.symbol) private readonly cryptoService: ICryptoService,
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository
+    @inject(Tokens.CitationRepository.symbol)
+    private readonly citationRepo: ICitationRepository,
+    @inject(Tokens.CryptoService.symbol)
+    private readonly cryptoService: ICryptoService,
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository
   ) {}
 
-  public async handle(command: CreateCitationCommand): Promise<Result<CitationId, Error>> {
+  public async handle(
+    command: CreateCitationCommand
+  ): Promise<Result<CitationId, Error>> {
     // Validate required fields
     const validation = this.validate(command);
     if (validation.isErr()) {
@@ -41,7 +46,11 @@ export class CreateCitationHandler
     // Get current simulation ID
     const activeSimResult = await this.simulationRepo.getActive();
     if (activeSimResult.isErr()) {
-      return err(new ValidationError('No active simulation. Use "townhall simulate" first.'));
+      return err(
+        new ValidationError(
+          'No active simulation. Use "townhall simulate" first.'
+        )
+      );
     }
     const simulationId = activeSimResult.value.id;
 
@@ -63,7 +72,11 @@ export class CreateCitationHandler
     // Persist citation
     const saveResult = await this.citationRepo.save(citation, simulationId);
     if (saveResult.isErr()) {
-      return err(new ValidationError(`Failed to save citation: ${saveResult.error.message}`));
+      return err(
+        new ValidationError(
+          `Failed to save citation: ${saveResult.error.message}`
+        )
+      );
     }
 
     return ok(citation.id);
@@ -85,13 +98,17 @@ export class CreateCitationHandler
    * @param command - The citation command to validate
    * @returns Ok(void) if valid, Err(ValidationError) with specific message if invalid
    */
-  private validate(command: CreateCitationCommand): Result<void, ValidationError> {
+  private validate(
+    command: CreateCitationCommand
+  ): Result<void, ValidationError> {
     if (!command.source || command.source.trim().length === 0) {
       return err(new ValidationError('Citation source is required'));
     }
 
     if (command.source.length > 500) {
-      return err(new ValidationError('Citation source must be less than 500 characters'));
+      return err(
+        new ValidationError('Citation source must be less than 500 characters')
+      );
     }
 
     if (!command.type) {
@@ -102,12 +119,19 @@ export class CreateCitationHandler
       return err(new ValidationError('Page number must be positive'));
     }
 
-    if (command.year !== undefined && (command.year < 1000 || command.year > new Date().getFullYear() + 1)) {
-      return err(new ValidationError('Year must be between 1000 and current year'));
+    if (
+      command.year !== undefined &&
+      (command.year < 1000 || command.year > new Date().getFullYear() + 1)
+    ) {
+      return err(
+        new ValidationError('Year must be between 1000 and current year')
+      );
     }
 
     if (command.quote && command.quote.length > 1000) {
-      return err(new ValidationError('Quote must be less than 1000 characters'));
+      return err(
+        new ValidationError('Quote must be less than 1000 characters')
+      );
     }
 
     // Validate URL if provided
@@ -161,12 +185,16 @@ export class CreateCitationHandler
         hostname.startsWith('10.') ||
         /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)
       ) {
-        return err(new ValidationError('URL cannot reference private network addresses'));
+        return err(
+          new ValidationError('URL cannot reference private network addresses')
+        );
       }
 
       // Length check
       if (url.length > 2048) {
-        return err(new ValidationError('URL must be less than 2048 characters'));
+        return err(
+          new ValidationError('URL must be less than 2048 characters')
+        );
       }
 
       return ok(undefined);
@@ -196,7 +224,9 @@ export class CreateCitationHandler
     const doiPattern = /^10\.\d{4,}\/[^\s]+$/;
 
     if (!doiPattern.test(doi)) {
-      return err(new ValidationError('Invalid DOI format. Expected: 10.XXXX/YYYY'));
+      return err(
+        new ValidationError('Invalid DOI format. Expected: 10.XXXX/YYYY')
+      );
     }
 
     if (doi.length > 256) {

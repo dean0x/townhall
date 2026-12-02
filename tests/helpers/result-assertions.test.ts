@@ -26,7 +26,9 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when Result is Err', () => {
       const result = err(new ValidationError('Test error'));
-      expect(() => expectOk(result)).toThrow('Expected Result to be Ok, but got Err: Test error');
+      expect(() => expectOk(result)).toThrow(
+        'Expected Result to be Ok, but got Err: Test error'
+      );
     });
 
     it('should work with complex objects', () => {
@@ -47,7 +49,9 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when Result is Ok', () => {
       const result = ok(42);
-      expect(() => expectErr(result)).toThrow('Expected Result to be Err, but got Ok: 42');
+      expect(() => expectErr(result)).toThrow(
+        'Expected Result to be Err, but got Ok: 42'
+      );
     });
 
     it('should work with string errors', () => {
@@ -65,7 +69,9 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when Result is Err', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => assertOk(result)).toThrow('Expected Result to be Ok, but got Err: Error');
+      expect(() => assertOk(result)).toThrow(
+        'Expected Result to be Ok, but got Err: Error'
+      );
     });
 
     it('should provide type narrowing', () => {
@@ -84,7 +90,9 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when Result is Ok', () => {
       const result = ok(100);
-      expect(() => assertErr(result)).toThrow('Expected Result to be Err, but got Ok: 100');
+      expect(() => assertErr(result)).toThrow(
+        'Expected Result to be Err, but got Ok: 100'
+      );
     });
 
     it('should provide type narrowing', () => {
@@ -104,20 +112,23 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when predicate fails', () => {
       const result = ok(3);
-      expect(() => expectOkWith(result, (v) => v > 5))
-        .toThrow('Ok value did not match predicate');
+      expect(() => expectOkWith(result, (v) => v > 5)).toThrow(
+        'Ok value did not match predicate'
+      );
     });
 
     it('should use custom error message', () => {
       const result = ok(3);
-      expect(() => expectOkWith(result, (v) => v > 5, 'Value too small'))
-        .toThrow('Value too small');
+      expect(() =>
+        expectOkWith(result, (v) => v > 5, 'Value too small')
+      ).toThrow('Value too small');
     });
 
     it('should throw when Result is Err', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectOkWith(result, (v) => true))
-        .toThrow('Expected Result to be Ok, but got Err: Error');
+      expect(() => expectOkWith(result, (v) => true)).toThrow(
+        'Expected Result to be Ok, but got Err: Error'
+      );
     });
   });
 
@@ -125,20 +136,24 @@ describe('Result Assertion Helpers', () => {
     it('should return error when predicate passes', () => {
       const error = new ValidationError('Error message');
       const result = err(error);
-      const returnedError = expectErrWith(result, (e) => e.message.includes('Error'));
+      const returnedError = expectErrWith(result, (e) =>
+        e.message.includes('Error')
+      );
       expect(returnedError).toBe(error);
     });
 
     it('should throw when predicate fails', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectErrWith(result, (e) => e.message.includes('Success')))
-        .toThrow('Err value did not match predicate');
+      expect(() =>
+        expectErrWith(result, (e) => e.message.includes('Success'))
+      ).toThrow('Err value did not match predicate');
     });
 
     it('should use custom error message', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectErrWith(result, (e) => false, 'Custom error'))
-        .toThrow('Custom error');
+      expect(() => expectErrWith(result, (e) => false, 'Custom error')).toThrow(
+        'Custom error'
+      );
     });
   });
 
@@ -152,8 +167,9 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when property does not match', () => {
       const result = ok({ name: 'Bob', age: 25 });
-      expect(() => expectOkProperty(result, 'name', 'Alice'))
-        .toThrow('Expected property \'name\' to be "Alice", but got "Bob"');
+      expect(() => expectOkProperty(result, 'name', 'Alice')).toThrow(
+        'Expected property \'name\' to be "Alice", but got "Bob"'
+      );
     });
 
     it('should work with numeric properties', () => {
@@ -173,14 +189,14 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when message does not contain substring', () => {
       const result = err(new ValidationError('Invalid argument'));
-      expect(() => expectErrMessage(result, 'database error'))
-        .toThrow('Expected error message to contain "database error", but got: "Invalid argument"');
+      expect(() => expectErrMessage(result, 'database error')).toThrow(
+        'Expected error message to contain "database error", but got: "Invalid argument"'
+      );
     });
 
     it('should be case-sensitive', () => {
       const result = err(new ValidationError('Invalid Argument'));
-      expect(() => expectErrMessage(result, 'invalid argument'))
-        .toThrow();
+      expect(() => expectErrMessage(result, 'invalid argument')).toThrow();
     });
   });
 

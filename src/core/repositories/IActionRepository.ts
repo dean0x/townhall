@@ -34,7 +34,7 @@ import type { AgentId } from '../value-objects/AgentId';
  */
 export interface IActionRepository<
   TAction extends IAction<TId>,
-  TId extends string = ActionId
+  TId extends string = ActionId,
 > {
   /**
    * Save an action to storage.
@@ -47,14 +47,18 @@ export interface IActionRepository<
    * @param id - Full content-addressed ID or short hash prefix
    * @returns The action if found, NotFoundError if not exists, StorageError if corrupted
    */
-  findById(id: TId | string): Promise<Result<TAction, NotFoundError | StorageError>>;
+  findById(
+    id: TId | string
+  ): Promise<Result<TAction, NotFoundError | StorageError>>;
 
   /**
    * Find all actions in a simulation.
    * @param simulationId - The simulation to query
    * @returns Array of actions (empty if none), StorageError on failure
    */
-  findBySimulation(simulationId: SimulationId): Promise<Result<TAction[], StorageError>>;
+  findBySimulation(
+    simulationId: SimulationId
+  ): Promise<Result<TAction[], StorageError>>;
 
   /**
    * Find all actions by an agent.

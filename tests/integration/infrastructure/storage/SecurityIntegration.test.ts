@@ -16,8 +16,14 @@ import { FileArgumentRepository } from '../../../../src/infrastructure/storage/F
 import { DebateSimulation } from '../../../../src/simulations/debate';
 import { Argument } from '../../../../src/simulations/debate';
 import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { ArgumentId, ArgumentIdGenerator } from '../../../../src/simulations/debate';
-import { AgentId, AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import {
+  ArgumentId,
+  ArgumentIdGenerator,
+} from '../../../../src/simulations/debate';
+import {
+  AgentId,
+  AgentIdGenerator,
+} from '../../../../src/core/value-objects/AgentId';
 import { ILogger } from '../../../../src/application/ports/ILogger';
 
 // Mock logger
@@ -38,7 +44,10 @@ describe('Security Integration Tests', () => {
   let argumentRepo: FileArgumentRepository;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `security-integration-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `security-integration-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     await fs.mkdir(testDir, { recursive: true });
 
     storage = new ObjectStorage(testDir);
@@ -61,7 +70,10 @@ describe('Security Integration Tests', () => {
 
       // Attempt 1: ObjectStorage with path traversal
       const maliciousId = '../sensitive/secrets.txt';
-      const storeResult = await storage.store('test', { id: maliciousId, data: 'hacked' });
+      const storeResult = await storage.store('test', {
+        id: maliciousId,
+        data: 'hacked',
+      });
       expect(storeResult.isErr()).toBe(true);
       if (storeResult.isErr()) {
         expect(storeResult.error.message).toContain('Invalid ID');
@@ -82,7 +94,13 @@ describe('Security Integration Tests', () => {
 
     it('should handle case-insensitive filesystem path bypasses', async () => {
       // On case-insensitive filesystems, '../AGENTS' might bypass '../agents' check
-      const maliciousPath = join(testDir, 'agents', '..', 'AGENTS', 'escape.md');
+      const maliciousPath = join(
+        testDir,
+        'agents',
+        '..',
+        'AGENTS',
+        'escape.md'
+      );
       const loadResult = await agentRepo.loadFromFile(maliciousPath);
 
       // Should either reject as path traversal or fail to load (both are safe)
@@ -139,7 +157,10 @@ describe('Security Integration Tests', () => {
       const result1 = await storage.store('', { id: 'valid-id', data: 'test' });
       expect(result1.isErr()).toBe(true);
 
-      const result2 = await storage.store('   ', { id: 'valid-id', data: 'test' });
+      const result2 = await storage.store('   ', {
+        id: 'valid-id',
+        data: 'test',
+      });
       expect(result2.isErr()).toBe(true);
     });
 
@@ -168,7 +189,9 @@ describe('Security Integration Tests', () => {
   describe('File Permissions and Security', () => {
     it('should create files with restrictive permissions', async () => {
       // Create an agent file
-      const agentResult = await agentRepo.loadFromFile(join(testDir, 'agents', 'test-agent.md'));
+      const agentResult = await agentRepo.loadFromFile(
+        join(testDir, 'agents', 'test-agent.md')
+      );
 
       if (agentResult.isErr()) {
         // Expected - file doesn't exist, so create one
@@ -184,7 +207,10 @@ description: Test
 ---
 
 # Test`;
-        await fs.writeFile(agentFile, content, { encoding: 'utf8', mode: 0o600 });
+        await fs.writeFile(agentFile, content, {
+          encoding: 'utf8',
+          mode: 0o600,
+        });
 
         // Check file permissions (Unix-like systems only)
         if (process.platform !== 'win32') {
@@ -211,8 +237,16 @@ description: Test
 
       // Verify file was created in correct location
       // ObjectStorage uses objects/{type}/{id}.json structure
-      const expectedPath = join(testDir, 'objects', 'simulations', `${validId}.json`);
-      const exists = await fs.access(expectedPath).then(() => true).catch(() => false);
+      const expectedPath = join(
+        testDir,
+        'objects',
+        'simulations',
+        `${validId}.json`
+      );
+      const exists = await fs
+        .access(expectedPath)
+        .then(() => true)
+        .catch(() => false);
       expect(exists).toBe(true);
 
       // Verify no files were created outside the objects directory
@@ -220,7 +254,9 @@ description: Test
       const outsideFiles = await fs.readdir(outsideDir);
 
       // Should only contain our test directory
-      expect(outsideFiles.filter(f => f.startsWith('security-integration-'))).toHaveLength(1);
+      expect(
+        outsideFiles.filter((f) => f.startsWith('security-integration-'))
+      ).toHaveLength(1);
     });
   });
 
@@ -228,12 +264,24 @@ description: Test
     it('should handle concurrent saves without corruption', async () => {
       // Create multiple simulations concurrently
       const simulations = await Promise.all([
-        DebateSimulation.create({ topic: 'Simulation 1', createdAt: new Date(), cryptoService }),
-        DebateSimulation.create({ topic: 'Simulation 2', createdAt: new Date(), cryptoService }),
-        DebateSimulation.create({ topic: 'Simulation 3', createdAt: new Date(), cryptoService }),
+        DebateSimulation.create({
+          topic: 'Simulation 1',
+          createdAt: new Date(),
+          cryptoService,
+        }),
+        DebateSimulation.create({
+          topic: 'Simulation 2',
+          createdAt: new Date(),
+          cryptoService,
+        }),
+        DebateSimulation.create({
+          topic: 'Simulation 3',
+          createdAt: new Date(),
+          cryptoService,
+        }),
       ]);
 
-      const savePromises = simulations.map(simResult => {
+      const savePromises = simulations.map((simResult) => {
         if (simResult.isOk()) {
           return simulationRepo.save(simResult.value);
         }
@@ -243,7 +291,7 @@ description: Test
       const results = await Promise.all(savePromises);
 
       // All should succeed
-      results.forEach(result => {
+      results.forEach((result) => {
         expect(result.isOk()).toBe(true);
       });
 
@@ -270,14 +318,14 @@ description: Test
         expect(saveResult.isOk()).toBe(true);
 
         // Read the same simulation concurrently
-        const readPromises = Array(10).fill(null).map(() =>
-          simulationRepo.findById(sim.id)
-        );
+        const readPromises = Array(10)
+          .fill(null)
+          .map(() => simulationRepo.findById(sim.id));
 
         const results = await Promise.all(readPromises);
 
         // All reads should succeed and return consistent data
-        results.forEach(result => {
+        results.forEach((result) => {
           expect(result.isOk()).toBe(true);
           if (result.isOk()) {
             // Each read returns a new instance with same data
@@ -288,8 +336,8 @@ description: Test
 
         // Verify all reads returned the same topic
         const topics = results
-          .filter(r => r.isOk())
-          .map(r => r.isOk() ? r.value.topic : '');
+          .filter((r) => r.isOk())
+          .map((r) => (r.isOk() ? r.value.topic : ''));
         expect(new Set(topics).size).toBe(1); // All identical
         expect(topics[0]).toBe('Concurrent Test');
       }
@@ -316,8 +364,14 @@ description: Test
         sim = sim.addParticipant(agent2);
 
         // Add arguments (use content-addressed IDs)
-        const arg1 = ArgumentIdGenerator.fromContent('Argument 1 content', cryptoService);
-        const arg2 = ArgumentIdGenerator.fromContent('Argument 2 content', cryptoService);
+        const arg1 = ArgumentIdGenerator.fromContent(
+          'Argument 1 content',
+          cryptoService
+        );
+        const arg2 = ArgumentIdGenerator.fromContent(
+          'Argument 2 content',
+          cryptoService
+        );
         sim = sim.addArgument(arg1);
         sim = sim.addArgument(arg2);
 
@@ -361,10 +415,18 @@ description: Test
 
         // Corrupt the stored data directly
         // ObjectStorage uses objects/{type}/{id}.json structure
-        const objectPath = join(testDir, 'objects', 'simulations', `${sim.id}.json`);
+        const objectPath = join(
+          testDir,
+          'objects',
+          'simulations',
+          `${sim.id}.json`
+        );
 
         // Verify file exists first
-        const fileExists = await fs.access(objectPath).then(() => true).catch(() => false);
+        const fileExists = await fs
+          .access(objectPath)
+          .then(() => true)
+          .catch(() => false);
         expect(fileExists).toBe(true);
 
         const corrupted = { invalid: 'data', missing: 'required fields' };
@@ -382,9 +444,10 @@ description: Test
           expect(error).toBeDefined();
           const errorMessage = (error as Error).message.toLowerCase();
           // Should mention either corruption or failed deserialization
-          const isValidError = errorMessage.includes('corruption') ||
-                              errorMessage.includes('failed to deserialize') ||
-                              errorMessage.includes('cannot read properties');
+          const isValidError =
+            errorMessage.includes('corruption') ||
+            errorMessage.includes('failed to deserialize') ||
+            errorMessage.includes('cannot read properties');
           expect(isValidError).toBe(true);
         }
       }
@@ -421,7 +484,7 @@ description: Test
         await fs.chmod(testDir, 0o444);
 
         const simResult = DebateSimulation.create({
-        cryptoService,
+          cryptoService,
           topic: 'I/O Test',
           createdAt: new Date(),
         });

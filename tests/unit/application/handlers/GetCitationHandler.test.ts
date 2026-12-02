@@ -7,7 +7,11 @@ import 'reflect-metadata';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GetCitationHandler } from '../../../../src/application/handlers/GetCitationHandler';
 import { GetCitationQuery } from '../../../../src/application/queries/GetCitationQuery';
-import { ICitationRepository, CitationResolutionError, CitationNotFoundError } from '../../../../src/core/repositories/ICitationRepository';
+import {
+  ICitationRepository,
+  CitationResolutionError,
+  CitationNotFoundError,
+} from '../../../../src/core/repositories/ICitationRepository';
 import { Citation } from '../../../../src/core/entities/Citation';
 import { CitationId } from '../../../../src/core/value-objects/CitationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
@@ -23,12 +27,7 @@ describe('GetCitationHandler', () => {
   // Test citation for mocking
   const createMockCitation = (source: string) => {
     cryptoService = new MockCryptoService();
-    return Citation.create(
-      source,
-      'paper',
-      {},
-      cryptoService
-    );
+    return Citation.create(source, 'paper', {}, cryptoService);
   };
 
   beforeEach(() => {
@@ -138,8 +137,12 @@ describe('GetCitationHandler', () => {
       for (const length of [7, 10, 20, 32, 63]) {
         const shortId = (fullId as string).substring(0, length);
 
-        vi.mocked(mockCitationRepo.resolveShortId).mockResolvedValue(ok(fullId));
-        vi.mocked(mockCitationRepo.findById).mockResolvedValue(ok(mockCitation));
+        vi.mocked(mockCitationRepo.resolveShortId).mockResolvedValue(
+          ok(fullId)
+        );
+        vi.mocked(mockCitationRepo.findById).mockResolvedValue(
+          ok(mockCitation)
+        );
 
         const query: GetCitationQuery = {
           citationId: shortId,

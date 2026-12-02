@@ -23,12 +23,17 @@ export interface GetArgumentResult {
 }
 
 @injectable()
-export class GetArgumentHandler implements IQueryHandler<GetArgumentQuery, GetArgumentResult> {
+export class GetArgumentHandler
+  implements IQueryHandler<GetArgumentQuery, GetArgumentResult>
+{
   constructor(
-    @inject(DebateTokens.ArgumentRepository.symbol) private readonly argumentRepo: IArgumentRepository
+    @inject(DebateTokens.ArgumentRepository.symbol)
+    private readonly argumentRepo: IArgumentRepository
   ) {}
 
-  public async handle(query: GetArgumentQuery): Promise<Result<GetArgumentResult, NotFoundError>> {
+  public async handle(
+    query: GetArgumentQuery
+  ): Promise<Result<GetArgumentResult, NotFoundError>> {
     // LIMITATION: Currently only supports full hash lookup
     // TODO(future): Implement short hash resolution via repository.findByShortHash()
     // For now, treat string input as full hash - short hashes will return NotFoundError
@@ -54,7 +59,8 @@ export class GetArgumentHandler implements IQueryHandler<GetArgumentQuery, GetAr
 
     // Add relationships if requested
     if (query.includeRelationships) {
-      const relationshipsResult = await this.argumentRepo.findRelationships(argumentId);
+      const relationshipsResult =
+        await this.argumentRepo.findRelationships(argumentId);
       if (relationshipsResult.isOk()) {
         return ok({
           argument,

@@ -156,11 +156,21 @@ describe('DebatePhase', () => {
     });
 
     it('should have at least one action available in all phases except Concluded', () => {
-      expect(canSubmitArguments(DebatePhase.Opening) || canVote(DebatePhase.Opening)).toBe(true);
-      expect(canSubmitArguments(DebatePhase.Argumentation) || canVote(DebatePhase.Argumentation)).toBe(true);
-      expect(canSubmitArguments(DebatePhase.Voting) || canVote(DebatePhase.Voting)).toBe(true);
+      expect(
+        canSubmitArguments(DebatePhase.Opening) || canVote(DebatePhase.Opening)
+      ).toBe(true);
+      expect(
+        canSubmitArguments(DebatePhase.Argumentation) ||
+          canVote(DebatePhase.Argumentation)
+      ).toBe(true);
+      expect(
+        canSubmitArguments(DebatePhase.Voting) || canVote(DebatePhase.Voting)
+      ).toBe(true);
       // Concluded allows no actions
-      expect(canSubmitArguments(DebatePhase.Concluded) || canVote(DebatePhase.Concluded)).toBe(false);
+      expect(
+        canSubmitArguments(DebatePhase.Concluded) ||
+          canVote(DebatePhase.Concluded)
+      ).toBe(false);
     });
   });
 });

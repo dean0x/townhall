@@ -36,7 +36,7 @@ import type { IRelationship, SingleTargetRelationship } from './IRelationship';
 export interface IRelationshipBuilder<
   TSource = unknown,
   TTarget = unknown,
-  TType extends string = string
+  TType extends string = string,
 > {
   /**
    * Create a relationship from source to target.

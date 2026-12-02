@@ -6,17 +6,33 @@
 
 import { injectable, inject } from 'tsyringe';
 import { Result, ok, err } from '../../shared/result';
-import { ValidationError, NotFoundError, ConflictError } from '../../shared/errors';
+import {
+  ValidationError,
+  NotFoundError,
+  ConflictError,
+} from '../../shared/errors';
 import { ICommandHandler } from './CommandBus';
 import { SubmitRebuttalCommand } from '../commands/SubmitRebuttalCommand';
-import type { IArgumentRepository, IDebateRepository } from '../../simulations/debate/repositories';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../simulations/debate/repositories';
 import { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import { ArgumentValidator, Rebuttal, ArgumentId, RelationshipBuilder } from '../../simulations/debate';
+import {
+  ArgumentValidator,
+  Rebuttal,
+  ArgumentId,
+  RelationshipBuilder,
+} from '../../simulations/debate';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import { ICryptoService } from '../../core/services/ICryptoService';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
-import { isDeductiveStructure, isInductiveStructure, isEmpiricalStructure } from '../utils/structure-guards';
+import {
+  isDeductiveStructure,
+  isInductiveStructure,
+  isEmpiricalStructure,
+} from '../utils/structure-guards';
 
 export interface SubmitRebuttalResult {
   readonly argumentId: string;
@@ -27,17 +43,27 @@ export interface SubmitRebuttalResult {
 }
 
 @injectable()
-export class SubmitRebuttalHandler implements ICommandHandler<SubmitRebuttalCommand, SubmitRebuttalResult> {
+export class SubmitRebuttalHandler
+  implements ICommandHandler<SubmitRebuttalCommand, SubmitRebuttalResult>
+{
   constructor(
-    @inject(DebateTokens.ArgumentRepository.symbol) private readonly argumentRepo: IArgumentRepository,
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository,
-    @inject(Tokens.AgentRepository.symbol) private readonly agentRepo: IAgentRepository,
-    @inject(DebateTokens.ArgumentValidator.symbol) private readonly validator: ArgumentValidator,
-    @inject(Tokens.CryptoService.symbol) private readonly cryptoService: ICryptoService,
-    @inject(DebateTokens.RelationshipBuilder.symbol) private readonly relationshipBuilder: RelationshipBuilder
+    @inject(DebateTokens.ArgumentRepository.symbol)
+    private readonly argumentRepo: IArgumentRepository,
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository,
+    @inject(Tokens.AgentRepository.symbol)
+    private readonly agentRepo: IAgentRepository,
+    @inject(DebateTokens.ArgumentValidator.symbol)
+    private readonly validator: ArgumentValidator,
+    @inject(Tokens.CryptoService.symbol)
+    private readonly cryptoService: ICryptoService,
+    @inject(DebateTokens.RelationshipBuilder.symbol)
+    private readonly relationshipBuilder: RelationshipBuilder
   ) {}
 
-  public async handle(command: SubmitRebuttalCommand): Promise<Result<SubmitRebuttalResult, Error>> {
+  public async handle(
+    command: SubmitRebuttalCommand
+  ): Promise<Result<SubmitRebuttalResult, Error>> {
     // Get active simulation
     const activeResult = await this.simulationRepo.getActive();
     if (activeResult.isErr()) {
@@ -47,9 +73,13 @@ export class SubmitRebuttalHandler implements ICommandHandler<SubmitRebuttalComm
     const simulation = activeResult.value;
 
     // Verify target argument exists
-    const targetResult = await this.argumentRepo.findById(command.targetArgumentId);
+    const targetResult = await this.argumentRepo.findById(
+      command.targetArgumentId
+    );
     if (targetResult.isErr()) {
-      return err(new NotFoundError('Target argument', command.targetArgumentId));
+      return err(
+        new NotFoundError('Target argument', command.targetArgumentId)
+      );
     }
 
     const targetArgument = targetResult.value;
@@ -62,32 +92,39 @@ export class SubmitRebuttalHandler implements ICommandHandler<SubmitRebuttalComm
 
     // SECURITY: Authorization check - verify agent can participate
     if (simulation.status !== 'active') {
-      return err(new ValidationError(
-        `Cannot submit rebuttal to ${simulation.status} debate. Debate must be active.`
-      ));
+      return err(
+        new ValidationError(
+          `Cannot submit rebuttal to ${simulation.status} debate. Debate must be active.`
+        )
+      );
     }
 
     // SECURITY: Business rule - cannot rebut your own argument
     if (targetArgument.agentId === command.agentId) {
-      return err(new ValidationError(
-        'Cannot rebut your own argument. Rebuttals must target arguments from other agents.'
-      ));
+      return err(
+        new ValidationError(
+          'Cannot rebut your own argument. Rebuttals must target arguments from other agents.'
+        )
+      );
     }
 
     // Get sequence number for rebuttal (rebuttals are arguments too)
     const sequenceNumber = simulation.getArgumentCount() + 1;
 
     // Create rebuttal
-    const rebuttalResult = Rebuttal.create({
-      agentId: command.agentId,
-      type: command.type,
-      content: command.content,
-      simulationId: simulation.id,
-      timestamp: TimestampGenerator.now(),
-      targetArgumentId: command.targetArgumentId,
-      rebuttalType: command.rebuttalType,
-      sequenceNumber,
-    }, this.cryptoService);
+    const rebuttalResult = Rebuttal.create(
+      {
+        agentId: command.agentId,
+        type: command.type,
+        content: command.content,
+        simulationId: simulation.id,
+        timestamp: TimestampGenerator.now(),
+        targetArgumentId: command.targetArgumentId,
+        rebuttalType: command.rebuttalType,
+        sequenceNumber,
+      },
+      this.cryptoService
+    );
 
     if (rebuttalResult.isErr()) {
       return err(rebuttalResult.error);
@@ -102,24 +139,32 @@ export class SubmitRebuttalHandler implements ICommandHandler<SubmitRebuttalComm
     switch (command.type) {
       case 'deductive':
         if (!isDeductiveStructure(structure)) {
-          return err(new ValidationError('Invalid structure for deductive argument'));
+          return err(
+            new ValidationError('Invalid structure for deductive argument')
+          );
         }
         validationResult = this.validator.validateDeductive(structure);
         break;
       case 'inductive':
         if (!isInductiveStructure(structure)) {
-          return err(new ValidationError('Invalid structure for inductive argument'));
+          return err(
+            new ValidationError('Invalid structure for inductive argument')
+          );
         }
         validationResult = this.validator.validateInductive(structure);
         break;
       case 'empirical':
         if (!isEmpiricalStructure(structure)) {
-          return err(new ValidationError('Invalid structure for empirical argument'));
+          return err(
+            new ValidationError('Invalid structure for empirical argument')
+          );
         }
         validationResult = this.validator.validateEmpirical(structure);
         break;
       default:
-        return err(new ValidationError(`Invalid argument type: ${command.type}`));
+        return err(
+          new ValidationError(`Invalid argument type: ${command.type}`)
+        );
     }
 
     if (validationResult.isErr()) {
@@ -127,7 +172,11 @@ export class SubmitRebuttalHandler implements ICommandHandler<SubmitRebuttalComm
     }
 
     // Build relationships
-    const relationshipResult = this.relationshipBuilder.createRebuttalRelationship(rebuttal, targetArgument);
+    const relationshipResult =
+      this.relationshipBuilder.createRebuttalRelationship(
+        rebuttal,
+        targetArgument
+      );
     if (relationshipResult.isErr()) {
       return err(relationshipResult.error);
     }

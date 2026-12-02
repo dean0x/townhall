@@ -39,7 +39,7 @@ describe('CheckoutSimulationHandler', () => {
   });
 
   describe('Successful checkout', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should successfully checkout existing simulation', async () => {
       const simulationId = 'abc123def456' as SimulationId;
       const command: CheckoutSimulationCommand = {
@@ -47,26 +47,36 @@ describe('CheckoutSimulationHandler', () => {
       };
 
       // Create a mock simulation
-      const mockSimulation = expectOk(DebateSimulation.create({
-        cryptoService,
-        topic: 'Test debate topic',
-        createdAt: new Date().toISOString(),
-      }));
+      const mockSimulation = expectOk(
+        DebateSimulation.create({
+          cryptoService,
+          topic: 'Test debate topic',
+          createdAt: new Date().toISOString(),
+        })
+      );
 
       // Override id for testing
-      const simulationWithId = Object.create(Object.getPrototypeOf(mockSimulation));
+      const simulationWithId = Object.create(
+        Object.getPrototypeOf(mockSimulation)
+      );
       Object.assign(simulationWithId, {
         ...mockSimulation,
         id: simulationId,
       });
 
-      vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
-      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(ok(simulationWithId));
+      vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(
+        ok(undefined)
+      );
+      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
+        ok(simulationWithId)
+      );
 
       const result = await handler.handle(command);
 
       expect(result.isOk()).toBe(true);
-      expect(mockSimulationRepo.switchActive).toHaveBeenCalledWith(simulationId);
+      expect(mockSimulationRepo.switchActive).toHaveBeenCalledWith(
+        simulationId
+      );
       expect(mockSimulationRepo.findById).toHaveBeenCalledWith(simulationId);
 
       if (result.isOk()) {
@@ -82,11 +92,13 @@ describe('CheckoutSimulationHandler', () => {
       const command: CheckoutSimulationCommand = { simulationId };
 
       // Create a simulation with arguments
-      const mockSimulation = expectOk(DebateSimulation.create({
-        cryptoService,
-        topic: 'Complex debate',
-        createdAt: new Date().toISOString(),
-      }));
+      const mockSimulation = expectOk(
+        DebateSimulation.create({
+          cryptoService,
+          topic: 'Complex debate',
+          createdAt: new Date().toISOString(),
+        })
+      );
 
       // Add some arguments to test argumentCount
       const withArgs = mockSimulation
@@ -100,8 +112,12 @@ describe('CheckoutSimulationHandler', () => {
         id: simulationId,
       });
 
-      vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
-      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(ok(simulationWithId));
+      vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(
+        ok(undefined)
+      );
+      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
+        ok(simulationWithId)
+      );
 
       const result = await handler.handle(command);
 
@@ -113,7 +129,7 @@ describe('CheckoutSimulationHandler', () => {
   });
 
   describe('Error handling', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should return NotFoundError when simulation does not exist', async () => {
       const simulationId = 'nonexistent' as SimulationId;
       const command: CheckoutSimulationCommand = { simulationId };
@@ -152,7 +168,9 @@ describe('CheckoutSimulationHandler', () => {
       const simulationId = 'test123' as SimulationId;
       const command: CheckoutSimulationCommand = { simulationId };
 
-      vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
+      vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(
+        ok(undefined)
+      );
       vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
         err(new NotFoundError('Simulation', simulationId))
       );
@@ -167,25 +185,29 @@ describe('CheckoutSimulationHandler', () => {
   });
 
   describe('Repository interaction', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should call switchActive before findById', async () => {
       const simulationId = 'test123' as SimulationId;
       const command: CheckoutSimulationCommand = { simulationId };
 
       const callOrder: string[] = [];
 
-      vi.mocked(mockSimulationRepo.switchActive).mockImplementation(async () => {
-        callOrder.push('switchActive');
-        return ok(undefined);
-      });
+      vi.mocked(mockSimulationRepo.switchActive).mockImplementation(
+        async () => {
+          callOrder.push('switchActive');
+          return ok(undefined);
+        }
+      );
 
       vi.mocked(mockSimulationRepo.findById).mockImplementation(async () => {
         callOrder.push('findById');
-        const mockSimulation = expectOk(DebateSimulation.create({
-        cryptoService,
-          topic: 'Test',
-          createdAt: new Date().toISOString(),
-        }));
+        const mockSimulation = expectOk(
+          DebateSimulation.create({
+            cryptoService,
+            topic: 'Test',
+            createdAt: new Date().toISOString(),
+          })
+        );
         return ok(mockSimulation);
       });
 

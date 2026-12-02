@@ -13,13 +13,16 @@ export enum DebateStatus {
   CLOSED = 'closed',
 }
 
-export const DEBATE_STATUSES: readonly DebateStatus[] = Object.values(DebateStatus);
+export const DEBATE_STATUSES: readonly DebateStatus[] =
+  Object.values(DebateStatus);
 
 export function isValidDebateStatus(value: string): value is DebateStatus {
   return DEBATE_STATUSES.includes(value as DebateStatus);
 }
 
-export function parseDebateStatus(value: string): Result<DebateStatus, ValidationError> {
+export function parseDebateStatus(
+  value: string
+): Result<DebateStatus, ValidationError> {
   if (!isValidDebateStatus(value)) {
     return err(
       new ValidationError(

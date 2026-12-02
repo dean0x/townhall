@@ -10,7 +10,11 @@
 import type { AgentId } from '../value-objects/AgentId';
 import type { BinaryBallot } from './BaseBallot';
 import type { VotingRules } from './VotingRules';
-import type { VoteStatus, VotingSummary, VotingPatternAnalysis } from './VoteStatus';
+import type {
+  VoteStatus,
+  VotingSummary,
+  VotingPatternAnalysis,
+} from './VoteStatus';
 import { DEFAULT_VOTING_RULES } from './VotingRules';
 
 /**
@@ -57,9 +61,8 @@ export class GenericVoteCalculator {
     }
     const noVotes = totalVotes - yesVotes;
 
-    const participationRate = totalParticipants > 0
-      ? totalVotes / totalParticipants
-      : 0;
+    const participationRate =
+      totalParticipants > 0 ? totalVotes / totalParticipants : 0;
 
     const meetsParticipation = participationRate >= rules.minimumParticipation;
 
@@ -68,7 +71,8 @@ export class GenericVoteCalculator {
 
     if (rules.requireUnanimity) {
       // Unanimity: everyone must vote yes
-      hasConsensus = yesVotes === totalParticipants && totalVotes === totalParticipants;
+      hasConsensus =
+        yesVotes === totalParticipants && totalVotes === totalParticipants;
       thresholdMet = hasConsensus;
     } else {
       // Majority: 50%+1 of participants must vote yes
@@ -124,8 +128,8 @@ export class GenericVoteCalculator {
     ballots: readonly TBallot[],
     participantIds: readonly AgentId[]
   ): AgentId[] {
-    const votedAgents = new Set(ballots.map(b => b.agentId));
-    return participantIds.filter(id => !votedAgents.has(id));
+    const votedAgents = new Set(ballots.map((b) => b.agentId));
+    return participantIds.filter((id) => !votedAgents.has(id));
   }
 
   /**
@@ -174,8 +178,9 @@ export class GenericVoteCalculator {
     }
 
     // Sort by timestamp
-    const sorted = [...ballots].sort((a, b) =>
-      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    const sorted = [...ballots].sort(
+      (a, b) =>
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
 
     // Calculate time between votes
@@ -186,9 +191,10 @@ export class GenericVoteCalculator {
       voteTimes.push(current - previous);
     }
 
-    const averageVoteTime = voteTimes.length > 0
-      ? voteTimes.reduce((sum, t) => sum + t, 0) / voteTimes.length
-      : 0;
+    const averageVoteTime =
+      voteTimes.length > 0
+        ? voteTimes.reduce((sum, t) => sum + t, 0) / voteTimes.length
+        : 0;
 
     // Single-pass vote distribution counting
     let yesCount = 0;
@@ -221,6 +227,6 @@ export class GenericVoteCalculator {
     agentId: AgentId,
     ballots: readonly TBallot[]
   ): boolean {
-    return ballots.some(b => b.agentId === agentId);
+    return ballots.some((b) => b.agentId === agentId);
   }
 }

@@ -61,7 +61,9 @@ describe('NodeCryptoService', () => {
       expect(hash).toHaveLength(64);
       expect(hash).toMatch(/^[a-f0-9]{64}$/);
       // SHA-256 of empty string is known value
-      expect(hash).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+      expect(hash).toBe(
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+      );
     });
 
     it('should handle large input strings', () => {
@@ -88,7 +90,9 @@ describe('NodeCryptoService', () => {
       const hash = cryptoService.hash(input, 'sha256');
 
       // Known SHA-256 hash of "abc"
-      expect(hash).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+      expect(hash).toBe(
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+      );
     });
 
     it('should handle newlines and special characters', () => {
@@ -142,7 +146,7 @@ describe('NodeCryptoService', () => {
       // SHA-512 of empty string is known value
       expect(hash).toBe(
         'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce' +
-        '47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e'
+          '47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e'
       );
     });
   });
@@ -169,9 +173,15 @@ describe('NodeCryptoService', () => {
       expect(bytes3).toBeInstanceOf(Uint8Array);
 
       // Should be different (extremely unlikely to be same for 16 random bytes)
-      expect(Buffer.from(bytes1).toString('hex')).not.toBe(Buffer.from(bytes2).toString('hex'));
-      expect(Buffer.from(bytes2).toString('hex')).not.toBe(Buffer.from(bytes3).toString('hex'));
-      expect(Buffer.from(bytes1).toString('hex')).not.toBe(Buffer.from(bytes3).toString('hex'));
+      expect(Buffer.from(bytes1).toString('hex')).not.toBe(
+        Buffer.from(bytes2).toString('hex')
+      );
+      expect(Buffer.from(bytes2).toString('hex')).not.toBe(
+        Buffer.from(bytes3).toString('hex')
+      );
+      expect(Buffer.from(bytes1).toString('hex')).not.toBe(
+        Buffer.from(bytes3).toString('hex')
+      );
     });
 
     it('should handle generating 0 bytes', () => {

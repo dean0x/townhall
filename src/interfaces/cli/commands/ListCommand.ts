@@ -27,7 +27,9 @@ export class ListCommand extends BaseCommand {
     return ok(undefined);
   }
 
-  protected async execute(_validatedOptions: void): Promise<Result<void, DomainError>> {
+  protected async execute(
+    _validatedOptions: void
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Listing all simulations');
 
     // Get active simulation ID (if any)
@@ -55,18 +57,22 @@ export class ListCommand extends BaseCommand {
     console.log('');
 
     // Sort by creation date (newest first)
-    const sorted = [...simulations].sort((a, b) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    const sorted = [...simulations].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
     for (const sim of sorted) {
       const isActive = activeId === sim.id;
       const marker = isActive ? '* ' : '  ';
-      const statusEmoji = sim.status === 'active' ? '🟢' : sim.status === 'closed' ? '🔴' : '⚪';
+      const statusEmoji =
+        sim.status === 'active' ? '🟢' : sim.status === 'closed' ? '🔴' : '⚪';
 
       console.log(`${marker}${statusEmoji} ${sim.id}`);
       console.log(`   Topic: ${sim.topic}`);
-      console.log(`   Status: ${sim.status} | Arguments: ${sim.getArgumentCount()} | Participants: ${sim.participantIds.length}`);
+      console.log(
+        `   Status: ${sim.status} | Arguments: ${sim.getArgumentCount()} | Participants: ${sim.participantIds.length}`
+      );
       console.log(`   Created: ${new Date(sim.createdAt).toLocaleString()}`);
       console.log('');
     }

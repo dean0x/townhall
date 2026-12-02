@@ -42,7 +42,7 @@ import type { IRelationship } from './IRelationship';
 export interface IRelationshipValidator<
   TSource = unknown,
   TTarget = unknown,
-  TType extends string = string
+  TType extends string = string,
 > {
   /**
    * Validate that a relationship can be created.
@@ -73,4 +73,3 @@ export interface RelationshipValidationContext {
   /** Whether to allow relationships to closed/completed simulations */
   readonly allowClosedSimulation: boolean;
 }
-

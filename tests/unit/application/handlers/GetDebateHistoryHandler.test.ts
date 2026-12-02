@@ -7,7 +7,10 @@ import 'reflect-metadata';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GetDebateHistoryHandler } from '../../../../src/application/handlers/GetDebateHistoryHandler';
 import { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
-import type { IDebateRepository, IArgumentRepository } from '../../../../src/simulations/debate/repositories';
+import type {
+  IDebateRepository,
+  IArgumentRepository,
+} from '../../../../src/simulations/debate/repositories';
 import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
 import { RelationshipBuilder } from '../../../../src/simulations/debate';
 import { ok, err } from '../../../../src/shared/result';
@@ -94,8 +97,12 @@ describe('GetDebateHistoryHandler', () => {
 
       const query: GetDebateHistoryQuery = {};
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok([mockArgument]));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok([mockArgument])
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -125,7 +132,9 @@ describe('GetDebateHistoryHandler', () => {
         simulationId: 'sim-456' as any,
       };
 
-      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(ok(mockSimulation));
+      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
+        ok(mockSimulation)
+      );
       vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok([]));
 
       const result = await handler.handle(query);
@@ -167,7 +176,9 @@ describe('GetDebateHistoryHandler', () => {
       };
 
       const notFoundError = new NotFoundError('Simulation not found');
-      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(err(notFoundError));
+      vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
+        err(notFoundError)
+      );
 
       const result = await handler.handle(query);
 
@@ -186,7 +197,9 @@ describe('GetDebateHistoryHandler', () => {
 
       const query: GetDebateHistoryQuery = {};
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
       vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
         err(new StorageError('Failed to read arguments', 'read'))
       );
@@ -194,7 +207,9 @@ describe('GetDebateHistoryHandler', () => {
       const result = await handler.handle(query);
 
       expect(result.isErr()).toBe(true);
-      expect(result._unsafeUnwrapErr().message).toContain('Failed to read arguments');
+      expect(result._unsafeUnwrapErr().message).toContain(
+        'Failed to read arguments'
+      );
     });
   });
 
@@ -236,8 +251,12 @@ describe('GetDebateHistoryHandler', () => {
         agentFilter: 'agent-1' as any,
       };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok(mockArguments));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok(mockArguments)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -285,8 +304,12 @@ describe('GetDebateHistoryHandler', () => {
         typeFilter: 'DEDUCTIVE' as any,
       };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok(mockArguments));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok(mockArguments)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -306,14 +329,18 @@ describe('GetDebateHistoryHandler', () => {
         getArgumentCount: () => 5,
       } as DebateSimulation;
 
-      const mockArguments = Array.from({ length: 5 }, (_, i) => ({
-        id: `arg-${i}` as any,
-        agentId: 'agent-1' as any,
-        type: 'DEDUCTIVE',
-        content: { text: `Argument ${i}` },
-        timestamp: `2025-01-01T00:0${i}:00.000Z`,
-        metadata: { sequenceNumber: i + 1, shortHash: `arg-${i}` },
-      } as Argument));
+      const mockArguments = Array.from(
+        { length: 5 },
+        (_, i) =>
+          ({
+            id: `arg-${i}` as any,
+            agentId: 'agent-1' as any,
+            type: 'DEDUCTIVE',
+            content: { text: `Argument ${i}` },
+            timestamp: `2025-01-01T00:0${i}:00.000Z`,
+            metadata: { sequenceNumber: i + 1, shortHash: `arg-${i}` },
+          }) as Argument
+      );
 
       const mockAgent = {
         id: 'agent-1' as any,
@@ -324,8 +351,12 @@ describe('GetDebateHistoryHandler', () => {
         limit: 2,
       };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok(mockArguments));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok(mockArguments)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -363,8 +394,12 @@ describe('GetDebateHistoryHandler', () => {
 
       const query: GetDebateHistoryQuery = {};
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok([mockArgument]));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok([mockArgument])
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -395,8 +430,12 @@ describe('GetDebateHistoryHandler', () => {
 
       const query: GetDebateHistoryQuery = {};
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok([mockArgument]));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok([mockArgument])
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(
         err(new NotFoundError('Agent not found'))
       );
@@ -449,8 +488,12 @@ describe('GetDebateHistoryHandler', () => {
 
       const query: GetDebateHistoryQuery = {};
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok(mockArguments));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok(mockArguments)
+      );
       vi.mocked(mockAgentRepo.findById)
         .mockResolvedValueOnce(ok(mockAgent1))
         .mockResolvedValueOnce(ok(mockAgent2));
@@ -501,8 +544,12 @@ describe('GetDebateHistoryHandler', () => {
         includeRelationships: true,
       };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok([baseArgument, mockRebuttal]));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok([baseArgument, mockRebuttal])
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -543,8 +590,12 @@ describe('GetDebateHistoryHandler', () => {
         includeRelationships: false,
       };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok([mockArgument]));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok([mockArgument])
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);
@@ -599,8 +650,12 @@ describe('GetDebateHistoryHandler', () => {
 
       const query: GetDebateHistoryQuery = {};
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(mockSimulation));
-      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(ok(mockArguments));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        ok(mockSimulation)
+      );
+      vi.mocked(mockArgumentRepo.findBySimulation).mockResolvedValue(
+        ok(mockArguments)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
       const result = await handler.handle(query);

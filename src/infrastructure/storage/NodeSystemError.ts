@@ -8,7 +8,9 @@
  * Type guard to check if an error is a Node.js system error with a code property
  * Node.js filesystem and system errors typically include an error code like 'ENOENT', 'EACCES', etc.
  */
-export function isNodeSystemError(error: unknown): error is NodeJS.ErrnoException {
+export function isNodeSystemError(
+  error: unknown
+): error is NodeJS.ErrnoException {
   return (
     error instanceof Error &&
     'code' in error &&

@@ -27,7 +27,9 @@ export class StatusCommand extends BaseCommand {
     return ok(undefined);
   }
 
-  protected async execute(_validatedOptions: void): Promise<Result<void, DomainError>> {
+  protected async execute(
+    _validatedOptions: void
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Retrieving simulation status');
 
     // Get active simulation
@@ -52,11 +54,11 @@ export class StatusCommand extends BaseCommand {
     console.log('');
     this.displaySuccess('Checked out', {
       'Simulation ID': simulation.id,
-      'Topic': simulation.topic,
-      'Status': simulation.status,
-      'Participants': simulation.participantIds.length,
-      'Arguments': simulation.getArgumentCount(),
-      'Created': new Date(simulation.createdAt).toLocaleString(),
+      Topic: simulation.topic,
+      Status: simulation.status,
+      Participants: simulation.participantIds.length,
+      Arguments: simulation.getArgumentCount(),
+      Created: new Date(simulation.createdAt).toLocaleString(),
     });
 
     this.context.logger.info('Status retrieved successfully', {

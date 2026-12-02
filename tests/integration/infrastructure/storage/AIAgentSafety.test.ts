@@ -26,7 +26,10 @@ describe('AI Agent Safety Tests', () => {
   let agentRepo: FileAgentRepository;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `ai-safety-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `ai-safety-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     await fs.mkdir(testDir, { recursive: true });
     storage = new ObjectStorage(testDir);
     agentRepo = new FileAgentRepository(mockLogger, testDir);
@@ -94,10 +97,15 @@ describe('AI Agent Safety Tests', () => {
 
       const storeResult = await storage.store('test', maliciousData);
       if (storeResult.isOk()) {
-        const retrieveResult = await storage.retrieve('test', storeResult.value);
+        const retrieveResult = await storage.retrieve(
+          'test',
+          storeResult.value
+        );
         expect(retrieveResult.isErr()).toBe(true);
         if (retrieveResult.isErr()) {
-          expect(retrieveResult.error.message).toContain('Invalid data structure');
+          expect(retrieveResult.error.message).toContain(
+            'Invalid data structure'
+          );
         }
       }
     });
@@ -110,7 +118,10 @@ describe('AI Agent Safety Tests', () => {
 
       const storeResult = await storage.store('test', maliciousData);
       if (storeResult.isOk()) {
-        const retrieveResult = await storage.retrieve('test', storeResult.value);
+        const retrieveResult = await storage.retrieve(
+          'test',
+          storeResult.value
+        );
         expect(retrieveResult.isErr()).toBe(true);
       }
     });
@@ -123,7 +134,10 @@ describe('AI Agent Safety Tests', () => {
 
       const storeResult = await storage.store('test', maliciousData);
       if (storeResult.isOk()) {
-        const retrieveResult = await storage.retrieve('test', storeResult.value);
+        const retrieveResult = await storage.retrieve(
+          'test',
+          storeResult.value
+        );
         expect(retrieveResult.isErr()).toBe(true);
       }
     });
@@ -140,7 +154,10 @@ describe('AI Agent Safety Tests', () => {
 
       const storeResult = await storage.store('test', maliciousData);
       if (storeResult.isOk()) {
-        const retrieveResult = await storage.retrieve('test', storeResult.value);
+        const retrieveResult = await storage.retrieve(
+          'test',
+          storeResult.value
+        );
         expect(retrieveResult.isErr()).toBe(true);
       }
     });
@@ -162,10 +179,7 @@ describe('AI Agent Safety Tests', () => {
     });
 
     it('should reject null byte injection in paths', async () => {
-      const nullByteAttacks = [
-        'agent.md\0.txt',
-        '../etc/passwd\0agent.md',
-      ];
+      const nullByteAttacks = ['agent.md\0.txt', '../etc/passwd\0agent.md'];
 
       for (const attack of nullByteAttacks) {
         const fullPath = join(testDir, 'agents', attack);

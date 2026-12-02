@@ -64,7 +64,9 @@ export class SimulationTypeRegistry {
    *
    * @returns Result with type info or error if not found
    */
-  static get(type: SimulationType | string): Result<SimulationTypeInfo, ValidationError> {
+  static get(
+    type: SimulationType | string
+  ): Result<SimulationTypeInfo, ValidationError> {
     const typeKey = String(type);
     const info = this.types.get(typeKey);
     if (!info) {

@@ -26,26 +26,35 @@ describe('GetArgumentHandler', () => {
 
   // Create a sample argument for testing
   const mockAgentId = AgentIdGenerator.generate(cryptoService);
-  const mockSimulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('test', '2025-01-26T10:00:00.000Z', cryptoService));
+  const mockSimulationId = expectOk(
+    SimulationIdGenerator.fromTopicAndTimestamp(
+      'test',
+      '2025-01-26T10:00:00.000Z',
+      cryptoService
+    )
+  );
   const mockTimestamp = TimestampGenerator.now();
 
   let sampleArgument: Argument;
 
   beforeEach(() => {
     // Create a sample argument
-    const argumentResult = Argument.create({
-      agentId: mockAgentId,
-      type: ArgumentType.DEDUCTIVE,
-      content: {
-        text: 'All humans are mortal. Socrates is human. Therefore, Socrates is mortal.',
-        structure: {
-          premises: ['All humans are mortal', 'Socrates is human'],
-          conclusion: 'Socrates is mortal',
+    const argumentResult = Argument.create(
+      {
+        agentId: mockAgentId,
+        type: ArgumentType.DEDUCTIVE,
+        content: {
+          text: 'All humans are mortal. Socrates is human. Therefore, Socrates is mortal.',
+          structure: {
+            premises: ['All humans are mortal', 'Socrates is human'],
+            conclusion: 'Socrates is mortal',
+          },
         },
+        simulationId: mockSimulationId,
+        timestamp: mockTimestamp,
       },
-      simulationId: mockSimulationId,
-      timestamp: mockTimestamp,
-    }, cryptoService);
+      cryptoService
+    );
 
     sampleArgument = expectOk(argumentResult);
 
@@ -69,7 +78,9 @@ describe('GetArgumentHandler', () => {
         includeRelationships: false,
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
 
       const result = await handler.handle(query);
 
@@ -89,7 +100,9 @@ describe('GetArgumentHandler', () => {
         argumentId,
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
 
       const result = await handler.handle(query);
 
@@ -117,14 +130,20 @@ describe('GetArgumentHandler', () => {
         supports: ['arg4' as ArgumentId, 'arg5' as ArgumentId],
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok(mockRelationships));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok(mockRelationships)
+      );
 
       const result = await handler.handle(query);
 
       expect(result.isOk()).toBe(true);
       expect(mockArgumentRepo.findById).toHaveBeenCalledWith(argumentId);
-      expect(mockArgumentRepo.findRelationships).toHaveBeenCalledWith(argumentId);
+      expect(mockArgumentRepo.findRelationships).toHaveBeenCalledWith(
+        argumentId
+      );
 
       if (result.isOk()) {
         expect(result.value.argument).toBe(sampleArgument);
@@ -145,8 +164,12 @@ describe('GetArgumentHandler', () => {
         supports: [],
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
-      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(ok(emptyRelationships));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
+      vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
+        ok(emptyRelationships)
+      );
 
       const result = await handler.handle(query);
 
@@ -164,7 +187,9 @@ describe('GetArgumentHandler', () => {
         includeRelationships: true,
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
       vi.mocked(mockArgumentRepo.findRelationships).mockResolvedValue(
         err(new StorageError('Failed to read relationships', 'read'))
       );
@@ -231,7 +256,9 @@ describe('GetArgumentHandler', () => {
         argumentId,
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
 
       const result = await handler.handle(query);
 
@@ -245,13 +272,17 @@ describe('GetArgumentHandler', () => {
         argumentId: argumentIdString,
       };
 
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(sampleArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(sampleArgument)
+      );
 
       const result = await handler.handle(query);
 
       expect(result.isOk()).toBe(true);
       // Should cast string to ArgumentId and use it directly
-      expect(mockArgumentRepo.findById).toHaveBeenCalledWith(argumentIdString as ArgumentId);
+      expect(mockArgumentRepo.findById).toHaveBeenCalledWith(
+        argumentIdString as ArgumentId
+      );
     });
 
     it('should treat short hash as full hash in current MVP implementation', async () => {
@@ -270,7 +301,9 @@ describe('GetArgumentHandler', () => {
 
       expect(result.isErr()).toBe(true);
       // This test documents that short hash resolution is NOT implemented yet
-      expect(mockArgumentRepo.findById).toHaveBeenCalledWith(shortHash as ArgumentId);
+      expect(mockArgumentRepo.findById).toHaveBeenCalledWith(
+        shortHash as ArgumentId
+      );
     });
   });
 
@@ -289,10 +322,12 @@ describe('GetArgumentHandler', () => {
         return ok(sampleArgument);
       });
 
-      vi.mocked(mockArgumentRepo.findRelationships).mockImplementation(async () => {
-        callOrder.push('findRelationships');
-        return ok({ rebuttals: [], concessions: [], supports: [] });
-      });
+      vi.mocked(mockArgumentRepo.findRelationships).mockImplementation(
+        async () => {
+          callOrder.push('findRelationships');
+          return ok({ rebuttals: [], concessions: [], supports: [] });
+        }
+      );
 
       await handler.handle(query);
 

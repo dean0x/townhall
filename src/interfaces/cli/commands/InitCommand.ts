@@ -30,17 +30,20 @@ export class InitCommand extends BaseCommand {
   }
 
   protected setupOptions(command: Command): void {
-    command
-      .option('--force', 'Force initialization even if repository exists');
+    command.option('--force', 'Force initialization even if repository exists');
   }
 
-  protected validateOptions(options: InitOptions): Result<ValidatedInitOptions, ValidationError> {
+  protected validateOptions(
+    options: InitOptions
+  ): Result<ValidatedInitOptions, ValidationError> {
     return ok({
       force: options.force || false,
     });
   }
 
-  protected async execute(validatedOptions: ValidatedInitOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedInitOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Initializing Townhall repository', {
       force: validatedOptions.force,
     });
@@ -49,7 +52,10 @@ export class InitCommand extends BaseCommand {
       force: validatedOptions.force,
     };
 
-    const result = await this.commandBus.execute<InitializeRepositoryCommand, void>(command, 'InitializeRepositoryCommand');
+    const result = await this.commandBus.execute<
+      InitializeRepositoryCommand,
+      void
+    >(command, 'InitializeRepositoryCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);

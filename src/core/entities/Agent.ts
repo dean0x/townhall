@@ -10,7 +10,11 @@ import { AgentId } from '../value-objects/AgentId';
 
 export type AgentType = 'human' | 'llm' | 'hybrid';
 
-export const VALID_AGENT_TYPES: readonly AgentType[] = ['human', 'llm', 'hybrid'] as const;
+export const VALID_AGENT_TYPES: readonly AgentType[] = [
+  'human',
+  'llm',
+  'hybrid',
+] as const;
 
 export const VALID_CAPABILITIES = [
   'debate',
@@ -21,7 +25,7 @@ export const VALID_CAPABILITIES = [
   'critique',
 ] as const;
 
-export type AgentCapability = typeof VALID_CAPABILITIES[number];
+export type AgentCapability = (typeof VALID_CAPABILITIES)[number];
 
 export interface CreateAgentParams {
   readonly id: AgentId;
@@ -44,7 +48,9 @@ export class Agent {
     Object.freeze(this);
   }
 
-  public static create(params: CreateAgentParams): Result<Agent, ValidationError> {
+  public static create(
+    params: CreateAgentParams
+  ): Result<Agent, ValidationError> {
     const nameValidation = this.validateName(params.name);
     if (nameValidation.isErr()) {
       return err(nameValidation.error);
@@ -55,7 +61,9 @@ export class Agent {
       return err(typeValidation.error);
     }
 
-    const capabilitiesValidation = this.validateCapabilities(params.capabilities);
+    const capabilitiesValidation = this.validateCapabilities(
+      params.capabilities
+    );
     if (capabilitiesValidation.isErr()) {
       return err(capabilitiesValidation.error);
     }
@@ -94,41 +102,57 @@ export class Agent {
 
   private static validateName(name: string): Result<void, ValidationError> {
     if (name.length === 0 || name.length > 100) {
-      return err(new ValidationError('Agent name must be between 1 and 100 characters'));
+      return err(
+        new ValidationError('Agent name must be between 1 and 100 characters')
+      );
     }
     return ok(undefined);
   }
 
   private static validateType(type: AgentType): Result<void, ValidationError> {
     if (!VALID_AGENT_TYPES.includes(type)) {
-      return err(new ValidationError(`Invalid agent type: ${type}. Must be one of: ${VALID_AGENT_TYPES.join(', ')}`));
+      return err(
+        new ValidationError(
+          `Invalid agent type: ${type}. Must be one of: ${VALID_AGENT_TYPES.join(', ')}`
+        )
+      );
     }
     return ok(undefined);
   }
 
-  private static validateCapabilities(capabilities: readonly string[]): Result<void, ValidationError> {
+  private static validateCapabilities(
+    capabilities: readonly string[]
+  ): Result<void, ValidationError> {
     if (capabilities.length === 0) {
-      return err(new ValidationError('Agent must have at least one capability'));
+      return err(
+        new ValidationError('Agent must have at least one capability')
+      );
     }
 
     const invalidCapabilities = capabilities.filter(
-      cap => !VALID_CAPABILITIES.includes(cap as AgentCapability)
+      (cap) => !VALID_CAPABILITIES.includes(cap as AgentCapability)
     );
 
     if (invalidCapabilities.length > 0) {
-      return err(new ValidationError(
-        `Invalid capabilities: ${invalidCapabilities.join(', ')}. Valid capabilities: ${VALID_CAPABILITIES.join(', ')}`
-      ));
+      return err(
+        new ValidationError(
+          `Invalid capabilities: ${invalidCapabilities.join(', ')}. Valid capabilities: ${VALID_CAPABILITIES.join(', ')}`
+        )
+      );
     }
     return ok(undefined);
   }
 
-  private static validateFilePath(filePath: string): Result<void, ValidationError> {
+  private static validateFilePath(
+    filePath: string
+  ): Result<void, ValidationError> {
     if (!filePath.endsWith('.md')) {
       return err(new ValidationError('Agent file path must end with .md'));
     }
     if (!filePath.includes('agents/')) {
-      return err(new ValidationError('Agent file path must be within agents/ directory'));
+      return err(
+        new ValidationError('Agent file path must be within agents/ directory')
+      );
     }
     return ok(undefined);
   }

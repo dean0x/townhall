@@ -6,13 +6,18 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Command } from 'commander';
 import { Result, ok, err } from '../../../../src/shared/result';
 import { ValidationError, DomainError } from '../../../../src/shared/errors';
-import { BaseCommand, CommandContext } from '../../../../src/interfaces/cli/base/BaseCommand';
+import {
+  BaseCommand,
+  CommandContext,
+} from '../../../../src/interfaces/cli/base/BaseCommand';
 import { ILogger } from '../../../../src/application/ports/ILogger';
 
 // Test implementation of BaseCommand
 class TestCommand extends BaseCommand {
   public validationResult: Result<any, ValidationError> = ok({ test: true });
-  public executionResult: Promise<Result<void, DomainError>> = Promise.resolve(ok(undefined));
+  public executionResult: Promise<Result<void, DomainError>> = Promise.resolve(
+    ok(undefined)
+  );
 
   constructor(context: CommandContext) {
     super('test', 'Test command', context);
@@ -26,7 +31,9 @@ class TestCommand extends BaseCommand {
     return this.validationResult;
   }
 
-  protected async execute(validatedOptions: any): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: any
+  ): Promise<Result<void, DomainError>> {
     return this.executionResult;
   }
 }
@@ -77,10 +84,14 @@ describe('BaseCommand', () => {
 
   describe('validation', () => {
     it('should handle validation errors properly', async () => {
-      testCommand.validationResult = err(new ValidationError('Invalid test value', 'test'));
+      testCommand.validationResult = err(
+        new ValidationError('Invalid test value', 'test')
+      );
 
       const command = testCommand.build();
-      await command.parseAsync(['node', 'test', '--test', 'value'], { from: 'node' });
+      await command.parseAsync(['node', 'test', '--test', 'value'], {
+        from: 'node',
+      });
 
       expect(mockLogger.error).toHaveBeenCalledWith(
         'Command failed',
@@ -89,7 +100,9 @@ describe('BaseCommand', () => {
           code: 'VALIDATION_ERROR',
         })
       );
-      expect(consoleErrorSpy).toHaveBeenCalledWith('❌ Invalid input: Invalid test value');
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        '❌ Invalid input: Invalid test value'
+      );
     });
 
     it('should proceed to execution on successful validation', async () => {
@@ -97,7 +110,9 @@ describe('BaseCommand', () => {
       testCommand.executionResult = Promise.resolve(ok(undefined));
 
       const command = testCommand.build();
-      await command.parseAsync(['node', 'test', '--test', 'valid'], { from: 'node' });
+      await command.parseAsync(['node', 'test', '--test', 'valid'], {
+        from: 'node',
+      });
 
       expect(mockLogger.error).not.toHaveBeenCalled();
       expect(consoleErrorSpy).not.toHaveBeenCalled();
@@ -112,7 +127,9 @@ describe('BaseCommand', () => {
       );
 
       const command = testCommand.build();
-      await command.parseAsync(['node', 'test', '--test', 'valid'], { from: 'node' });
+      await command.parseAsync(['node', 'test', '--test', 'valid'], {
+        from: 'node',
+      });
 
       expect(mockLogger.error).toHaveBeenCalledWith(
         'Command failed',
@@ -121,16 +138,18 @@ describe('BaseCommand', () => {
           code: 'VALIDATION_ERROR',
         })
       );
-      expect(consoleErrorSpy).toHaveBeenCalledWith('❌ Invalid input: Execution failed');
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        '❌ Invalid input: Execution failed'
+      );
     });
 
     it('should display success messages properly', () => {
       const displaySuccess = testCommand['displaySuccess'].bind(testCommand);
 
       displaySuccess('Operation successful', {
-        'ID': '12345',
-        'Status': 'active',
-        'Count': 42,
+        ID: '12345',
+        Status: 'active',
+        Count: 42,
       });
 
       expect(consoleLogSpy).toHaveBeenCalledWith('✓ Operation successful');
@@ -145,13 +164,58 @@ describe('BaseCommand', () => {
       const handleError = testCommand['handleError'].bind(testCommand);
 
       const errors = [
-        { error: new ValidationError('Validation failed'), expected: '❌ Invalid input: Validation failed' },
-        { error: new (class extends DomainError { constructor() { super('Not found', 'NOT_FOUND'); } })(), expected: '❌ Not found: Not found' },
-        { error: new (class extends DomainError { constructor() { super('Conflict', 'CONFLICT'); } })(), expected: '❌ Conflict: Conflict' },
-        { error: new (class extends DomainError { constructor() { super('Permission denied', 'PERMISSION_DENIED'); } })(), expected: '❌ Permission denied: Permission denied' },
-        { error: new (class extends DomainError { constructor() { super('Storage failed', 'STORAGE_ERROR'); } })(), expected: '❌ Storage error: Storage failed' },
-        { error: new (class extends DomainError { constructor() { super('Business rule', 'BUSINESS_RULE_VIOLATION'); } })(), expected: '❌ Business rule violation: Business rule' },
-        { error: new (class extends DomainError { constructor() { super('Unknown', 'UNKNOWN'); } })(), expected: '❌ Error: Unknown' },
+        {
+          error: new ValidationError('Validation failed'),
+          expected: '❌ Invalid input: Validation failed',
+        },
+        {
+          error: new (class extends DomainError {
+            constructor() {
+              super('Not found', 'NOT_FOUND');
+            }
+          })(),
+          expected: '❌ Not found: Not found',
+        },
+        {
+          error: new (class extends DomainError {
+            constructor() {
+              super('Conflict', 'CONFLICT');
+            }
+          })(),
+          expected: '❌ Conflict: Conflict',
+        },
+        {
+          error: new (class extends DomainError {
+            constructor() {
+              super('Permission denied', 'PERMISSION_DENIED');
+            }
+          })(),
+          expected: '❌ Permission denied: Permission denied',
+        },
+        {
+          error: new (class extends DomainError {
+            constructor() {
+              super('Storage failed', 'STORAGE_ERROR');
+            }
+          })(),
+          expected: '❌ Storage error: Storage failed',
+        },
+        {
+          error: new (class extends DomainError {
+            constructor() {
+              super('Business rule', 'BUSINESS_RULE_VIOLATION');
+            }
+          })(),
+          expected: '❌ Business rule violation: Business rule',
+        },
+        {
+          error: new (class extends DomainError {
+            constructor() {
+              super('Unknown', 'UNKNOWN');
+            }
+          })(),
+          expected: '❌ Error: Unknown',
+        },
       ];
 
       errors.forEach(({ error, expected }) => {
@@ -167,7 +231,9 @@ describe('BaseCommand', () => {
 
       const handleError = testCommand['handleError'].bind(testCommand);
 
-      expect(() => handleError(new ValidationError('Test error'))).toThrow('process.exit called');
+      expect(() => handleError(new ValidationError('Test error'))).toThrow(
+        'process.exit called'
+      );
       expect(processExitSpy).toHaveBeenCalledWith(1);
     });
 
@@ -217,14 +283,18 @@ describe('BaseCommand', () => {
       };
 
       const command = testCommand.build();
-      await command.parseAsync(['node', 'test', '--test', 'value'], { from: 'node' });
+      await command.parseAsync(['node', 'test', '--test', 'value'], {
+        from: 'node',
+      });
 
       expect(mockLogger.error).toHaveBeenCalledTimes(2);
       expect(mockLogger.error).toHaveBeenCalledWith(
         'Unexpected error in command execution',
         expect.objectContaining({ message: 'Unexpected validation error' })
       );
-      expect(consoleErrorSpy).toHaveBeenCalledWith('❌ Invalid input: Unexpected validation error');
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        '❌ Invalid input: Unexpected validation error'
+      );
     });
 
     it('should handle non-Error objects thrown', async () => {
@@ -233,10 +303,14 @@ describe('BaseCommand', () => {
       };
 
       const command = testCommand.build();
-      await command.parseAsync(['node', 'test', '--test', 'value'], { from: 'node' });
+      await command.parseAsync(['node', 'test', '--test', 'value'], {
+        from: 'node',
+      });
 
       expect(mockLogger.error).toHaveBeenCalled();
-      expect(consoleErrorSpy).toHaveBeenCalledWith('❌ Invalid input: Unknown error occurred');
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        '❌ Invalid input: Unknown error occurred'
+      );
     });
   });
 });

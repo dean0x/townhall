@@ -43,7 +43,9 @@ describe('Storage Schemas', () => {
 
     describe('TimestampSchema', () => {
       it('should accept valid timestamp strings', () => {
-        expect(TimestampSchema.safeParse('2024-01-15T10:30:00Z').success).toBe(true);
+        expect(TimestampSchema.safeParse('2024-01-15T10:30:00Z').success).toBe(
+          true
+        );
         expect(TimestampSchema.safeParse('2024-01-15').success).toBe(true);
       });
 
@@ -120,7 +122,9 @@ describe('Storage Schemas', () => {
     describe('EmpiricalStructureSchema', () => {
       it('should accept valid empirical structure', () => {
         const valid = {
-          evidence: [{ source: 'Study A', relevance: 'Directly supports claim' }],
+          evidence: [
+            { source: 'Study A', relevance: 'Directly supports claim' },
+          ],
           claim: 'The claim being made',
         };
         expect(EmpiricalStructureSchema.safeParse(valid).success).toBe(true);
@@ -167,7 +171,9 @@ describe('Storage Schemas', () => {
     };
 
     it('should accept valid argument data', () => {
-      expect(ArgumentDataSchema.safeParse(validArgumentData).success).toBe(true);
+      expect(ArgumentDataSchema.safeParse(validArgumentData).success).toBe(
+        true
+      );
     });
 
     it('should accept argument with citationIds', () => {
@@ -212,11 +218,12 @@ describe('Storage Schemas', () => {
 
       for (const type of argumentTypes) {
         // Create appropriate structure for each type
-        const structure = type === 'deductive'
-          ? { premises: ['P1', 'P2'], conclusion: 'C' }
-          : type === 'inductive'
-            ? { observations: ['O1', 'O2'], generalization: 'G' }
-            : { evidence: [{ source: 'S', relevance: 'R' }], claim: 'C' };
+        const structure =
+          type === 'deductive'
+            ? { premises: ['P1', 'P2'], conclusion: 'C' }
+            : type === 'inductive'
+              ? { observations: ['O1', 'O2'], generalization: 'G' }
+              : { evidence: [{ source: 'S', relevance: 'R' }], claim: 'C' };
 
         const data = {
           ...validArgumentData,
@@ -224,7 +231,9 @@ describe('Storage Schemas', () => {
           content: { text: 'Test', structure },
         };
         const result = ArgumentDataSchema.safeParse(data);
-        expect(result.success, `ArgumentType '${type}' should be valid`).toBe(true);
+        expect(result.success, `ArgumentType '${type}' should be valid`).toBe(
+          true
+        );
       }
     });
   });
@@ -241,7 +250,9 @@ describe('Storage Schemas', () => {
     };
 
     it('should accept valid simulation data', () => {
-      expect(SimulationDataSchema.safeParse(validSimulationData).success).toBe(true);
+      expect(SimulationDataSchema.safeParse(validSimulationData).success).toBe(
+        true
+      );
     });
 
     it('should accept simulation with votes', () => {
@@ -282,13 +293,15 @@ describe('Storage Schemas', () => {
     const validCitationData = {
       id: 'citation-123',
       source: 'Smith et al. (2023)',
-      type: 'paper' as const,  // Matches CitationType.PAPER
+      type: 'paper' as const, // Matches CitationType.PAPER
       createdAt: '2024-01-15T10:00:00Z',
       simulationId: 'sim-123',
     };
 
     it('should accept valid citation data', () => {
-      expect(CitationDataSchema.safeParse(validCitationData).success).toBe(true);
+      expect(CitationDataSchema.safeParse(validCitationData).success).toBe(
+        true
+      );
     });
 
     it('should accept citation with all optional fields', () => {
@@ -323,12 +336,20 @@ describe('Storage Schemas', () => {
     it('should accept all CitationType enum values', () => {
       // ARCHITECTURE: This test ensures Zod schema stays in sync with domain CitationType enum
       // If you add a new CitationType, add it here too
-      const citationTypes = ['paper', 'report', 'book', 'website', 'study'] as const;
+      const citationTypes = [
+        'paper',
+        'report',
+        'book',
+        'website',
+        'study',
+      ] as const;
 
       for (const type of citationTypes) {
         const data = { ...validCitationData, type };
         const result = CitationDataSchema.safeParse(data);
-        expect(result.success, `CitationType '${type}' should be valid`).toBe(true);
+        expect(result.success, `CitationType '${type}' should be valid`).toBe(
+          true
+        );
       }
     });
   });
@@ -398,7 +419,11 @@ describe('Storage Schemas', () => {
         votesToClose: [],
       };
 
-      const result = parseStorageData(SimulationDataSchema, invalidSimulation, 'simulation');
+      const result = parseStorageData(
+        SimulationDataSchema,
+        invalidSimulation,
+        'simulation'
+      );
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {

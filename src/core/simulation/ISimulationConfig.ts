@@ -33,7 +33,7 @@ import type { ISimulation } from './ISimulation';
 export interface ISimulationTypeConfig<
   TSimulation extends ISimulation<TConfig, TStatus>,
   TConfig = unknown,
-  TStatus extends string = string
+  TStatus extends string = string,
 > {
   /** Unique type identifier */
   readonly type: SimulationType;
@@ -51,7 +51,9 @@ export interface ISimulationTypeConfig<
    * Factory method to create a new simulation instance.
    * The registry calls this when a user creates a new simulation of this type.
    */
-  create(params: SimulationCreateParams<TConfig>): Result<TSimulation, ValidationError>;
+  create(
+    params: SimulationCreateParams<TConfig>
+  ): Result<TSimulation, ValidationError>;
 
   /**
    * Validate that a configuration object is valid for this simulation type.

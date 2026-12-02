@@ -9,15 +9,26 @@ import { Result, ok, err } from '../../shared/result';
 import { ValidationError, NotFoundError } from '../../shared/errors';
 import { ICommandHandler } from './CommandBus';
 import { CreateArgumentCommand } from '../commands/CreateArgumentCommand';
-import type { IDebateRepository, IArgumentRepository } from '../../simulations/debate/repositories';
+import type {
+  IDebateRepository,
+  IArgumentRepository,
+} from '../../simulations/debate/repositories';
 import { IAgentRepository } from '../../core/repositories/IAgentRepository';
 import { ICitationRepository } from '../../core/repositories/ICitationRepository';
-import { ArgumentValidator, Argument, ArgumentId } from '../../simulations/debate';
+import {
+  ArgumentValidator,
+  Argument,
+  ArgumentId,
+} from '../../simulations/debate';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import { ICryptoService } from '../../core/services/ICryptoService';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
-import { isDeductiveStructure, isInductiveStructure, isEmpiricalStructure } from '../utils/structure-guards';
+import {
+  isDeductiveStructure,
+  isInductiveStructure,
+  isEmpiricalStructure,
+} from '../utils/structure-guards';
 
 export interface CreateArgumentResult {
   readonly argumentId: ArgumentId;
@@ -27,21 +38,33 @@ export interface CreateArgumentResult {
 }
 
 @injectable()
-export class CreateArgumentHandler implements ICommandHandler<CreateArgumentCommand, CreateArgumentResult> {
+export class CreateArgumentHandler
+  implements ICommandHandler<CreateArgumentCommand, CreateArgumentResult>
+{
   constructor(
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository,
-    @inject(DebateTokens.ArgumentRepository.symbol) private readonly argumentRepo: IArgumentRepository,
-    @inject(Tokens.AgentRepository.symbol) private readonly agentRepo: IAgentRepository,
-    @inject(Tokens.CitationRepository.symbol) private readonly citationRepo: ICitationRepository,
-    @inject(DebateTokens.ArgumentValidator.symbol) private readonly validator: ArgumentValidator,
-    @inject(Tokens.CryptoService.symbol) private readonly cryptoService: ICryptoService
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository,
+    @inject(DebateTokens.ArgumentRepository.symbol)
+    private readonly argumentRepo: IArgumentRepository,
+    @inject(Tokens.AgentRepository.symbol)
+    private readonly agentRepo: IAgentRepository,
+    @inject(Tokens.CitationRepository.symbol)
+    private readonly citationRepo: ICitationRepository,
+    @inject(DebateTokens.ArgumentValidator.symbol)
+    private readonly validator: ArgumentValidator,
+    @inject(Tokens.CryptoService.symbol)
+    private readonly cryptoService: ICryptoService
   ) {}
 
-  public async handle(command: CreateArgumentCommand): Promise<Result<CreateArgumentResult, Error>> {
+  public async handle(
+    command: CreateArgumentCommand
+  ): Promise<Result<CreateArgumentResult, Error>> {
     // Get active simulation
     const activeSimulationResult = await this.simulationRepo.getActive();
     if (activeSimulationResult.isErr()) {
-      return err(new ValidationError('No active debate found. Start a debate first.'));
+      return err(
+        new ValidationError('No active debate found. Start a debate first.')
+      );
     }
 
     const simulation = activeSimulationResult.value;
@@ -62,8 +85,13 @@ export class CreateArgumentHandler implements ICommandHandler<CreateArgumentComm
         let lookupResult = await this.citationRepo.findById(citationId);
 
         // If not found and looks like a short ID (7-64 chars), try resolving it
-        if (lookupResult.isErr() && citationIdString.length >= 7 && citationIdString.length < 64) {
-          const resolveResult = await this.citationRepo.resolveShortId(citationIdString);
+        if (
+          lookupResult.isErr() &&
+          citationIdString.length >= 7 &&
+          citationIdString.length < 64
+        ) {
+          const resolveResult =
+            await this.citationRepo.resolveShortId(citationIdString);
           if (resolveResult.isOk()) {
             const resolvedId = resolveResult.value;
             lookupResult = await this.citationRepo.findById(resolvedId);
@@ -81,9 +109,11 @@ export class CreateArgumentHandler implements ICommandHandler<CreateArgumentComm
     // Note: First-time participants are automatically added, so this check
     // only verifies the agent exists and the debate is active
     if (simulation.status !== 'active') {
-      return err(new ValidationError(
-        `Cannot add arguments to ${simulation.status} debate. Debate must be active.`
-      ));
+      return err(
+        new ValidationError(
+          `Cannot add arguments to ${simulation.status} debate. Debate must be active.`
+        )
+      );
     }
 
     // Validate argument structure
@@ -96,15 +126,18 @@ export class CreateArgumentHandler implements ICommandHandler<CreateArgumentComm
     const timestamp = TimestampGenerator.now();
     const sequenceNumber = simulation.getArgumentCount() + 1;
 
-    const argumentResult = Argument.create({
-      agentId: command.agentId,
-      type: command.type,
-      content: command.content,
-      simulationId: simulation.id,
-      timestamp,
-      sequenceNumber,
-      ...(command.citationIds && { citationIds: command.citationIds }),
-    }, this.cryptoService);
+    const argumentResult = Argument.create(
+      {
+        agentId: command.agentId,
+        type: command.type,
+        content: command.content,
+        simulationId: simulation.id,
+        timestamp,
+        sequenceNumber,
+        ...(command.citationIds && { citationIds: command.citationIds }),
+      },
+      this.cryptoService
+    );
 
     if (argumentResult.isErr()) {
       return err(argumentResult.error);
@@ -136,9 +169,13 @@ export class CreateArgumentHandler implements ICommandHandler<CreateArgumentComm
     });
   }
 
-  private validateArgumentStructure(command: CreateArgumentCommand): Result<void, ValidationError> {
+  private validateArgumentStructure(
+    command: CreateArgumentCommand
+  ): Result<void, ValidationError> {
     // Validate text content
-    const textValidation = this.validator.validateTextLength(command.content.text);
+    const textValidation = this.validator.validateTextLength(
+      command.content.text
+    );
     if (textValidation.isErr()) {
       return textValidation;
     }
@@ -149,21 +186,29 @@ export class CreateArgumentHandler implements ICommandHandler<CreateArgumentComm
     switch (command.type) {
       case 'deductive':
         if (!isDeductiveStructure(structure)) {
-          return err(new ValidationError('Invalid structure for deductive argument'));
+          return err(
+            new ValidationError('Invalid structure for deductive argument')
+          );
         }
         return this.validator.validateDeductive(structure);
       case 'inductive':
         if (!isInductiveStructure(structure)) {
-          return err(new ValidationError('Invalid structure for inductive argument'));
+          return err(
+            new ValidationError('Invalid structure for inductive argument')
+          );
         }
         return this.validator.validateInductive(structure);
       case 'empirical':
         if (!isEmpiricalStructure(structure)) {
-          return err(new ValidationError('Invalid structure for empirical argument'));
+          return err(
+            new ValidationError('Invalid structure for empirical argument')
+          );
         }
         return this.validator.validateEmpirical(structure);
       default:
-        return err(new ValidationError(`Invalid argument type: ${command.type}`));
+        return err(
+          new ValidationError(`Invalid argument type: ${command.type}`)
+        );
     }
   }
 }

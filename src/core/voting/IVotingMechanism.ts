@@ -107,5 +107,8 @@ export interface IVoteValidator<TBallot extends BaseBallot> {
    * @param context - Current voting context
    * @returns Result with void on success, or error describing why vote is invalid
    */
-  validate(ballot: TBallot, context: VotingContext): Result<void, BusinessRuleError>;
+  validate(
+    ballot: TBallot,
+    context: VotingContext
+  ): Result<void, BusinessRuleError>;
 }

@@ -4,7 +4,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { Concession, CreateConcessionParams, ArgumentType, ArgumentIdGenerator } from '../../../../../src/simulations/debate';
+import {
+  Concession,
+  CreateConcessionParams,
+  ArgumentType,
+  ArgumentIdGenerator,
+} from '../../../../../src/simulations/debate';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
@@ -14,11 +19,22 @@ import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 describe('Concession Entity', () => {
   const cryptoService = new MockCryptoService();
   const mockAgentId = AgentIdGenerator.generate(cryptoService);
-  const mockSimulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('test', '2025-01-26T10:00:00.000Z', cryptoService));
+  const mockSimulationId = expectOk(
+    SimulationIdGenerator.fromTopicAndTimestamp(
+      'test',
+      '2025-01-26T10:00:00.000Z',
+      cryptoService
+    )
+  );
   const mockTimestamp = TimestampGenerator.now();
-  const mockTargetArgumentId = ArgumentIdGenerator.fromContent('target-argument', cryptoService);
+  const mockTargetArgumentId = ArgumentIdGenerator.fromContent(
+    'target-argument',
+    cryptoService
+  );
 
-  const createBaseConcessionParams = (concessionType: 'full' | 'partial' | 'conditional'): CreateConcessionParams => ({
+  const createBaseConcessionParams = (
+    concessionType: 'full' | 'partial' | 'conditional'
+  ): CreateConcessionParams => ({
     agentId: mockAgentId,
     type: ArgumentType.DEDUCTIVE,
     content: {
@@ -81,7 +97,9 @@ describe('Concession Entity', () => {
         const concession = result.value;
         expect(concession).toBeDefined();
         expect(concession.concessionType).toBe('conditional');
-        expect(concession.conditions).toBe('Only if we assume perfect information');
+        expect(concession.conditions).toBe(
+          'Only if we assume perfect information'
+        );
         expect(concession.isConditional()).toBe(true);
         expect(concession.isFull()).toBe(false);
         expect(concession.isPartial()).toBe(false);
@@ -91,7 +109,8 @@ describe('Concession Entity', () => {
     it('should include optional explanation when provided', () => {
       const params: CreateConcessionParams = {
         ...createBaseConcessionParams('full'),
-        explanation: 'After reviewing the evidence, I see the merit in your position.',
+        explanation:
+          'After reviewing the evidence, I see the merit in your position.',
       };
 
       const result = Concession.create(params, cryptoService);
@@ -99,7 +118,9 @@ describe('Concession Entity', () => {
       expect(result.isOk()).toBe(true);
       if (result.isOk()) {
         const concession = result.value;
-        expect(concession.explanation).toBe('After reviewing the evidence, I see the merit in your position.');
+        expect(concession.explanation).toBe(
+          'After reviewing the evidence, I see the merit in your position.'
+        );
       }
     });
 
@@ -128,7 +149,9 @@ describe('Concession Entity', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toBe('Conditional concessions must specify conditions');
+        expect(result.error.message).toBe(
+          'Conditional concessions must specify conditions'
+        );
       }
     });
 
@@ -142,7 +165,9 @@ describe('Concession Entity', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toBe('Conditional concessions must specify conditions');
+        expect(result.error.message).toBe(
+          'Conditional concessions must specify conditions'
+        );
       }
     });
 
@@ -156,7 +181,9 @@ describe('Concession Entity', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toBe('Target argument ID is required for concessions');
+        expect(result.error.message).toBe(
+          'Target argument ID is required for concessions'
+        );
       }
     });
 
@@ -170,7 +197,9 @@ describe('Concession Entity', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toBe('Target argument ID is required for concessions');
+        expect(result.error.message).toBe(
+          'Target argument ID is required for concessions'
+        );
       }
     });
 
@@ -191,7 +220,9 @@ describe('Concession Entity', () => {
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
         // Should fail Argument validation
-        expect(result.error.message).toBe('Deductive arguments require at least 2 premises');
+        expect(result.error.message).toBe(
+          'Deductive arguments require at least 2 premises'
+        );
       }
     });
   });
@@ -206,7 +237,10 @@ describe('Concession Entity', () => {
         const concession = result.value;
         expect(concession.isConcessionTo(mockTargetArgumentId)).toBe(true);
 
-        const otherArgumentId = ArgumentIdGenerator.fromContent('different-argument', cryptoService);
+        const otherArgumentId = ArgumentIdGenerator.fromContent(
+          'different-argument',
+          cryptoService
+        );
         expect(concession.isConcessionTo(otherArgumentId)).toBe(false);
       }
     });
@@ -256,7 +290,11 @@ describe('Concession Entity', () => {
 
   describe('Concession type validation', () => {
     it('should accept all valid concession types', () => {
-      const validTypes: Array<'full' | 'partial' | 'conditional'> = ['full', 'partial', 'conditional'];
+      const validTypes: Array<'full' | 'partial' | 'conditional'> = [
+        'full',
+        'partial',
+        'conditional',
+      ];
 
       for (const type of validTypes) {
         const params: CreateConcessionParams = {
@@ -273,24 +311,36 @@ describe('Concession Entity', () => {
     });
 
     it('should allow full and partial concessions without conditions', () => {
-      const fullResult = Concession.create(createBaseConcessionParams('full'), cryptoService);
+      const fullResult = Concession.create(
+        createBaseConcessionParams('full'),
+        cryptoService
+      );
       expect(fullResult.isOk()).toBe(true);
 
-      const partialResult = Concession.create(createBaseConcessionParams('partial'), cryptoService);
+      const partialResult = Concession.create(
+        createBaseConcessionParams('partial'),
+        cryptoService
+      );
       expect(partialResult.isOk()).toBe(true);
     });
 
     it('should allow full and partial concessions with conditions (optional)', () => {
-      const fullWithConditions = Concession.create({
-        ...createBaseConcessionParams('full'),
-        conditions: 'Optional conditions for full concession',
-      }, cryptoService);
+      const fullWithConditions = Concession.create(
+        {
+          ...createBaseConcessionParams('full'),
+          conditions: 'Optional conditions for full concession',
+        },
+        cryptoService
+      );
       expect(fullWithConditions.isOk()).toBe(true);
 
-      const partialWithConditions = Concession.create({
-        ...createBaseConcessionParams('partial'),
-        conditions: 'Optional conditions for partial concession',
-      }, cryptoService);
+      const partialWithConditions = Concession.create(
+        {
+          ...createBaseConcessionParams('partial'),
+          conditions: 'Optional conditions for partial concession',
+        },
+        cryptoService
+      );
       expect(partialWithConditions.isOk()).toBe(true);
     });
   });

@@ -30,7 +30,9 @@ describe('InitializeRepositoryHandler', () => {
         force: false,
       };
 
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(ok(undefined));
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        ok(undefined)
+      );
 
       const result = await handler.handle(command);
 
@@ -43,7 +45,9 @@ describe('InitializeRepositoryHandler', () => {
         force: true,
       };
 
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(ok(undefined));
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        ok(undefined)
+      );
 
       const result = await handler.handle(command);
 
@@ -56,7 +60,9 @@ describe('InitializeRepositoryHandler', () => {
         force: false,
       };
 
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(ok(undefined));
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        ok(undefined)
+      );
 
       const result = await handler.handle(command);
 
@@ -71,14 +77,21 @@ describe('InitializeRepositoryHandler', () => {
         force: false,
       };
 
-      const storageError = new StorageError('Failed to create directories', 'write');
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(err(storageError));
+      const storageError = new StorageError(
+        'Failed to create directories',
+        'write'
+      );
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        err(storageError)
+      );
 
       const result = await handler.handle(command);
 
       expect(result.isErr()).toBe(true);
       expect(result._unsafeUnwrapErr()).toBe(storageError);
-      expect(result._unsafeUnwrapErr().message).toBe('Failed to create directories');
+      expect(result._unsafeUnwrapErr().message).toBe(
+        'Failed to create directories'
+      );
       expect(result._unsafeUnwrapErr().operation).toBe('write');
     });
 
@@ -88,7 +101,9 @@ describe('InitializeRepositoryHandler', () => {
       };
 
       const permissionError = new StorageError('Permission denied', 'write');
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(err(permissionError));
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        err(permissionError)
+      );
 
       const result = await handler.handle(command);
 
@@ -102,12 +117,16 @@ describe('InitializeRepositoryHandler', () => {
       };
 
       const quotaError = new StorageError('Disk quota exceeded', 'write');
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(err(quotaError));
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        err(quotaError)
+      );
 
       const result = await handler.handle(command);
 
       expect(result.isErr()).toBe(true);
-      expect(result._unsafeUnwrapErr().message).toContain('Disk quota exceeded');
+      expect(result._unsafeUnwrapErr().message).toContain(
+        'Disk quota exceeded'
+      );
     });
   });
 
@@ -143,7 +162,9 @@ describe('InitializeRepositoryHandler', () => {
         force: false,
       };
 
-      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(ok(undefined));
+      vi.mocked(mockStorageInitializer.initialize).mockResolvedValue(
+        ok(undefined)
+      );
 
       const result = await handler.handle(command);
 

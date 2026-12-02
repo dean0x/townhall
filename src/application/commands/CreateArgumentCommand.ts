@@ -12,5 +12,5 @@ export interface CreateArgumentCommand {
   readonly agentId: AgentId;
   readonly type: ArgumentType;
   readonly content: ArgumentContent;
-  readonly citationIds?: readonly CitationId[];  // Optional array of citation IDs
+  readonly citationIds?: readonly CitationId[]; // Optional array of citation IDs
 }

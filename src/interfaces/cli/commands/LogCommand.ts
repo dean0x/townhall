@@ -35,19 +35,31 @@ export class LogCommand extends BaseCommand {
     private readonly queryBus: IQueryBus,
     context: CommandContext
   ) {
-    super('log', 'View debate history with various formatting options', context);
+    super(
+      'log',
+      'View debate history with various formatting options',
+      context
+    );
   }
 
   protected setupOptions(command: Command): void {
     command
       .option('--graph', 'Show argument relationships as tree')
       .option('--agent <uuid>', 'Filter by specific agent')
-      .addOption(new Option('--type <type>', 'Filter by argument type').choices(['deductive', 'inductive', 'empirical']))
+      .addOption(
+        new Option('--type <type>', 'Filter by argument type').choices([
+          'deductive',
+          'inductive',
+          'empirical',
+        ])
+      )
       .option('--limit <number>', 'Limit number of entries')
       .option('--json', 'Output as JSON');
   }
 
-  protected validateOptions(options: LogOptions): Result<ValidatedLogOptions, ValidationError> {
+  protected validateOptions(
+    options: LogOptions
+  ): Result<ValidatedLogOptions, ValidationError> {
     // Validate agent ID if provided
     let agentFilter: AgentId | undefined;
     if (options.agent) {
@@ -79,7 +91,9 @@ export class LogCommand extends BaseCommand {
     return ok(validated);
   }
 
-  protected async execute(validatedOptions: ValidatedLogOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedLogOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Retrieving debate history', {
       options: validatedOptions,
     });
@@ -88,11 +102,19 @@ export class LogCommand extends BaseCommand {
     const query: GetDebateHistoryQuery = {
       includeRelationships: validatedOptions.includeRelationships,
     };
-    if (validatedOptions.agentFilter) (query as Record<string, unknown>).agentFilter = validatedOptions.agentFilter;
-    if (validatedOptions.typeFilter) (query as Record<string, unknown>).typeFilter = validatedOptions.typeFilter;
-    if (validatedOptions.limit !== undefined) (query as Record<string, unknown>).limit = validatedOptions.limit;
+    if (validatedOptions.agentFilter)
+      (query as Record<string, unknown>).agentFilter =
+        validatedOptions.agentFilter;
+    if (validatedOptions.typeFilter)
+      (query as Record<string, unknown>).typeFilter =
+        validatedOptions.typeFilter;
+    if (validatedOptions.limit !== undefined)
+      (query as Record<string, unknown>).limit = validatedOptions.limit;
 
-    const result = await this.queryBus.execute<GetDebateHistoryQuery, DebateHistoryResult>(query, 'GetDebateHistoryQuery');
+    const result = await this.queryBus.execute<
+      GetDebateHistoryQuery,
+      DebateHistoryResult
+    >(query, 'GetDebateHistoryQuery');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -122,17 +144,21 @@ export class LogCommand extends BaseCommand {
   private validateLimit(limitStr: string): Result<number, ValidationError> {
     const limit = parseInt(limitStr, 10);
     if (isNaN(limit) || limit < 1 || limit > 1000) {
-      return err(new ValidationError(
-        'Limit must be a number between 1 and 1000',
-        'limit'
-      ));
+      return err(
+        new ValidationError(
+          'Limit must be a number between 1 and 1000',
+          'limit'
+        )
+      );
     }
     return ok(limit);
   }
 
   private displayHistory(history: any, options: ValidatedLogOptions): void {
     console.log(`Debate: ${history.topic} [${history.status}]`);
-    console.log(`Participants: ${history.participantCount} | Arguments: ${history.argumentCount}`);
+    console.log(
+      `Participants: ${history.participantCount} | Arguments: ${history.argumentCount}`
+    );
     console.log('');
 
     if (history.arguments.length === 0) {
@@ -151,7 +177,9 @@ export class LogCommand extends BaseCommand {
   private displayListView(history: any): void {
     history.arguments.forEach((arg: any, index: number) => {
       const timestamp = new Date(arg.timestamp).toLocaleString();
-      console.log(`${index + 1}. [${arg.shortHash}] ${arg.agentName} (${arg.type}) - ${timestamp}`);
+      console.log(
+        `${index + 1}. [${arg.shortHash}] ${arg.agentName} (${arg.type}) - ${timestamp}`
+      );
       console.log(`   "${arg.preview}"`);
       console.log('');
     });
@@ -170,8 +198,12 @@ export class LogCommand extends BaseCommand {
     });
 
     // Find root arguments (those not referenced by others)
-    const referencedIds = new Set(history.relationships?.map((r: any) => r.fromId) || []);
-    const rootArguments = history.arguments.filter((arg: any) => !referencedIds.has(arg.id));
+    const referencedIds = new Set(
+      history.relationships?.map((r: any) => r.fromId) || []
+    );
+    const rootArguments = history.arguments.filter(
+      (arg: any) => !referencedIds.has(arg.id)
+    );
 
     // Display each root and its children
     rootArguments.forEach((root: any) => {
@@ -188,14 +220,21 @@ export class LogCommand extends BaseCommand {
     const indent = '  '.repeat(depth);
     const prefix = depth === 0 ? '' : '└── ';
 
-    console.log(`${indent}${prefix}${argument.shortHash} (${argument.agentName}: ${argument.type})`);
+    console.log(
+      `${indent}${prefix}${argument.shortHash} (${argument.agentName}: ${argument.type})`
+    );
 
     // Find and display children
     const childIds = relationshipMap.get(argument.id) || [];
-    childIds.forEach(childId => {
-      const childArg = allArguments.find(a => a.id === childId);
+    childIds.forEach((childId) => {
+      const childArg = allArguments.find((a) => a.id === childId);
       if (childArg) {
-        this.displayArgumentTree(childArg, allArguments, relationshipMap, depth + 1);
+        this.displayArgumentTree(
+          childArg,
+          allArguments,
+          relationshipMap,
+          depth + 1
+        );
       }
     });
   }

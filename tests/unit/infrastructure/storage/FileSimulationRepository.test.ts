@@ -32,7 +32,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('SimulationId validation in save()', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should reject simulation IDs with path traversal attempts', async () => {
       // Create simulation with malicious ID
       const maliciousId = '../../../etc/passwd' as SimulationId;
@@ -45,7 +45,9 @@ describe('FileSimulationRepository Security Tests', () => {
       const simulation = expectOk(simulationResult);
 
       // Manually override ID to bypass entity validation
-      const maliciousSimulation = Object.create(Object.getPrototypeOf(simulation));
+      const maliciousSimulation = Object.create(
+        Object.getPrototypeOf(simulation)
+      );
       Object.assign(maliciousSimulation, {
         ...simulation,
         id: maliciousId,
@@ -69,7 +71,9 @@ describe('FileSimulationRepository Security Tests', () => {
 
       const simulation = expectOk(simulationResult);
 
-      const maliciousSimulation = Object.create(Object.getPrototypeOf(simulation));
+      const maliciousSimulation = Object.create(
+        Object.getPrototypeOf(simulation)
+      );
       Object.assign(maliciousSimulation, {
         ...simulation,
         id: maliciousId,
@@ -92,7 +96,9 @@ describe('FileSimulationRepository Security Tests', () => {
 
       const simulation = expectOk(simulationResult);
 
-      const maliciousSimulation = Object.create(Object.getPrototypeOf(simulation));
+      const maliciousSimulation = Object.create(
+        Object.getPrototypeOf(simulation)
+      );
       Object.assign(maliciousSimulation, {
         ...simulation,
         id: maliciousId,
@@ -107,7 +113,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('SimulationId validation in findById()', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should reject path traversal with ../ in simulation ID', async () => {
       const maliciousId = '../../../etc/passwd' as SimulationId;
       const result = await repository.findById(maliciousId);
@@ -119,7 +125,8 @@ describe('FileSimulationRepository Security Tests', () => {
     });
 
     it('should reject path traversal with ..\\ in simulation ID (Windows)', async () => {
-      const maliciousId = '..\\..\\..\\windows\\system32\\config\\sam' as SimulationId;
+      const maliciousId =
+        '..\\..\\..\\windows\\system32\\config\\sam' as SimulationId;
       const result = await repository.findById(maliciousId);
 
       expect(result.isErr()).toBe(true);
@@ -141,7 +148,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('SimulationId validation in setActive()', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should reject path traversal in setActive()', async () => {
       const maliciousId = '../../../etc/passwd' as SimulationId;
       const result = await repository.setActive(maliciousId);
@@ -151,7 +158,7 @@ describe('FileSimulationRepository Security Tests', () => {
         // Either validation error or simulation not found
         expect(
           result.error.message.includes('Invalid ID') ||
-          result.error.message.includes('does not exist')
+            result.error.message.includes('does not exist')
         ).toBe(true);
       }
     });
@@ -175,7 +182,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('File permission security', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should create simulation files with secure permissions', async () => {
       const simulationResult = DebateSimulation.create({
         cryptoService,
@@ -188,7 +195,12 @@ describe('FileSimulationRepository Security Tests', () => {
       expect(saveResult.isOk()).toBe(true);
 
       // Check file permissions (600 = owner read/write only)
-      const filePath = join(testDir, 'objects', 'simulations', `${simulation.id}.json`);
+      const filePath = join(
+        testDir,
+        'objects',
+        'simulations',
+        `${simulation.id}.json`
+      );
       const stats = await fs.stat(filePath);
 
       // On Unix systems, check permissions
@@ -222,7 +234,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('Input sanitization', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should handle simulation topics with special characters safely', async () => {
       const simulationResult = DebateSimulation.create({
         cryptoService,
@@ -237,7 +249,9 @@ describe('FileSimulationRepository Security Tests', () => {
       const retrieveResult = await repository.findById(simulation.id);
       expect(retrieveResult.isOk()).toBe(true);
       if (retrieveResult.isOk()) {
-        expect(retrieveResult.value.topic).toBe('Test <script>alert("XSS")</script> debate');
+        expect(retrieveResult.value.topic).toBe(
+          'Test <script>alert("XSS")</script> debate'
+        );
       }
     });
 
@@ -279,7 +293,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('HEAD file security', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should reject symlink attacks on HEAD file', async () => {
       // Create valid simulation
       const simulationResult = DebateSimulation.create({
@@ -323,7 +337,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('Edge cases and regression tests', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should handle empty simulation ID gracefully', async () => {
       const emptyId = '' as SimulationId;
       const result = await repository.findById(emptyId);
@@ -341,7 +355,7 @@ describe('FileSimulationRepository Security Tests', () => {
     it('should handle concurrent save operations safely', async () => {
       const promises = Array.from({ length: 5 }, async (_, i) => {
         const simulationResult = DebateSimulation.create({
-        cryptoService,
+          cryptoService,
           topic: `Concurrent debate ${i}`,
           createdAt: new Date().toISOString(),
         });
@@ -352,10 +366,10 @@ describe('FileSimulationRepository Security Tests', () => {
       const results = await Promise.all(promises);
 
       // All should succeed
-      expect(results.every(r => r.isOk())).toBe(true);
+      expect(results.every((r) => r.isOk())).toBe(true);
 
       // All should have different IDs
-      const ids = results.map(r => r.isOk() ? r.value : '');
+      const ids = results.map((r) => (r.isOk() ? r.value : ''));
       const uniqueIds = new Set(ids);
       expect(uniqueIds.size).toBe(5);
     });
@@ -381,7 +395,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('Data integrity', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should detect corrupted simulation data', async () => {
       const simulationResult = DebateSimulation.create({
         cryptoService,
@@ -392,7 +406,12 @@ describe('FileSimulationRepository Security Tests', () => {
       await repository.save(simulation);
 
       // Corrupt the stored data
-      const filePath = join(testDir, 'objects', 'simulations', `${simulation.id}.json`);
+      const filePath = join(
+        testDir,
+        'objects',
+        'simulations',
+        `${simulation.id}.json`
+      );
       const content = await fs.readFile(filePath, 'utf8');
       const parsed = JSON.parse(content);
 
@@ -408,7 +427,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('switchActive() functionality', () => {
-  const cryptoService = new MockCryptoService();
+    const cryptoService = new MockCryptoService();
     it('should successfully switch to existing simulation', async () => {
       // Create and save a simulation
       const simulationResult = DebateSimulation.create({
@@ -525,7 +544,9 @@ describe('FileSimulationRepository Security Tests', () => {
         expect(switchResult.isErr()).toBe(true);
         if (switchResult.isErr()) {
           expect(switchResult.error.constructor.name).toBe('StorageError');
-          expect(switchResult.error.message).toContain('Failed to switch active simulation');
+          expect(switchResult.error.message).toContain(
+            'Failed to switch active simulation'
+          );
         }
 
         // Restore permissions for cleanup

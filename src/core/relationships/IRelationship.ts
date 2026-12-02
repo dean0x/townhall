@@ -114,13 +114,21 @@ export function isRelationship(obj: unknown): obj is IRelationship {
   if (!Array.isArray(rel.toIds) || rel.toIds.length === 0) {
     return false;
   }
-  if (!rel.toIds.every((id): id is string => typeof id === 'string' && id.length > 0)) {
+  if (
+    !rel.toIds.every(
+      (id): id is string => typeof id === 'string' && id.length > 0
+    )
+  ) {
     return false;
   }
 
   // Validate optional strength is in valid range
   if (rel.strength !== undefined) {
-    if (typeof rel.strength !== 'number' || rel.strength < 0 || rel.strength > 1) {
+    if (
+      typeof rel.strength !== 'number' ||
+      rel.strength < 0 ||
+      rel.strength > 1
+    ) {
       return false;
     }
   }

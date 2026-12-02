@@ -11,7 +11,10 @@ import { DomainError, ValidationError } from '../../../shared/errors';
 import { ICommandBus } from '../../../application/handlers/CommandBus';
 import { IQueryBus } from '../../../application/handlers/QueryBus';
 import { CreateCitationCommand } from '../../../application/commands/CreateCitationCommand';
-import { GetCitationStatsQuery, CitationStats } from '../../../application/queries/GetCitationStatsQuery';
+import {
+  GetCitationStatsQuery,
+  CitationStats,
+} from '../../../application/queries/GetCitationStatsQuery';
 import { CitationId } from '../../../core/value-objects/CitationId';
 import { CitationType } from '../../../core/value-objects/CitationType';
 import type { SimulationId as _SimulationId } from '../../../core/value-objects/SimulationId';
@@ -58,8 +61,13 @@ export class CitationCommand extends BaseCommand {
       // Citation creation options
       .option('--source <source>', 'Citation source (title, name)')
       .addOption(
-        new Option('--type <type>', 'Citation type')
-          .choices(['paper', 'report', 'book', 'website', 'study'])
+        new Option('--type <type>', 'Citation type').choices([
+          'paper',
+          'report',
+          'book',
+          'website',
+          'study',
+        ])
       )
       .option('--doi <doi>', 'Digital Object Identifier')
       .option('--url <url>', 'Web URL')
@@ -73,10 +81,15 @@ export class CitationCommand extends BaseCommand {
       .option('--stats', 'Show citation statistics for current simulation');
   }
 
-  protected validateOptions(options: CitationOptions): Result<ValidatedCitationOptions, ValidationError> {
+  protected validateOptions(
+    options: CitationOptions
+  ): Result<ValidatedCitationOptions, ValidationError> {
     // If listing or showing stats, no validation needed
     if (options.list || options.stats) {
-      return ok({ list: options.list, stats: options.stats } as ValidatedCitationOptions);
+      return ok({
+        list: options.list,
+        stats: options.stats,
+      } as ValidatedCitationOptions);
     }
 
     // For creating citations, source and type are required
@@ -85,19 +98,29 @@ export class CitationCommand extends BaseCommand {
     }
 
     if (!options.type) {
-      return err(new ValidationError('--type is required (paper, report, book, website, study)'));
+      return err(
+        new ValidationError(
+          '--type is required (paper, report, book, website, study)'
+        )
+      );
     }
 
     // Validate source length
     if (options.source.length > 500) {
-      return err(new ValidationError('Source must be less than 500 characters'));
+      return err(
+        new ValidationError('Source must be less than 500 characters')
+      );
     }
 
     // Validate year if provided
     if (options.year !== undefined) {
       const currentYear = new Date().getFullYear();
       if (options.year < 1000 || options.year > currentYear + 1) {
-        return err(new ValidationError(`Year must be between 1000 and ${currentYear + 1}`));
+        return err(
+          new ValidationError(
+            `Year must be between 1000 and ${currentYear + 1}`
+          )
+        );
       }
     }
 
@@ -108,12 +131,17 @@ export class CitationCommand extends BaseCommand {
 
     // Validate quote length
     if (options.quote && options.quote.length > 1000) {
-      return err(new ValidationError('Quote must be less than 1000 characters'));
+      return err(
+        new ValidationError('Quote must be less than 1000 characters')
+      );
     }
 
     // Parse authors if provided
     const authors = options.authors
-      ? options.authors.split(',').map(a => a.trim()).filter(a => a.length > 0)
+      ? options.authors
+          .split(',')
+          .map((a) => a.trim())
+          .filter((a) => a.length > 0)
       : undefined;
 
     const validated: ValidatedCitationOptions = {
@@ -130,7 +158,9 @@ export class CitationCommand extends BaseCommand {
     return ok(validated);
   }
 
-  protected async execute(validatedOptions: ValidatedCitationOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedCitationOptions
+  ): Promise<Result<void, DomainError>> {
     // Handle --list option
     if (validatedOptions.list) {
       return this.listCitations();
@@ -145,7 +175,9 @@ export class CitationCommand extends BaseCommand {
     return this.createCitation(validatedOptions);
   }
 
-  private async createCitation(options: ValidatedCitationOptions): Promise<Result<void, DomainError>> {
+  private async createCitation(
+    options: ValidatedCitationOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Creating citation', {
       source: options.source,
       type: options.type,
@@ -162,7 +194,10 @@ export class CitationCommand extends BaseCommand {
       ...(options.year !== undefined && { year: options.year }),
     };
 
-    const result = await this.commandBus.execute<CreateCitationCommand, CitationId>(command, 'CreateCitationCommand');
+    const result = await this.commandBus.execute<
+      CreateCitationCommand,
+      CitationId
+    >(command, 'CreateCitationCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -172,12 +207,14 @@ export class CitationCommand extends BaseCommand {
     const shortId = citationId.substring(0, 7);
 
     this.displaySuccess('Citation created', {
-      'ID': `${citationId.slice(0, 12)}... (short: ${shortId})`,
-      'Source': options.source,
-      'Type': options.type,
-      'DOI': options.doi || '—',
-      'Year': options.year?.toString() || '—',
-      'Quote': options.quote ? `"${options.quote.substring(0, 50)}${options.quote.length > 50 ? '...' : ''}"` : '—',
+      ID: `${citationId.slice(0, 12)}... (short: ${shortId})`,
+      Source: options.source,
+      Type: options.type,
+      DOI: options.doi || '—',
+      Year: options.year?.toString() || '—',
+      Quote: options.quote
+        ? `"${options.quote.substring(0, 50)}${options.quote.length > 50 ? '...' : ''}"`
+        : '—',
     });
 
     this.context.logger.info('Citation created successfully', {
@@ -192,12 +229,19 @@ export class CitationCommand extends BaseCommand {
     // Get active simulation ID
     const simulationId = await this.getCurrentSimulationId();
     if (!simulationId) {
-      return err(new ValidationError('No active simulation. Use "townhall simulate" first.'));
+      return err(
+        new ValidationError(
+          'No active simulation. Use "townhall simulate" first.'
+        )
+      );
     }
 
     // Query for all citations
     const query: GetCitationStatsQuery = { simulationId };
-    const result = await this.queryBus.execute<GetCitationStatsQuery, CitationStats>(query, 'GetCitationStatsQuery');
+    const result = await this.queryBus.execute<
+      GetCitationStatsQuery,
+      CitationStats
+    >(query, 'GetCitationStatsQuery');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -210,7 +254,9 @@ export class CitationCommand extends BaseCommand {
       return ok(undefined);
     }
 
-    console.log(`\nCitations in current simulation (${stats.totalCitations} total):\n`);
+    console.log(
+      `\nCitations in current simulation (${stats.totalCitations} total):\n`
+    );
 
     // Display most referenced citations
     if (stats.mostReferencedCitations.length > 0) {
@@ -227,11 +273,18 @@ export class CitationCommand extends BaseCommand {
     // Get active simulation ID
     const simulationId = await this.getCurrentSimulationId();
     if (!simulationId) {
-      return err(new ValidationError('No active simulation. Use "townhall simulate" first.'));
+      return err(
+        new ValidationError(
+          'No active simulation. Use "townhall simulate" first.'
+        )
+      );
     }
 
     const query: GetCitationStatsQuery = { simulationId };
-    const result = await this.queryBus.execute<GetCitationStatsQuery, CitationStats>(query, 'GetCitationStatsQuery');
+    const result = await this.queryBus.execute<
+      GetCitationStatsQuery,
+      CitationStats
+    >(query, 'GetCitationStatsQuery');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -241,7 +294,9 @@ export class CitationCommand extends BaseCommand {
 
     console.log('\nCitation Statistics:\n');
     console.log(`  Total citations: ${stats.totalCitations}`);
-    console.log(`  Peer-reviewed: ${stats.peerReviewedCount} (${stats.peerReviewedPercentage}%)\n`);
+    console.log(
+      `  Peer-reviewed: ${stats.peerReviewedCount} (${stats.peerReviewedPercentage}%)\n`
+    );
 
     if (Object.keys(stats.citationsByType).length > 0) {
       console.log('  Citations by type:');
@@ -254,7 +309,9 @@ export class CitationCommand extends BaseCommand {
     if (stats.mostReferencedCitations.length > 0) {
       console.log('  Most referenced:');
       for (const citation of stats.mostReferencedCitations.slice(0, 3)) {
-        console.log(`    ${citation.citationId} - ${citation.source} (${citation.usageCount} uses)`);
+        console.log(
+          `    ${citation.citationId} - ${citation.source} (${citation.usageCount} uses)`
+        );
       }
     }
 

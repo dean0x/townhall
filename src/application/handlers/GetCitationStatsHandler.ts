@@ -10,7 +10,10 @@
 
 import { inject, injectable } from 'tsyringe';
 import { Result, ok, err } from '../../shared/result';
-import { GetCitationStatsQuery, CitationStats } from '../queries/GetCitationStatsQuery';
+import {
+  GetCitationStatsQuery,
+  CitationStats,
+} from '../queries/GetCitationStatsQuery';
 import { ICitationRepository } from '../../core/repositories/ICitationRepository';
 import type { SimulationId } from '../../core/value-objects/SimulationId';
 import { isPeerReviewed } from '../../core/value-objects/CitationType';
@@ -19,28 +22,41 @@ import { ValidationError } from '../../shared/errors';
 import { Tokens } from '../../shared/tokens';
 
 @injectable()
-export class GetCitationStatsHandler implements IQueryHandler<GetCitationStatsQuery, CitationStats> {
+export class GetCitationStatsHandler
+  implements IQueryHandler<GetCitationStatsQuery, CitationStats>
+{
   constructor(
-    @inject(Tokens.CitationRepository.symbol) private readonly citationRepo: ICitationRepository
+    @inject(Tokens.CitationRepository.symbol)
+    private readonly citationRepo: ICitationRepository
   ) {}
 
-  public async handle(query: GetCitationStatsQuery): Promise<Result<CitationStats, Error>> {
+  public async handle(
+    query: GetCitationStatsQuery
+  ): Promise<Result<CitationStats, Error>> {
     const simulationId = query.simulationId as SimulationId;
 
     // Get all citations for this simulation
-    const citationsResult = await this.citationRepo.findBySimulation(simulationId);
+    const citationsResult =
+      await this.citationRepo.findBySimulation(simulationId);
     if (citationsResult.isErr()) {
-      return err(new ValidationError(`Failed to retrieve citations: ${citationsResult.error.message}`));
+      return err(
+        new ValidationError(
+          `Failed to retrieve citations: ${citationsResult.error.message}`
+        )
+      );
     }
 
     const citations = citationsResult.value;
 
     // Calculate statistics
     const totalCitations = citations.length;
-    const peerReviewedCount = citations.filter(c => isPeerReviewed(c.type)).length;
-    const peerReviewedPercentage = totalCitations > 0
-      ? Math.round((peerReviewedCount / totalCitations) * 100)
-      : 0;
+    const peerReviewedCount = citations.filter((c) =>
+      isPeerReviewed(c.type)
+    ).length;
+    const peerReviewedPercentage =
+      totalCitations > 0
+        ? Math.round((peerReviewedCount / totalCitations) * 100)
+        : 0;
 
     // Group by type
     const citationsByType: Record<string, number> = {};
@@ -62,8 +78,9 @@ export class GetCitationStatsHandler implements IQueryHandler<GetCitationStatsQu
     }
 
     // Get usage counts in batch (more efficient than individual calls)
-    const citationIds = citations.map(c => c.id);
-    const usageCountsResult = await this.citationRepo.getUsageCountsBatch(citationIds);
+    const citationIds = citations.map((c) => c.id);
+    const usageCountsResult =
+      await this.citationRepo.getUsageCountsBatch(citationIds);
 
     // If batch fetch fails, fall back to zeros
     const usageCounts = usageCountsResult.isOk()
@@ -71,7 +88,7 @@ export class GetCitationStatsHandler implements IQueryHandler<GetCitationStatsQu
       : new Map<string, number>();
 
     // Combine citations with their usage counts
-    const citationsWithUsage = citations.map(citation => ({
+    const citationsWithUsage = citations.map((citation) => ({
       citation,
       usageCount: usageCounts.get(citation.id) || 0,
     }));
@@ -80,7 +97,7 @@ export class GetCitationStatsHandler implements IQueryHandler<GetCitationStatsQu
     const mostReferenced = citationsWithUsage
       .sort((a, b) => b.usageCount - a.usageCount)
       .slice(0, 5)
-      .map(item => ({
+      .map((item) => ({
         citationId: item.citation.getShortId(),
         source: item.citation.source,
         usageCount: item.usageCount,

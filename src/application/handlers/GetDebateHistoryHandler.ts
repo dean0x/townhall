@@ -8,9 +8,15 @@ import { injectable, inject } from 'tsyringe';
 import { Result, ok, err } from '../../shared/result';
 import { IQueryHandler } from './QueryBus';
 import { GetDebateHistoryQuery } from '../queries/GetDebateHistoryQuery';
-import type { IDebateRepository, IArgumentRepository } from '../../simulations/debate/repositories';
+import type {
+  IDebateRepository,
+  IArgumentRepository,
+} from '../../simulations/debate/repositories';
 import { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import { RelationshipBuilder, type ArgumentRelationship } from '../../simulations/debate';
+import {
+  RelationshipBuilder,
+  type ArgumentRelationship,
+} from '../../simulations/debate';
 import { Argument, Rebuttal, Concession } from '../../simulations/debate';
 import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
@@ -36,15 +42,23 @@ export interface DebateHistoryResult {
 }
 
 @injectable()
-export class GetDebateHistoryHandler implements IQueryHandler<GetDebateHistoryQuery, DebateHistoryResult> {
+export class GetDebateHistoryHandler
+  implements IQueryHandler<GetDebateHistoryQuery, DebateHistoryResult>
+{
   constructor(
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository,
-    @inject(DebateTokens.ArgumentRepository.symbol) private readonly argumentRepo: IArgumentRepository,
-    @inject(Tokens.AgentRepository.symbol) private readonly agentRepo: IAgentRepository,
-    @inject(DebateTokens.RelationshipBuilder.symbol) _relationshipBuilder: RelationshipBuilder
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository,
+    @inject(DebateTokens.ArgumentRepository.symbol)
+    private readonly argumentRepo: IArgumentRepository,
+    @inject(Tokens.AgentRepository.symbol)
+    private readonly agentRepo: IAgentRepository,
+    @inject(DebateTokens.RelationshipBuilder.symbol)
+    _relationshipBuilder: RelationshipBuilder
   ) {}
 
-  public async handle(query: GetDebateHistoryQuery): Promise<Result<DebateHistoryResult, Error>> {
+  public async handle(
+    query: GetDebateHistoryQuery
+  ): Promise<Result<DebateHistoryResult, Error>> {
     // Get simulation (active if not specified)
     let simulation;
     if (query.simulationId) {
@@ -70,7 +84,9 @@ export class GetDebateHistoryHandler implements IQueryHandler<GetDebateHistoryQu
     }
 
     // Get arguments for simulation
-    const argumentsResult = await this.argumentRepo.findBySimulation(simulation.id);
+    const argumentsResult = await this.argumentRepo.findBySimulation(
+      simulation.id
+    );
     if (argumentsResult.isErr()) {
       return err(argumentsResult.error);
     }
@@ -79,15 +95,21 @@ export class GetDebateHistoryHandler implements IQueryHandler<GetDebateHistoryQu
 
     // Apply filters
     if (query.agentFilter) {
-      argumentList = argumentList.filter(arg => arg.agentId === query.agentFilter);
+      argumentList = argumentList.filter(
+        (arg) => arg.agentId === query.agentFilter
+      );
     }
 
     if (query.typeFilter) {
-      argumentList = argumentList.filter(arg => arg.type === query.typeFilter);
+      argumentList = argumentList.filter(
+        (arg) => arg.type === query.typeFilter
+      );
     }
 
     // Sort by sequence number (chronological order)
-    argumentList.sort((a, b) => a.metadata.sequenceNumber - b.metadata.sequenceNumber);
+    argumentList.sort(
+      (a, b) => a.metadata.sequenceNumber - b.metadata.sequenceNumber
+    );
 
     // Apply limit
     if (query.limit && query.limit > 0) {
@@ -116,25 +138,31 @@ export class GetDebateHistoryHandler implements IQueryHandler<GetDebateHistoryQu
     return ok(result);
   }
 
-  private async buildArgumentSummaries(argumentList: Argument[]): Promise<ArgumentSummary[]> {
-    const agentIds = [...new Set(argumentList.map(arg => arg.agentId))];
+  private async buildArgumentSummaries(
+    argumentList: Argument[]
+  ): Promise<ArgumentSummary[]> {
+    const agentIds = [...new Set(argumentList.map((arg) => arg.agentId))];
     const agentResults = await Promise.all(
-      agentIds.map(id => this.agentRepo.findById(id))
+      agentIds.map((id) => this.agentRepo.findById(id))
     );
 
     const agentMap = new Map<string, string>();
     agentResults.forEach((result, index) => {
       const agentId = agentIds[index];
       if (agentId !== undefined) {
-        agentMap.set(agentId, result.isOk() ? result.value.name : 'Unknown Agent');
+        agentMap.set(
+          agentId,
+          result.isOk() ? result.value.name : 'Unknown Agent'
+        );
       }
     });
 
-    return argumentList.map(argument => {
+    return argumentList.map((argument) => {
       const agentName = agentMap.get(argument.agentId) || 'Unknown Agent';
-      const preview = argument.content.text.length > 100 ?
-        argument.content.text.substring(0, 100) + '...' :
-        argument.content.text;
+      const preview =
+        argument.content.text.length > 100
+          ? argument.content.text.substring(0, 100) + '...'
+          : argument.content.text;
 
       return {
         id: argument.id,

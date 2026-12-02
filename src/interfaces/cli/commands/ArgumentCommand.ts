@@ -28,7 +28,7 @@ interface ArgumentOptions {
   citation?: string[];
   claim?: string;
   methodology?: string;
-  cites?: string[];  // Citation IDs to reference
+  cites?: string[]; // Citation IDs to reference
 }
 
 interface ValidatedArgumentOptions {
@@ -49,29 +49,57 @@ export class ArgumentCommand extends BaseCommand {
   protected setupOptions(command: Command): void {
     command
       .requiredOption('--agent <uuid>', 'Agent UUID from MD file frontmatter')
-      .addOption(new Option('--type <type>', 'Argument type').choices(['deductive', 'inductive', 'empirical']).makeOptionMandatory())
+      .addOption(
+        new Option('--type <type>', 'Argument type')
+          .choices(['deductive', 'inductive', 'empirical'])
+          .makeOptionMandatory()
+      )
 
       // Deductive options
-      .option('--premise <premise...>', 'Premises for deductive arguments (minimum 2)')
+      .option(
+        '--premise <premise...>',
+        'Premises for deductive arguments (minimum 2)'
+      )
       .option('--conclusion <conclusion>', 'Conclusion for deductive arguments')
 
       // Inductive options
-      .option('--observation <observation...>', 'Observations for inductive arguments (minimum 2)')
-      .option('--generalization <generalization>', 'Generalization for inductive arguments')
-      .option('--confidence <number>', 'Confidence level (0-1) for inductive arguments', parseFloat)
+      .option(
+        '--observation <observation...>',
+        'Observations for inductive arguments (minimum 2)'
+      )
+      .option(
+        '--generalization <generalization>',
+        'Generalization for inductive arguments'
+      )
+      .option(
+        '--confidence <number>',
+        'Confidence level (0-1) for inductive arguments',
+        parseFloat
+      )
 
       // Empirical options
-      .option('--evidence <evidence...>', 'Evidence sources for empirical arguments')
-      .option('--relevance <relevance...>', 'Relevance description for each evidence (required for empirical)')
+      .option(
+        '--evidence <evidence...>',
+        'Evidence sources for empirical arguments'
+      )
+      .option(
+        '--relevance <relevance...>',
+        'Relevance description for each evidence (required for empirical)'
+      )
       .option('--citation <citation...>', 'Citations for evidence (optional)')
       .option('--claim <claim>', 'Claim for empirical arguments')
       .option('--methodology <methodology>', 'Research methodology (optional)')
 
       // Citation references (for all argument types)
-      .option('--cites <ids...>', 'Citation IDs to reference (supports short IDs)');
+      .option(
+        '--cites <ids...>',
+        'Citation IDs to reference (supports short IDs)'
+      );
   }
 
-  protected validateOptions(options: ArgumentOptions): Result<ValidatedArgumentOptions, ValidationError> {
+  protected validateOptions(
+    options: ArgumentOptions
+  ): Result<ValidatedArgumentOptions, ValidationError> {
     // Validate agent ID format
     const agentIdResult = this.validateAgentId(options.agent);
     if (agentIdResult.isErr()) {
@@ -84,7 +112,7 @@ export class ArgumentCommand extends BaseCommand {
       return err(contentResult.error);
     }
 
-    const citationIds = options.cites?.map(id => CitationId.fromString(id));
+    const citationIds = options.cites?.map((id) => CitationId.fromString(id));
     return ok({
       agentId: agentIdResult.value,
       type: options.type,
@@ -93,7 +121,9 @@ export class ArgumentCommand extends BaseCommand {
     });
   }
 
-  protected async execute(validatedOptions: ValidatedArgumentOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedArgumentOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Creating argument', {
       agentId: validatedOptions.agentId,
       type: validatedOptions.type,
@@ -108,13 +138,15 @@ export class ArgumentCommand extends BaseCommand {
       agentId: agentIdResult.value,
       type: validatedOptions.type,
       content: validatedOptions.content,
-      ...(validatedOptions.citationIds && { citationIds: validatedOptions.citationIds }),
+      ...(validatedOptions.citationIds && {
+        citationIds: validatedOptions.citationIds,
+      }),
     };
 
-    const result = await this.commandBus.execute<CreateArgumentCommand, CreateArgumentResult>(
-      command,
-      'CreateArgumentCommand'
-    );
+    const result = await this.commandBus.execute<
+      CreateArgumentCommand,
+      CreateArgumentResult
+    >(command, 'CreateArgumentCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -122,11 +154,11 @@ export class ArgumentCommand extends BaseCommand {
 
     const argument = result.value;
     this.displaySuccess('Argument created', {
-      'ID': `${argument.argumentId.slice(0, 12)}... (short: ${argument.shortHash})`,
-      'Agent': validatedOptions.agentId,
-      'Type': validatedOptions.type,
-      'Sequence': argument.sequenceNumber,
-      'Timestamp': new Date(argument.timestamp).toLocaleString(),
+      ID: `${argument.argumentId.slice(0, 12)}... (short: ${argument.shortHash})`,
+      Agent: validatedOptions.agentId,
+      Type: validatedOptions.type,
+      Sequence: argument.sequenceNumber,
+      Timestamp: new Date(argument.timestamp).toLocaleString(),
     });
 
     this.context.logger.info('Argument created successfully', {
@@ -143,14 +175,18 @@ export class ArgumentCommand extends BaseCommand {
       AgentIdGenerator.fromString(agentId);
       return ok(agentId);
     } catch (error) {
-      return err(new ValidationError(
-        `Invalid agent ID format: ${agentId}. Must be a valid UUID`,
-        'agent'
-      ));
+      return err(
+        new ValidationError(
+          `Invalid agent ID format: ${agentId}. Must be a valid UUID`,
+          'agent'
+        )
+      );
     }
   }
 
-  private buildArgumentContent(options: ArgumentOptions): Result<ArgumentContent, ValidationError> {
+  private buildArgumentContent(
+    options: ArgumentOptions
+  ): Result<ArgumentContent, ValidationError> {
     switch (options.type) {
       case 'deductive':
         return this.buildDeductiveContent(options);
@@ -159,26 +195,34 @@ export class ArgumentCommand extends BaseCommand {
       case 'empirical':
         return this.buildEmpiricalContent(options);
       default:
-        return err(new ValidationError(
-          `Unsupported argument type: ${options.type}`,
-          'type'
-        ));
+        return err(
+          new ValidationError(
+            `Unsupported argument type: ${options.type}`,
+            'type'
+          )
+        );
     }
   }
 
-  private buildDeductiveContent(options: ArgumentOptions): Result<ArgumentContent, ValidationError> {
+  private buildDeductiveContent(
+    options: ArgumentOptions
+  ): Result<ArgumentContent, ValidationError> {
     if (!options.premise || options.premise.length < 2) {
-      return err(new ValidationError(
-        'Deductive arguments require at least 2 premises',
-        'premise'
-      ));
+      return err(
+        new ValidationError(
+          'Deductive arguments require at least 2 premises',
+          'premise'
+        )
+      );
     }
 
     if (!options.conclusion) {
-      return err(new ValidationError(
-        'Deductive arguments require a conclusion',
-        'conclusion'
-      ));
+      return err(
+        new ValidationError(
+          'Deductive arguments require a conclusion',
+          'conclusion'
+        )
+      );
     }
 
     return ok({
@@ -190,27 +234,32 @@ export class ArgumentCommand extends BaseCommand {
     });
   }
 
-  private buildInductiveContent(options: ArgumentOptions): Result<ArgumentContent, ValidationError> {
+  private buildInductiveContent(
+    options: ArgumentOptions
+  ): Result<ArgumentContent, ValidationError> {
     if (!options.observation || options.observation.length < 2) {
-      return err(new ValidationError(
-        'Inductive arguments require at least 2 observations',
-        'observation'
-      ));
+      return err(
+        new ValidationError(
+          'Inductive arguments require at least 2 observations',
+          'observation'
+        )
+      );
     }
 
     if (!options.generalization) {
-      return err(new ValidationError(
-        'Inductive arguments require a generalization',
-        'generalization'
-      ));
+      return err(
+        new ValidationError(
+          'Inductive arguments require a generalization',
+          'generalization'
+        )
+      );
     }
 
     const confidence = options.confidence ?? 0.75;
     if (confidence < 0 || confidence > 1) {
-      return err(new ValidationError(
-        'Confidence must be between 0 and 1',
-        'confidence'
-      ));
+      return err(
+        new ValidationError('Confidence must be between 0 and 1', 'confidence')
+      );
     }
 
     return ok({
@@ -223,27 +272,35 @@ export class ArgumentCommand extends BaseCommand {
     });
   }
 
-  private buildEmpiricalContent(options: ArgumentOptions): Result<ArgumentContent, ValidationError> {
+  private buildEmpiricalContent(
+    options: ArgumentOptions
+  ): Result<ArgumentContent, ValidationError> {
     if (!options.evidence || options.evidence.length === 0) {
-      return err(new ValidationError(
-        'Empirical arguments require at least one evidence source',
-        'evidence'
-      ));
+      return err(
+        new ValidationError(
+          'Empirical arguments require at least one evidence source',
+          'evidence'
+        )
+      );
     }
 
     if (!options.claim) {
-      return err(new ValidationError(
-        'Empirical arguments require a claim',
-        'claim'
-      ));
+      return err(
+        new ValidationError('Empirical arguments require a claim', 'claim')
+      );
     }
 
     // Validate relevance is provided for each evidence
-    if (!options.relevance || options.relevance.length !== options.evidence.length) {
-      return err(new ValidationError(
-        `Empirical arguments require --relevance for each evidence source (expected ${options.evidence.length}, got ${options.relevance?.length || 0})`,
-        'relevance'
-      ));
+    if (
+      !options.relevance ||
+      options.relevance.length !== options.evidence.length
+    ) {
+      return err(
+        new ValidationError(
+          `Empirical arguments require --relevance for each evidence source (expected ${options.evidence.length}, got ${options.relevance?.length || 0})`,
+          'relevance'
+        )
+      );
     }
 
     const evidence = options.evidence.map((source, index) => {

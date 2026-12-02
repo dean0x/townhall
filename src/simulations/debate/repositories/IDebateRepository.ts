@@ -8,7 +8,10 @@
  */
 
 import type { ISimulationRepository } from '../../../core/repositories/ISimulationRepository';
-import type { DebateSimulation, DebateSimulationConfig } from '../DebateSimulation';
+import type {
+  DebateSimulation,
+  DebateSimulationConfig,
+} from '../DebateSimulation';
 import type { DebateStatus } from '../value-objects/DebateStatus';
 
 /**

@@ -43,7 +43,10 @@ export interface EmpiricalStructure {
   readonly methodology?: string;
 }
 
-export type ArgumentStructure = DeductiveStructure | InductiveStructure | EmpiricalStructure;
+export type ArgumentStructure =
+  | DeductiveStructure
+  | InductiveStructure
+  | EmpiricalStructure;
 
 export interface ArgumentContent {
   readonly text: string;
@@ -63,7 +66,7 @@ export interface CreateArgumentParams {
   readonly simulationId: SimulationId;
   readonly timestamp: Timestamp;
   readonly sequenceNumber?: number;
-  readonly citationIds?: readonly string[];  // Array of citation IDs referenced by this argument
+  readonly citationIds?: readonly string[]; // Array of citation IDs referenced by this argument
 }
 
 /**
@@ -99,9 +102,15 @@ export class Argument implements IAction<ArgumentId> {
     return this.content.text;
   }
 
-  public static create(params: CreateArgumentParams, cryptoService: ICryptoService): Result<Argument, ValidationError> {
+  public static create(
+    params: CreateArgumentParams,
+    cryptoService: ICryptoService
+  ): Result<Argument, ValidationError> {
     // Validate argument structure based on type
-    const validationResult = this.validateStructure(params.type, params.content.structure);
+    const validationResult = this.validateStructure(
+      params.type,
+      params.content.structure
+    );
     if (validationResult.isErr()) {
       return err(validationResult.error);
     }
@@ -138,7 +147,10 @@ export class Argument implements IAction<ArgumentId> {
     return ok(argument);
   }
 
-  private static validateStructure(type: ArgumentType, structure: ArgumentStructure): Result<void, ValidationError> {
+  private static validateStructure(
+    type: ArgumentType,
+    structure: ArgumentStructure
+  ): Result<void, ValidationError> {
     switch (type) {
       case ArgumentType.DEDUCTIVE:
         return this.validateDeductiveStructure(structure as DeductiveStructure);
@@ -149,37 +161,65 @@ export class Argument implements IAction<ArgumentId> {
       default: {
         // Exhaustive check: will cause compile error if new ArgumentType is added
         const exhaustiveCheck: never = type;
-        return err(new ValidationError(`Unknown argument type: ${exhaustiveCheck}`));
+        return err(
+          new ValidationError(`Unknown argument type: ${exhaustiveCheck}`)
+        );
       }
     }
   }
 
-  private static validateDeductiveStructure(structure: DeductiveStructure): Result<void, ValidationError> {
+  private static validateDeductiveStructure(
+    structure: DeductiveStructure
+  ): Result<void, ValidationError> {
     if (!structure.premises || structure.premises.length < 2) {
-      return err(new ValidationError('Deductive arguments require at least 2 premises'));
+      return err(
+        new ValidationError('Deductive arguments require at least 2 premises')
+      );
     }
     if (!structure.conclusion || structure.conclusion.trim().length === 0) {
-      return err(new ValidationError('Deductive arguments require a conclusion'));
+      return err(
+        new ValidationError('Deductive arguments require a conclusion')
+      );
     }
     return ok(undefined);
   }
 
-  private static validateInductiveStructure(structure: InductiveStructure): Result<void, ValidationError> {
+  private static validateInductiveStructure(
+    structure: InductiveStructure
+  ): Result<void, ValidationError> {
     if (!structure.observations || structure.observations.length < 2) {
-      return err(new ValidationError('Inductive arguments require at least 2 observations'));
+      return err(
+        new ValidationError(
+          'Inductive arguments require at least 2 observations'
+        )
+      );
     }
-    if (!structure.generalization || structure.generalization.trim().length === 0) {
-      return err(new ValidationError('Inductive arguments require a generalization'));
+    if (
+      !structure.generalization ||
+      structure.generalization.trim().length === 0
+    ) {
+      return err(
+        new ValidationError('Inductive arguments require a generalization')
+      );
     }
-    if (structure.confidence !== undefined && (structure.confidence < 0 || structure.confidence > 1)) {
+    if (
+      structure.confidence !== undefined &&
+      (structure.confidence < 0 || structure.confidence > 1)
+    ) {
       return err(new ValidationError('Confidence must be between 0 and 1'));
     }
     return ok(undefined);
   }
 
-  private static validateEmpiricalStructure(structure: EmpiricalStructure): Result<void, ValidationError> {
+  private static validateEmpiricalStructure(
+    structure: EmpiricalStructure
+  ): Result<void, ValidationError> {
     if (!structure.evidence || structure.evidence.length === 0) {
-      return err(new ValidationError('Empirical arguments require at least one piece of evidence'));
+      return err(
+        new ValidationError(
+          'Empirical arguments require at least one piece of evidence'
+        )
+      );
     }
     if (!structure.claim || structure.claim.trim().length === 0) {
       return err(new ValidationError('Empirical arguments require a claim'));
@@ -188,10 +228,16 @@ export class Argument implements IAction<ArgumentId> {
     for (let index = 0; index < structure.evidence.length; index++) {
       const evidence = structure.evidence[index]!;
       if (!evidence.source || evidence.source.trim().length === 0) {
-        return err(new ValidationError(`Evidence item ${index + 1} must have a source`));
+        return err(
+          new ValidationError(`Evidence item ${index + 1} must have a source`)
+        );
       }
       if (!evidence.relevance || evidence.relevance.trim().length === 0) {
-        return err(new ValidationError(`Evidence item ${index + 1} must specify relevance`));
+        return err(
+          new ValidationError(
+            `Evidence item ${index + 1} must specify relevance`
+          )
+        );
       }
     }
 

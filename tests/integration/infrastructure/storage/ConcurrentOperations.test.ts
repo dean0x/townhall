@@ -16,8 +16,14 @@ import { FileArgumentRepository } from '../../../../src/infrastructure/storage/F
 import { DebateSimulation } from '../../../../src/simulations/debate';
 import { Argument } from '../../../../src/simulations/debate';
 import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { ArgumentId, ArgumentIdGenerator } from '../../../../src/simulations/debate';
-import { AgentId, AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import {
+  ArgumentId,
+  ArgumentIdGenerator,
+} from '../../../../src/simulations/debate';
+import {
+  AgentId,
+  AgentIdGenerator,
+} from '../../../../src/core/value-objects/AgentId';
 import { ILogger } from '../../../../src/application/ports/ILogger';
 
 // Mock logger
@@ -38,7 +44,10 @@ describe('Concurrent Operations Tests', () => {
   let argumentRepo: FileArgumentRepository;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `concurrent-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `concurrent-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     await fs.mkdir(testDir, { recursive: true });
 
     storage = new ObjectStorage(testDir);
@@ -56,17 +65,19 @@ describe('Concurrent Operations Tests', () => {
       // Create 20 simulations concurrently
       const count = 20;
       const simResults = await Promise.all(
-        Array(count).fill(null).map((_, i) =>
-          DebateSimulation.create({
-        cryptoService,
-            topic: `Concurrent Simulation ${i}`,
-            createdAt: new Date(Date.now() + i), // Unique timestamps
-          })
-        )
+        Array(count)
+          .fill(null)
+          .map((_, i) =>
+            DebateSimulation.create({
+              cryptoService,
+              topic: `Concurrent Simulation ${i}`,
+              createdAt: new Date(Date.now() + i), // Unique timestamps
+            })
+          )
       );
 
       // Save all concurrently
-      const savePromises = simResults.map(result => {
+      const savePromises = simResults.map((result) => {
         if (result.isOk()) {
           return simulationRepo.save(result.value);
         }
@@ -76,7 +87,7 @@ describe('Concurrent Operations Tests', () => {
       const saveResults = await Promise.all(savePromises);
 
       // All should succeed
-      saveResults.forEach(result => {
+      saveResults.forEach((result) => {
         expect(result.isOk()).toBe(true);
       });
 
@@ -87,7 +98,7 @@ describe('Concurrent Operations Tests', () => {
         expect(listResult.value).toHaveLength(count);
 
         // Verify each simulation has correct topic
-        const topics = listResult.value.map(s => s.topic).sort();
+        const topics = listResult.value.map((s) => s.topic).sort();
         for (let i = 0; i < count; i++) {
           expect(topics).toContain(`Concurrent Simulation ${i}`);
         }
@@ -101,28 +112,33 @@ describe('Concurrent Operations Tests', () => {
 
       // Create arguments with unique content (for unique IDs)
       // Use unique timestamps to ensure unique content-addressed IDs
-      const argResults = Array(count).fill(null).map((_, i) =>
-        Argument.create({
-          agentId,
-          type: 'deductive',
-          content: {
-            text: `Argument ${i} with unique timestamp ${Date.now() + i}`,
-            structure: {
-              premises: [
-                `Premise A ${i}: The first premise with unique data`,
-                `Premise B ${i}: The second premise with unique data`,
-              ],
-              conclusion: `Conclusion ${i}: Therefore, the claim follows from the premises`,
+      const argResults = Array(count)
+        .fill(null)
+        .map((_, i) =>
+          Argument.create(
+            {
+              agentId,
+              type: 'deductive',
+              content: {
+                text: `Argument ${i} with unique timestamp ${Date.now() + i}`,
+                structure: {
+                  premises: [
+                    `Premise A ${i}: The first premise with unique data`,
+                    `Premise B ${i}: The second premise with unique data`,
+                  ],
+                  conclusion: `Conclusion ${i}: Therefore, the claim follows from the premises`,
+                },
+              },
+              simulationId: simId,
+              timestamp: new Date(Date.now() + i + Math.random() * 1000), // More unique timestamps
             },
-          },
-          simulationId: simId,
-          timestamp: new Date(Date.now() + i + Math.random() * 1000), // More unique timestamps
-        }, cryptoService)
-      );
+            cryptoService
+          )
+        );
 
       // Save all concurrently
       const saveResults = await Promise.all(
-        argResults.map(result => {
+        argResults.map((result) => {
           if (result.isOk()) {
             return argumentRepo.save(result.value);
           }
@@ -147,14 +163,14 @@ describe('Concurrent Operations Tests', () => {
 
       // Verify all arguments exist
       const idsToCheck = argResults
-        .filter(r => r.isOk())
-        .map(r => r.isOk() ? r.value.id : '');
+        .filter((r) => r.isOk())
+        .map((r) => (r.isOk() ? r.value.id : ''));
 
       const existsResults = await Promise.all(
-        idsToCheck.map(id => argumentRepo.exists(id as ArgumentId))
+        idsToCheck.map((id) => argumentRepo.exists(id as ArgumentId))
       );
 
-      existsResults.forEach(result => {
+      existsResults.forEach((result) => {
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
           expect(result.value).toBe(true);
@@ -168,9 +184,11 @@ describe('Concurrent Operations Tests', () => {
       await fs.mkdir(agentsDir, { recursive: true });
 
       // Create agent files concurrently
-      const fileWrites = Array(count).fill(null).map((_, i) => {
-        const agentId = AgentIdGenerator.generate(cryptoService);
-        const content = `---
+      const fileWrites = Array(count)
+        .fill(null)
+        .map((_, i) => {
+          const agentId = AgentIdGenerator.generate(cryptoService);
+          const content = `---
 id: ${agentId}
 name: Agent ${i}
 type: llm
@@ -179,12 +197,11 @@ description: Test agent ${i}
 ---
 
 # Agent ${i}`;
-        return fs.writeFile(
-          join(agentsDir, `${agentId}.md`),
-          content,
-          { encoding: 'utf8', mode: 0o600 }
-        );
-      });
+          return fs.writeFile(join(agentsDir, `${agentId}.md`), content, {
+            encoding: 'utf8',
+            mode: 0o600,
+          });
+        });
 
       // Wait for all writes
       await Promise.all(fileWrites);
@@ -216,25 +233,29 @@ description: Test agent ${i}
         await simulationRepo.save(sim);
 
         // Start 10 concurrent reads and 5 concurrent writes
-        const readOps = Array(10).fill(null).map(() =>
-          simulationRepo.findById(sim.id)
-        );
+        const readOps = Array(10)
+          .fill(null)
+          .map(() => simulationRepo.findById(sim.id));
 
-        const writeOps = Array(5).fill(null).map(async (_, i) => {
-          const result = DebateSimulation.create({
-        cryptoService,
-            topic: `New Simulation ${i}`,
-            createdAt: new Date(Date.now() + i + 1000),
+        const writeOps = Array(5)
+          .fill(null)
+          .map(async (_, i) => {
+            const result = DebateSimulation.create({
+              cryptoService,
+              topic: `New Simulation ${i}`,
+              createdAt: new Date(Date.now() + i + 1000),
+            });
+            return result.isOk()
+              ? await simulationRepo.save(result.value)
+              : result;
           });
-          return result.isOk() ? await simulationRepo.save(result.value) : result;
-        });
 
         const operations = [...readOps, ...writeOps];
 
         const results = await Promise.all(operations);
 
         // All operations should succeed
-        results.forEach(result => {
+        results.forEach((result) => {
           expect(result.isOk()).toBe(true);
         });
 
@@ -261,10 +282,12 @@ description: Test agent ${i}
         await simulationRepo.save(sim);
 
         // Add participants concurrently (simulating race condition)
-        const agents = Array(5).fill(null).map(() => AgentIdGenerator.generate(cryptoService));
+        const agents = Array(5)
+          .fill(null)
+          .map(() => AgentIdGenerator.generate(cryptoService));
 
         // Each "update" loads, modifies, and saves
-        const updates = agents.map(async agentId => {
+        const updates = agents.map(async (agentId) => {
           const loadResult = await simulationRepo.findById(sim.id);
           if (loadResult.isOk()) {
             const loaded = loadResult.value;
@@ -290,7 +313,7 @@ description: Test agent ${i}
           expect(final.participantIds.length).toBeLessThanOrEqual(5);
 
           // Any participants in the final state should be from our list
-          final.participantIds.forEach(id => {
+          final.participantIds.forEach((id) => {
             expect(agents).toContain(id);
           });
 
@@ -306,46 +329,48 @@ description: Test agent ${i}
     it('should handle concurrent deletes safely', async () => {
       // Create 10 simulations
       const sims = await Promise.all(
-        Array(10).fill(null).map((_, i) =>
-          DebateSimulation.create({
-        cryptoService,
-            topic: `Delete Test ${i}`,
-            createdAt: new Date(Date.now() + i),
-          })
-        )
+        Array(10)
+          .fill(null)
+          .map((_, i) =>
+            DebateSimulation.create({
+              cryptoService,
+              topic: `Delete Test ${i}`,
+              createdAt: new Date(Date.now() + i),
+            })
+          )
       );
 
       // Save all
       const saved = await Promise.all(
-        sims.map(result =>
+        sims.map((result) =>
           result.isOk() ? simulationRepo.save(result.value) : result
         )
       );
 
       // All should be saved
-      saved.forEach(result => expect(result.isOk()).toBe(true));
+      saved.forEach((result) => expect(result.isOk()).toBe(true));
 
       // Delete the first 5 concurrently
       const idsToDelete = sims
-        .filter(r => r.isOk())
+        .filter((r) => r.isOk())
         .slice(0, 5)
-        .map(r => r.isOk() ? r.value.id : '');
+        .map((r) => (r.isOk() ? r.value.id : ''));
 
       const deleteResults = await Promise.all(
-        idsToDelete.map(id => simulationRepo.delete(id as SimulationId))
+        idsToDelete.map((id) => simulationRepo.delete(id as SimulationId))
       );
 
       // All deletes should succeed
-      deleteResults.forEach(result => {
+      deleteResults.forEach((result) => {
         expect(result.isOk()).toBe(true);
       });
 
       // Verify deleted simulations are gone
       const checkDeleted = await Promise.all(
-        idsToDelete.map(id => simulationRepo.exists(id as SimulationId))
+        idsToDelete.map((id) => simulationRepo.exists(id as SimulationId))
       );
 
-      checkDeleted.forEach(result => {
+      checkDeleted.forEach((result) => {
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
           expect(result.value).toBe(false);
@@ -354,15 +379,15 @@ description: Test agent ${i}
 
       // Verify remaining simulations still exist
       const remaining = sims
-        .filter(r => r.isOk())
+        .filter((r) => r.isOk())
         .slice(5)
-        .map(r => r.isOk() ? r.value.id : '');
+        .map((r) => (r.isOk() ? r.value.id : ''));
 
       const checkRemaining = await Promise.all(
-        remaining.map(id => simulationRepo.exists(id as SimulationId))
+        remaining.map((id) => simulationRepo.exists(id as SimulationId))
       );
 
-      checkRemaining.forEach(result => {
+      checkRemaining.forEach((result) => {
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
           expect(result.value).toBe(true);
@@ -385,9 +410,9 @@ description: Test agent ${i}
 
         // Start concurrent reads and one delete
         const operations = [
-          ...Array(15).fill(null).map(() =>
-            simulationRepo.findById(sim.id)
-          ),
+          ...Array(15)
+            .fill(null)
+            .map(() => simulationRepo.findById(sim.id)),
           simulationRepo.delete(sim.id),
         ];
 
@@ -396,7 +421,7 @@ description: Test agent ${i}
         // Some reads might succeed (before delete), some might fail (after delete)
         // Delete should succeed
         // No operation should crash
-        results.forEach(result => {
+        results.forEach((result) => {
           expect(result).toBeDefined();
           // Either Ok or Err, but defined
           expect(result.isOk() || result.isErr()).toBe(true);
@@ -409,13 +434,15 @@ description: Test agent ${i}
     it('should enforce single active simulation constraint under concurrent load', async () => {
       // Create 10 simulations
       const sims = await Promise.all(
-        Array(10).fill(null).map((_, i) =>
-          DebateSimulation.create({
-        cryptoService,
-            topic: `Active Race ${i}`,
-            createdAt: new Date(Date.now() + i),
-          })
-        )
+        Array(10)
+          .fill(null)
+          .map((_, i) =>
+            DebateSimulation.create({
+              cryptoService,
+              topic: `Active Race ${i}`,
+              createdAt: new Date(Date.now() + i),
+            })
+          )
       );
 
       // Save all
@@ -427,14 +454,14 @@ description: Test agent ${i}
 
       // Try to set all as active concurrently
       const setActiveResults = await Promise.all(
-        sims.map(result =>
+        sims.map((result) =>
           result.isOk() ? simulationRepo.setActive(result.value.id) : result
         )
       );
 
       // In a concurrent scenario, the first write wins, others get ConflictError
-      const successes = setActiveResults.filter(r => r.isOk());
-      const failures = setActiveResults.filter(r => r.isErr());
+      const successes = setActiveResults.filter((r) => r.isOk());
+      const failures = setActiveResults.filter((r) => r.isErr());
 
       // At least one should succeed (the first one to write HEAD file)
       expect(successes.length).toBeGreaterThanOrEqual(1);
@@ -471,11 +498,13 @@ description: Test agent ${i}
 
         // Call clearActive 10 times concurrently
         const clearResults = await Promise.all(
-          Array(10).fill(null).map(() => simulationRepo.clearActive())
+          Array(10)
+            .fill(null)
+            .map(() => simulationRepo.clearActive())
         );
 
         // All should succeed (clearing an already-cleared HEAD is ok)
-        clearResults.forEach(result => {
+        clearResults.forEach((result) => {
           expect(result.isOk()).toBe(true);
         });
 
@@ -507,20 +536,18 @@ description: Test
 ---
 
 # Test`;
-        await fs.writeFile(
-          join(agentsDir, `${agentId}.md`),
-          content,
-          'utf8'
-        );
+        await fs.writeFile(join(agentsDir, `${agentId}.md`), content, 'utf8');
       }
 
       // Call refresh 10 times concurrently
       const refreshResults = await Promise.all(
-        Array(10).fill(null).map(() => agentRepo.refresh())
+        Array(10)
+          .fill(null)
+          .map(() => agentRepo.refresh())
       );
 
       // All should succeed
-      refreshResults.forEach(result => {
+      refreshResults.forEach((result) => {
         expect(result.isOk()).toBe(true);
       });
 
@@ -547,22 +574,22 @@ description: Test
 
 # Test`;
 
-      await fs.writeFile(
-        join(agentsDir, `${agentId}.md`),
-        content,
-        'utf8'
-      );
+      await fs.writeFile(join(agentsDir, `${agentId}.md`), content, 'utf8');
 
       // Concurrent refresh and find operations
       const operations = [
-        ...Array(5).fill(null).map(() => agentRepo.refresh()),
-        ...Array(5).fill(null).map(() => agentRepo.findById(agentId)),
+        ...Array(5)
+          .fill(null)
+          .map(() => agentRepo.refresh()),
+        ...Array(5)
+          .fill(null)
+          .map(() => agentRepo.findById(agentId)),
       ];
 
       const results = await Promise.all(operations);
 
       // All should succeed
-      results.forEach(result => {
+      results.forEach((result) => {
         expect(result.isOk()).toBe(true);
       });
     });
@@ -594,11 +621,13 @@ description: Test
           operations.push(
             (async () => {
               const result = DebateSimulation.create({
-        cryptoService,
+                cryptoService,
                 topic: `Stress ${i}`,
                 createdAt: new Date(Date.now() + i + 1000),
               });
-              return result.isOk() ? await simulationRepo.save(result.value) : result;
+              return result.isOk()
+                ? await simulationRepo.save(result.value)
+                : result;
             })()
           );
         }
@@ -617,7 +646,7 @@ description: Test
 
         // All operations should complete without crashing
         expect(results).toHaveLength(50);
-        results.forEach(result => {
+        results.forEach((result) => {
           expect(result).toBeDefined();
         });
 

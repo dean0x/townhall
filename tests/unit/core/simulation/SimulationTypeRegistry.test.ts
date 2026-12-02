@@ -6,11 +6,12 @@
 
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import {
-  SimulationTypeRegistry,
-} from '../../../../src/core/simulation/SimulationTypeRegistry';
+import { SimulationTypeRegistry } from '../../../../src/core/simulation/SimulationTypeRegistry';
 import type { SimulationTypeInfo } from '../../../../src/core/simulation/ISimulationConfig';
-import { SimulationTypeFactory, SimulationType } from '../../../../src/core/simulation/SimulationType';
+import {
+  SimulationTypeFactory,
+  SimulationType,
+} from '../../../../src/core/simulation/SimulationType';
 
 describe('SimulationTypeRegistry', () => {
   // Create a mock registration for testing
@@ -36,40 +37,68 @@ describe('SimulationTypeRegistry', () => {
 
   describe('register', () => {
     it('should register a new simulation type', () => {
-      const registration = createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate');
+      const registration = createMockRegistration(
+        SimulationTypeFactory.DEBATE,
+        'Debate'
+      );
 
       // register is void (throws on error)
       SimulationTypeRegistry.register(registration);
 
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(true);
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
+        true
+      );
     });
 
     it('should throw error when registering duplicate type', () => {
-      const registration = createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate');
+      const registration = createMockRegistration(
+        SimulationTypeFactory.DEBATE,
+        'Debate'
+      );
 
       SimulationTypeRegistry.register(registration);
 
-      expect(() => SimulationTypeRegistry.register(registration)).toThrow('already registered');
+      expect(() => SimulationTypeRegistry.register(registration)).toThrow(
+        'already registered'
+      );
     });
 
     it('should register multiple different types', () => {
-      const debateReg = createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate');
-      const decisionReg = createMockRegistration(SimulationTypeFactory.DECISION, 'Decision');
-      const brainstormReg = createMockRegistration(SimulationTypeFactory.BRAINSTORM, 'Brainstorm');
+      const debateReg = createMockRegistration(
+        SimulationTypeFactory.DEBATE,
+        'Debate'
+      );
+      const decisionReg = createMockRegistration(
+        SimulationTypeFactory.DECISION,
+        'Decision'
+      );
+      const brainstormReg = createMockRegistration(
+        SimulationTypeFactory.BRAINSTORM,
+        'Brainstorm'
+      );
 
       SimulationTypeRegistry.register(debateReg);
       SimulationTypeRegistry.register(decisionReg);
       SimulationTypeRegistry.register(brainstormReg);
 
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(true);
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DECISION)).toBe(true);
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.BRAINSTORM)).toBe(true);
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
+        true
+      );
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DECISION)).toBe(
+        true
+      );
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.BRAINSTORM)).toBe(
+        true
+      );
     });
   });
 
   describe('get', () => {
     it('should return registration for registered type', () => {
-      const registration = createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate');
+      const registration = createMockRegistration(
+        SimulationTypeFactory.DEBATE,
+        'Debate'
+      );
       SimulationTypeRegistry.register(registration);
 
       const result = SimulationTypeRegistry.get(SimulationTypeFactory.DEBATE);
@@ -93,14 +122,21 @@ describe('SimulationTypeRegistry', () => {
 
   describe('has', () => {
     it('should return true for registered type', () => {
-      const registration = createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate');
+      const registration = createMockRegistration(
+        SimulationTypeFactory.DEBATE,
+        'Debate'
+      );
       SimulationTypeRegistry.register(registration);
 
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(true);
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
+        true
+      );
     });
 
     it('should return false for unregistered type', () => {
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(false);
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
+        false
+      );
     });
   });
 
@@ -112,18 +148,24 @@ describe('SimulationTypeRegistry', () => {
     });
 
     it('should return all registered types', () => {
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate'));
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DECISION, 'Decision'));
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
+      );
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
+      );
 
       const all = SimulationTypeRegistry.getAll();
 
       expect(all).toHaveLength(2);
-      expect(all.map(r => r.type)).toContain(SimulationTypeFactory.DEBATE);
-      expect(all.map(r => r.type)).toContain(SimulationTypeFactory.DECISION);
+      expect(all.map((r) => r.type)).toContain(SimulationTypeFactory.DEBATE);
+      expect(all.map((r) => r.type)).toContain(SimulationTypeFactory.DECISION);
     });
 
     it('should return defensive copy (not allow mutation)', () => {
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate'));
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
+      );
 
       const all1 = SimulationTypeRegistry.getAll();
       // Try to mutate the array - but since it's readonly, this won't compile
@@ -143,8 +185,12 @@ describe('SimulationTypeRegistry', () => {
     });
 
     it('should return all registered type names', () => {
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate'));
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DECISION, 'Decision'));
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
+      );
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
+      );
 
       const names = SimulationTypeRegistry.getTypeNames();
 
@@ -156,16 +202,24 @@ describe('SimulationTypeRegistry', () => {
 
   describe('clear', () => {
     it('should remove all registered types', () => {
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate'));
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DECISION, 'Decision'));
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
+      );
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
+      );
 
       expect(SimulationTypeRegistry.getAll()).toHaveLength(2);
 
       SimulationTypeRegistry.clear();
 
       expect(SimulationTypeRegistry.getAll()).toHaveLength(0);
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(false);
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DECISION)).toBe(false);
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
+        false
+      );
+      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DECISION)).toBe(
+        false
+      );
     });
   });
 
@@ -175,10 +229,14 @@ describe('SimulationTypeRegistry', () => {
     });
 
     it('should return correct count after registrations', () => {
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate'));
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
+      );
       expect(SimulationTypeRegistry.count).toBe(1);
 
-      SimulationTypeRegistry.register(createMockRegistration(SimulationTypeFactory.DECISION, 'Decision'));
+      SimulationTypeRegistry.register(
+        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
+      );
       expect(SimulationTypeRegistry.count).toBe(2);
     });
   });
@@ -280,8 +338,12 @@ describe('isAction', () => {
 
   it('should return true for various valid timestamp formats', () => {
     expect(isAction({ ...validAction, timestamp: '2025-01-01' })).toBe(true);
-    expect(isAction({ ...validAction, timestamp: '2025-01-01T10:00:00Z' })).toBe(true);
-    expect(isAction({ ...validAction, timestamp: 'January 1, 2025' })).toBe(true);
+    expect(
+      isAction({ ...validAction, timestamp: '2025-01-01T10:00:00Z' })
+    ).toBe(true);
+    expect(isAction({ ...validAction, timestamp: 'January 1, 2025' })).toBe(
+      true
+    );
   });
 
   it('should return false for missing required fields', () => {

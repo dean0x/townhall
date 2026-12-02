@@ -194,7 +194,9 @@ describe('CreateCitationHandler', () => {
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
         expect(result.error).toBeInstanceOf(ValidationError);
-        expect(result.error.message).toContain('Quote must be less than 1000 characters');
+        expect(result.error.message).toContain(
+          'Quote must be less than 1000 characters'
+        );
       }
     });
 
@@ -279,7 +281,10 @@ describe('CreateCitationHandler', () => {
     });
 
     it('should accept valid DOI format', async () => {
-      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now());
+      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+        'Test',
+        TimestampGenerator.now()
+      );
       const simulation = DebateSimulation.reconstitute(
         simulationId.value,
         'Test',
@@ -291,7 +296,9 @@ describe('CreateCitationHandler', () => {
       );
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockCitationRepo.save).mockResolvedValue(ok('citation-id' as any));
+      vi.mocked(mockCitationRepo.save).mockResolvedValue(
+        ok('citation-id' as any)
+      );
 
       const command: CreateCitationCommand = {
         source: 'Test Source',
@@ -305,7 +312,10 @@ describe('CreateCitationHandler', () => {
     });
 
     it('should accept valid URL', async () => {
-      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now());
+      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+        'Test',
+        TimestampGenerator.now()
+      );
       const simulation = DebateSimulation.reconstitute(
         simulationId.value,
         'Test',
@@ -317,7 +327,9 @@ describe('CreateCitationHandler', () => {
       );
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockCitationRepo.save).mockResolvedValue(ok('citation-id' as any));
+      vi.mocked(mockCitationRepo.save).mockResolvedValue(
+        ok('citation-id' as any)
+      );
 
       const command: CreateCitationCommand = {
         source: 'Test Source',
@@ -333,7 +345,10 @@ describe('CreateCitationHandler', () => {
 
   describe('Successful Creation', () => {
     it('should create citation with required fields only', async () => {
-      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now());
+      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+        'Test',
+        TimestampGenerator.now()
+      );
       const simulation = DebateSimulation.reconstitute(
         simulationId.value,
         'Test',
@@ -345,7 +360,9 @@ describe('CreateCitationHandler', () => {
       );
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockCitationRepo.save).mockResolvedValue(ok('citation-id' as any));
+      vi.mocked(mockCitationRepo.save).mockResolvedValue(
+        ok('citation-id' as any)
+      );
 
       const command: CreateCitationCommand = {
         source: 'Test Source',
@@ -359,7 +376,10 @@ describe('CreateCitationHandler', () => {
     });
 
     it('should create citation with all optional fields', async () => {
-      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now());
+      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+        'Test',
+        TimestampGenerator.now()
+      );
       const simulation = DebateSimulation.reconstitute(
         simulationId.value,
         'Test',
@@ -371,7 +391,9 @@ describe('CreateCitationHandler', () => {
       );
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockCitationRepo.save).mockResolvedValue(ok('citation-id' as any));
+      vi.mocked(mockCitationRepo.save).mockResolvedValue(
+        ok('citation-id' as any)
+      );
 
       const command: CreateCitationCommand = {
         source: 'Complete Citation',
@@ -391,7 +413,10 @@ describe('CreateCitationHandler', () => {
     });
 
     it('should return citation ID on success', async () => {
-      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now());
+      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+        'Test',
+        TimestampGenerator.now()
+      );
       const simulation = DebateSimulation.reconstitute(
         simulationId.value,
         'Test',
@@ -403,7 +428,9 @@ describe('CreateCitationHandler', () => {
       );
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockCitationRepo.save).mockImplementation(async (citation) => ok(citation.id));
+      vi.mocked(mockCitationRepo.save).mockImplementation(async (citation) =>
+        ok(citation.id)
+      );
 
       const command: CreateCitationCommand = {
         source: 'Test Source',
@@ -423,7 +450,9 @@ describe('CreateCitationHandler', () => {
 
   describe('Error Scenarios', () => {
     it('should return error when no active simulation', async () => {
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(err(new ValidationError('No active simulation')));
+      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+        err(new ValidationError('No active simulation'))
+      );
 
       const command: CreateCitationCommand = {
         source: 'Test Source',
@@ -439,7 +468,10 @@ describe('CreateCitationHandler', () => {
     });
 
     it('should return error when repository save fails', async () => {
-      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now());
+      const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+        'Test',
+        TimestampGenerator.now()
+      );
       const simulation = DebateSimulation.reconstitute(
         simulationId.value,
         'Test',
@@ -451,7 +483,9 @@ describe('CreateCitationHandler', () => {
       );
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockCitationRepo.save).mockResolvedValue(err(new ValidationError('Save failed')));
+      vi.mocked(mockCitationRepo.save).mockResolvedValue(
+        err(new ValidationError('Save failed'))
+      );
 
       const command: CreateCitationCommand = {
         source: 'Test Source',
