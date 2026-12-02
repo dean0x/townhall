@@ -10,7 +10,7 @@ export default defineConfig({
     setupFiles: ['reflect-metadata'],
     // Force sequential test execution to prevent resource exhaustion
     fileParallelism: false,
-    pool: 'forks',
+    pool: 'threads',
     maxWorkers: 1,
     coverage: {
       provider: 'v8',
