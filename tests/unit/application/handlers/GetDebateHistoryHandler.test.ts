@@ -267,7 +267,18 @@ describe('GetDebateHistoryHandler', () => {
       expect(history.arguments[0].id).toBe('arg-1');
     });
 
-    it('should filter arguments by type', async () => {
+    it.each([
+      {
+        name: 'filters arguments by type',
+        typeFilter: 'DEDUCTIVE',
+        expectedTypes: ['DEDUCTIVE'],
+      },
+      {
+        name: 'returns all arguments for an empty type filter',
+        typeFilter: '',
+        expectedTypes: ['DEDUCTIVE', 'INDUCTIVE'],
+      },
+    ])('$name', async ({ typeFilter, expectedTypes }) => {
       const mockSimulation = {
         id: 'sim-123' as any,
         topic: 'Test',
@@ -300,8 +311,11 @@ describe('GetDebateHistoryHandler', () => {
         name: 'Alice',
       } as Agent;
 
+      const rawTypeFilter: unknown = typeFilter;
       const query: GetDebateHistoryQuery = {
-        typeFilter: 'DEDUCTIVE' as any,
+        typeFilter: rawTypeFilter as NonNullable<
+          GetDebateHistoryQuery['typeFilter']
+        >,
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
@@ -316,8 +330,9 @@ describe('GetDebateHistoryHandler', () => {
 
       expect(result.isOk()).toBe(true);
       const history = result._unsafeUnwrap();
-      expect(history.arguments).toHaveLength(1);
-      expect(history.arguments[0].type).toBe('DEDUCTIVE');
+      expect(history.arguments.map((argument) => argument.type)).toEqual(
+        expectedTypes
+      );
     });
 
     it('should apply limit to results', async () => {
