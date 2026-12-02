@@ -32,41 +32,49 @@ export const TimestampSchema = z.string().min(1); // ISO 8601 format
 /**
  * Evidence schema for empirical arguments
  */
-export const EvidenceSchema = z.object({
-  source: z.string().min(1),
-  citation: z.string().optional(),
-  relevance: z.string().min(1),
-}).readonly();
+export const EvidenceSchema = z
+  .object({
+    source: z.string().min(1),
+    citation: z.string().optional(),
+    relevance: z.string().min(1),
+  })
+  .readonly();
 
 /**
  * Deductive argument structure
  * Uses readonly arrays to match domain types
  */
-export const DeductiveStructureSchema = z.object({
-  premises: z.array(z.string()).min(2).readonly(),
-  conclusion: z.string().min(1),
-  form: z.string().optional(),
-}).readonly();
+export const DeductiveStructureSchema = z
+  .object({
+    premises: z.array(z.string()).min(2).readonly(),
+    conclusion: z.string().min(1),
+    form: z.string().optional(),
+  })
+  .readonly();
 
 /**
  * Inductive argument structure
  * Uses readonly arrays to match domain types
  */
-export const InductiveStructureSchema = z.object({
-  observations: z.array(z.string()).min(2).readonly(),
-  generalization: z.string().min(1),
-  confidence: z.number().min(0).max(1).optional(),
-}).readonly();
+export const InductiveStructureSchema = z
+  .object({
+    observations: z.array(z.string()).min(2).readonly(),
+    generalization: z.string().min(1),
+    confidence: z.number().min(0).max(1).optional(),
+  })
+  .readonly();
 
 /**
  * Empirical argument structure
  * Uses readonly arrays to match domain types
  */
-export const EmpiricalStructureSchema = z.object({
-  evidence: z.array(EvidenceSchema).min(1).readonly(),
-  claim: z.string().min(1),
-  methodology: z.string().optional(),
-}).readonly();
+export const EmpiricalStructureSchema = z
+  .object({
+    evidence: z.array(EvidenceSchema).min(1).readonly(),
+    claim: z.string().min(1),
+    methodology: z.string().optional(),
+  })
+  .readonly();
 
 /**
  * Union of all argument structures
@@ -81,20 +89,24 @@ export const ArgumentStructureSchema = z.union([
  * Argument content schema
  * Marked readonly to match domain types
  */
-export const ArgumentContentSchema = z.object({
-  text: z.string().min(1),
-  structure: ArgumentStructureSchema,
-}).readonly();
+export const ArgumentContentSchema = z
+  .object({
+    text: z.string().min(1),
+    structure: ArgumentStructureSchema,
+  })
+  .readonly();
 
 /**
  * Argument metadata schema
  * Marked readonly to match domain types
  */
-export const ArgumentMetadataSchema = z.object({
-  hash: z.string().min(1),
-  shortHash: z.string().min(1),
-  sequenceNumber: z.number().int().min(0),
-}).readonly();
+export const ArgumentMetadataSchema = z
+  .object({
+    hash: z.string().min(1),
+    shortHash: z.string().min(1),
+    sequenceNumber: z.number().int().min(0),
+  })
+  .readonly();
 
 /**
  * Base argument data schema (stored in object storage)
@@ -219,12 +231,11 @@ export function parseStorageData<T>(
 
   if (!result.success) {
     const issues = result.error.issues
-      .map(issue => `${issue.path.join('.')}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
       .join('; ');
-    return err(new StorageError(
-      `Invalid ${dataType} data: ${issues}`,
-      'parse'
-    ));
+    return err(
+      new StorageError(`Invalid ${dataType} data: ${issues}`, 'parse')
+    );
   }
 
   return ok(result.data);
@@ -263,5 +274,5 @@ export function hasRequiredFields(
     return false;
   }
   const record = data as Record<string, unknown>;
-  return fields.every(field => field in record);
+  return fields.every((field) => field in record);
 }

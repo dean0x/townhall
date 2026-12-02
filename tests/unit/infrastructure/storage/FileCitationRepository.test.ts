@@ -29,10 +29,17 @@ describe('FileCitationRepository Integration Tests', () => {
 
   beforeEach(async () => {
     // Create isolated temp directory for each test
-    testDir = join(tmpdir(), `citation-repo-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `citation-repo-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     storage = new ObjectStorage(testDir);
     hashResolver = new HashResolver(storage);
-    repository = new FileCitationRepository(storage, hashResolver, cryptoService);
+    repository = new FileCitationRepository(
+      storage,
+      hashResolver,
+      cryptoService
+    );
     await storage.initialize();
   });
 
@@ -86,9 +93,24 @@ describe('FileCitationRepository Integration Tests', () => {
     });
 
     it('should save multiple citations to same simulation', async () => {
-      const citation1 = Citation.create('Source 1', CitationType.PAPER, {}, cryptoService);
-      const citation2 = Citation.create('Source 2', CitationType.BOOK, {}, cryptoService);
-      const citation3 = Citation.create('Source 3', CitationType.WEBSITE, {}, cryptoService);
+      const citation1 = Citation.create(
+        'Source 1',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const citation2 = Citation.create(
+        'Source 2',
+        CitationType.BOOK,
+        {},
+        cryptoService
+      );
+      const citation3 = Citation.create(
+        'Source 3',
+        CitationType.WEBSITE,
+        {},
+        cryptoService
+      );
 
       const result1 = await repository.save(citation1, mockSimulationId);
       const result2 = await repository.save(citation2, mockSimulationId);
@@ -143,7 +165,12 @@ describe('FileCitationRepository Integration Tests', () => {
         year: 2023,
       };
 
-      const original = Citation.create('Complex Citation', CitationType.STUDY, metadata, cryptoService);
+      const original = Citation.create(
+        'Complex Citation',
+        CitationType.STUDY,
+        metadata,
+        cryptoService
+      );
 
       await repository.save(original, mockSimulationId);
       const result = await repository.findById(original.id);
@@ -163,9 +190,24 @@ describe('FileCitationRepository Integration Tests', () => {
 
   describe('findBySimulation()', () => {
     it('should return all citations for a simulation', async () => {
-      const citation1 = Citation.create('Source 1', CitationType.PAPER, {}, cryptoService);
-      const citation2 = Citation.create('Source 2', CitationType.BOOK, {}, cryptoService);
-      const citation3 = Citation.create('Source 3', CitationType.REPORT, {}, cryptoService);
+      const citation1 = Citation.create(
+        'Source 1',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const citation2 = Citation.create(
+        'Source 2',
+        CitationType.BOOK,
+        {},
+        cryptoService
+      );
+      const citation3 = Citation.create(
+        'Source 3',
+        CitationType.REPORT,
+        {},
+        cryptoService
+      );
 
       await repository.save(citation1, mockSimulationId);
       await repository.save(citation2, mockSimulationId);
@@ -176,7 +218,7 @@ describe('FileCitationRepository Integration Tests', () => {
       expect(result.isOk()).toBe(true);
       if (result.isOk()) {
         expect(result.value.length).toBe(3);
-        const ids = result.value.map(c => c.id);
+        const ids = result.value.map((c) => c.id);
         expect(ids).toContain(citation1.id);
         expect(ids).toContain(citation2.id);
         expect(ids).toContain(citation3.id);
@@ -193,8 +235,18 @@ describe('FileCitationRepository Integration Tests', () => {
     });
 
     it('should isolate citations between different simulations', async () => {
-      const citation1 = Citation.create('Sim1 Citation', CitationType.PAPER, {}, cryptoService);
-      const citation2 = Citation.create('Sim2 Citation', CitationType.BOOK, {}, cryptoService);
+      const citation1 = Citation.create(
+        'Sim1 Citation',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const citation2 = Citation.create(
+        'Sim2 Citation',
+        CitationType.BOOK,
+        {},
+        cryptoService
+      );
 
       await repository.save(citation1, mockSimulationId);
       await repository.save(citation2, mockSimulationId2);
@@ -216,32 +268,63 @@ describe('FileCitationRepository Integration Tests', () => {
 
   describe('findByType()', () => {
     it('should filter citations by type', async () => {
-      const paper1 = Citation.create('Paper 1', CitationType.PAPER, {}, cryptoService);
-      const paper2 = Citation.create('Paper 2', CitationType.PAPER, {}, cryptoService);
-      const book = Citation.create('Book 1', CitationType.BOOK, {}, cryptoService);
-      const website = Citation.create('Website 1', CitationType.WEBSITE, {}, cryptoService);
+      const paper1 = Citation.create(
+        'Paper 1',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const paper2 = Citation.create(
+        'Paper 2',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const book = Citation.create(
+        'Book 1',
+        CitationType.BOOK,
+        {},
+        cryptoService
+      );
+      const website = Citation.create(
+        'Website 1',
+        CitationType.WEBSITE,
+        {},
+        cryptoService
+      );
 
       await repository.save(paper1, mockSimulationId);
       await repository.save(paper2, mockSimulationId);
       await repository.save(book, mockSimulationId);
       await repository.save(website, mockSimulationId);
 
-      const result = await repository.findByType(mockSimulationId, CitationType.PAPER);
+      const result = await repository.findByType(
+        mockSimulationId,
+        CitationType.PAPER
+      );
 
       expect(result.isOk()).toBe(true);
       if (result.isOk()) {
         expect(result.value.length).toBe(2);
-        result.value.forEach(citation => {
+        result.value.forEach((citation) => {
           expect(citation.type).toBe(CitationType.PAPER);
         });
       }
     });
 
     it('should return empty array when no citations match type', async () => {
-      const book = Citation.create('Book 1', CitationType.BOOK, {}, cryptoService);
+      const book = Citation.create(
+        'Book 1',
+        CitationType.BOOK,
+        {},
+        cryptoService
+      );
       await repository.save(book, mockSimulationId);
 
-      const result = await repository.findByType(mockSimulationId, CitationType.PAPER);
+      const result = await repository.findByType(
+        mockSimulationId,
+        CitationType.PAPER
+      );
 
       expect(result.isOk()).toBe(true);
       if (result.isOk()) {
@@ -252,7 +335,12 @@ describe('FileCitationRepository Integration Tests', () => {
 
   describe('getUsageCount()', () => {
     it('should return 0 for citation not referenced by any arguments', async () => {
-      const citation = Citation.create('Unused Citation', CitationType.PAPER, {}, cryptoService);
+      const citation = Citation.create(
+        'Unused Citation',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
       await repository.save(citation, mockSimulationId);
 
       const result = await repository.getUsageCount(citation.id);
@@ -269,7 +357,12 @@ describe('FileCitationRepository Integration Tests', () => {
 
   describe('resolveShortId()', () => {
     it('should resolve 7-character short ID to full ID', async () => {
-      const citation = Citation.create('Test Source', CitationType.PAPER, {}, cryptoService);
+      const citation = Citation.create(
+        'Test Source',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
       await repository.save(citation, mockSimulationId);
 
       const shortId = citation.getShortId();
@@ -282,7 +375,12 @@ describe('FileCitationRepository Integration Tests', () => {
     });
 
     it('should resolve longer prefix to full ID', async () => {
-      const citation = Citation.create('Test Source', CitationType.PAPER, {}, cryptoService);
+      const citation = Citation.create(
+        'Test Source',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
       await repository.save(citation, mockSimulationId);
 
       const fullId = CitationId.toString(citation.id);
@@ -346,8 +444,18 @@ describe('FileCitationRepository Integration Tests', () => {
     });
 
     it('should generate different IDs for different citation content', async () => {
-      const citation1 = Citation.create('Source A', CitationType.PAPER, {}, cryptoService);
-      const citation2 = Citation.create('Source B', CitationType.PAPER, {}, cryptoService);
+      const citation1 = Citation.create(
+        'Source A',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const citation2 = Citation.create(
+        'Source B',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
 
       expect(citation1.id).not.toBe(citation2.id);
     });
@@ -365,7 +473,11 @@ describe('FileCitationRepository Integration Tests', () => {
       await repository.save(citation, mockSimulationId);
 
       // Create new repository instance with same storage
-      const newRepository = new FileCitationRepository(storage, hashResolver, cryptoService);
+      const newRepository = new FileCitationRepository(
+        storage,
+        hashResolver,
+        cryptoService
+      );
       const result = await newRepository.findById(citation.id);
 
       expect(result.isOk()).toBe(true);
@@ -377,8 +489,18 @@ describe('FileCitationRepository Integration Tests', () => {
     });
 
     it('should handle concurrent saves to different simulations', async () => {
-      const citation1 = Citation.create('Concurrent 1', CitationType.PAPER, {}, cryptoService);
-      const citation2 = Citation.create('Concurrent 2', CitationType.BOOK, {}, cryptoService);
+      const citation1 = Citation.create(
+        'Concurrent 1',
+        CitationType.PAPER,
+        {},
+        cryptoService
+      );
+      const citation2 = Citation.create(
+        'Concurrent 2',
+        CitationType.BOOK,
+        {},
+        cryptoService
+      );
 
       // Save concurrently
       const [result1, result2] = await Promise.all([
@@ -391,7 +513,8 @@ describe('FileCitationRepository Integration Tests', () => {
 
       // Verify both saved correctly
       const sim1Citations = await repository.findBySimulation(mockSimulationId);
-      const sim2Citations = await repository.findBySimulation(mockSimulationId2);
+      const sim2Citations =
+        await repository.findBySimulation(mockSimulationId2);
 
       expect(sim1Citations.isOk()).toBe(true);
       expect(sim2Citations.isOk()).toBe(true);

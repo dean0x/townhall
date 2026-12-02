@@ -8,8 +8,15 @@ import { injectable, inject } from 'tsyringe';
 import { promises as fs } from 'fs';
 import { join, basename, resolve, relative } from 'path';
 import { Result, ok, err, propagateError } from '../../shared/result';
-import { NotFoundError, StorageError, ValidationError } from '../../shared/errors';
-import { IAgentRepository, AgentMetadata } from '../../core/repositories/IAgentRepository';
+import {
+  NotFoundError,
+  StorageError,
+  ValidationError,
+} from '../../shared/errors';
+import {
+  IAgentRepository,
+  AgentMetadata,
+} from '../../core/repositories/IAgentRepository';
 import { ILogger } from '../../application/ports/ILogger';
 import { Agent } from '../../core/entities/Agent';
 import { AgentId } from '../../core/value-objects/AgentId';
@@ -42,7 +49,9 @@ export class FileAgentRepository implements IAgentRepository {
    * SECURITY: Validates that a file path is within the agents directory
    * Uses path.relative() to prevent case-insensitive filesystem bypasses
    */
-  private async validateAgentPath(filePath: string): Promise<Result<void, StorageError>> {
+  private async validateAgentPath(
+    filePath: string
+  ): Promise<Result<void, StorageError>> {
     const resolvedPath = resolve(filePath);
     const resolvedAgentsDir = resolve(this.agentsDir);
 
@@ -52,12 +61,18 @@ export class FileAgentRepository implements IAgentRepository {
 
     // Check if the relative path escapes the agents directory
     // Note: Check for '../' or '..\' to ensure it's a path component, not just a filename starting with dots
-    if (relativePath.startsWith('../') || relativePath.startsWith('..\\') || relativePath === '..' ||
-        resolve(resolvedAgentsDir, relativePath) !== resolvedPath) {
-      return err(new StorageError(
-        'Path traversal detected: attempted access outside agents directory',
-        'security'
-      ));
+    if (
+      relativePath.startsWith('../') ||
+      relativePath.startsWith('..\\') ||
+      relativePath === '..' ||
+      resolve(resolvedAgentsDir, relativePath) !== resolvedPath
+    ) {
+      return err(
+        new StorageError(
+          'Path traversal detected: attempted access outside agents directory',
+          'security'
+        )
+      );
     }
 
     try {
@@ -80,34 +95,53 @@ export class FileAgentRepository implements IAgentRepository {
     // Check cache first
     const cached = this.agentCache.get(id);
     if (cached) {
-      this.logger.debug('Agent found in cache', { agentId: id, name: cached.name });
+      this.logger.debug('Agent found in cache', {
+        agentId: id,
+        name: cached.name,
+      });
       return ok(cached);
     }
 
     // Load all agents and find by ID
-    this.logger.debug('Agent not in cache, refreshing from filesystem', { agentId: id });
+    this.logger.debug('Agent not in cache, refreshing from filesystem', {
+      agentId: id,
+    });
     const refreshResult = await this.refresh();
     if (refreshResult.isErr()) {
-      this.logger.error('Failed to refresh agents', refreshResult.error, { agentId: id });
+      this.logger.error('Failed to refresh agents', refreshResult.error, {
+        agentId: id,
+      });
       return err(new NotFoundError('Agent', id));
     }
 
     // Check cache again after refresh
     const agent = this.agentCache.get(id);
     if (!agent) {
-      this.logger.warn('Agent not found after refresh', { agentId: id, cachedCount: this.agentCache.size });
+      this.logger.warn('Agent not found after refresh', {
+        agentId: id,
+        cachedCount: this.agentCache.size,
+      });
       return err(new NotFoundError('Agent', id));
     }
 
-    this.logger.info('Agent loaded successfully', { agentId: id, name: agent.name });
+    this.logger.info('Agent loaded successfully', {
+      agentId: id,
+      name: agent.name,
+    });
     return ok(agent);
   }
 
-  public async loadFromFile(filePath: string): Promise<Result<Agent, ValidationError | StorageError>> {
+  public async loadFromFile(
+    filePath: string
+  ): Promise<Result<Agent, ValidationError | StorageError>> {
     // SECURITY: Validate path is within agents directory
     const pathValidation = await this.validateAgentPath(filePath);
     if (pathValidation.isErr()) {
-      this.logger.error('Path validation failed for loadFromFile', pathValidation.error, { filePath });
+      this.logger.error(
+        'Path validation failed for loadFromFile',
+        pathValidation.error,
+        { filePath }
+      );
       return err(pathValidation.error);
     }
 
@@ -115,7 +149,9 @@ export class FileAgentRepository implements IAgentRepository {
 
     const parseResult = await this.parser.parseFile(filePath);
     if (parseResult.isErr()) {
-      this.logger.error('Failed to parse agent file', parseResult.error, { filePath });
+      this.logger.error('Failed to parse agent file', parseResult.error, {
+        filePath,
+      });
       // parseResult.error can be ValidationError or StorageError from parseFile
       return err(parseResult.error as ValidationError | StorageError);
     }
@@ -124,7 +160,9 @@ export class FileAgentRepository implements IAgentRepository {
     const agentResult = this.parser.createAgent(agentData, filePath);
 
     if (agentResult.isErr()) {
-      this.logger.error('Failed to create agent from data', agentResult.error, { filePath });
+      this.logger.error('Failed to create agent from data', agentResult.error, {
+        filePath,
+      });
       return err(agentResult.error);
     }
 
@@ -132,7 +170,11 @@ export class FileAgentRepository implements IAgentRepository {
 
     // Cache the agent
     this.agentCache.set(agent.id, agent);
-    this.logger.info('Agent loaded from file', { agentId: agent.id, name: agent.name, filePath });
+    this.logger.info('Agent loaded from file', {
+      agentId: agent.id,
+      name: agent.name,
+      filePath,
+    });
 
     return ok(agent);
   }
@@ -145,11 +187,18 @@ export class FileAgentRepository implements IAgentRepository {
     // SECURITY: Validate path is within agents directory
     const pathValidation = await this.validateAgentPath(filePath);
     if (pathValidation.isErr()) {
-      this.logger.error('Path validation failed', pathValidation.error, { agentId: agent.id, filePath });
+      this.logger.error('Path validation failed', pathValidation.error, {
+        agentId: agent.id,
+        filePath,
+      });
       return err(pathValidation.error);
     }
 
-    this.logger.debug('Saving agent to file', { agentId: agent.id, name: agent.name, filePath });
+    this.logger.debug('Saving agent to file', {
+      agentId: agent.id,
+      name: agent.name,
+      filePath,
+    });
 
     // Create YAML frontmatter
     const frontmatter = [
@@ -163,7 +212,9 @@ export class FileAgentRepository implements IAgentRepository {
     ].join('\n');
 
     // Add description as markdown
-    const content = frontmatter + (agent.description || `# ${agent.name}\n\nAgent configuration`);
+    const content =
+      frontmatter +
+      (agent.description || `# ${agent.name}\n\nAgent configuration`);
 
     try {
       // Ensure directory exists
@@ -174,7 +225,11 @@ export class FileAgentRepository implements IAgentRepository {
 
       // Update cache
       this.agentCache.set(agent.id, agent);
-      this.logger.info('Agent saved to file', { agentId: agent.id, name: agent.name, filePath });
+      this.logger.info('Agent saved to file', {
+        agentId: agent.id,
+        name: agent.name,
+        filePath,
+      });
 
       return ok(undefined);
     } catch (error) {
@@ -182,12 +237,14 @@ export class FileAgentRepository implements IAgentRepository {
       this.logger.error('Failed to save agent file', errorObj, {
         agentId: agent.id,
         filePath,
-        errorCode: isNodeSystemError(error) ? error.code : undefined
+        errorCode: isNodeSystemError(error) ? error.code : undefined,
       });
-      return err(new StorageError(
-        `Failed to save agent file: ${errorObj.message}`,
-        'write'
-      ));
+      return err(
+        new StorageError(
+          `Failed to save agent file: ${errorObj.message}`,
+          'write'
+        )
+      );
     }
   }
 
@@ -207,7 +264,7 @@ export class FileAgentRepository implements IAgentRepository {
     }
 
     const agents = listResult.value;
-    const metadata: AgentMetadata[] = agents.map(agent => {
+    const metadata: AgentMetadata[] = agents.map((agent) => {
       const filePath = join(this.agentsDir, basename(agent.filePath));
       const mtime = this.fileTimestamps.get(filePath);
       return {
@@ -226,7 +283,9 @@ export class FileAgentRepository implements IAgentRepository {
     return ok(findResult.isOk());
   }
 
-  public async validateFile(filePath: string): Promise<Result<void, ValidationError>> {
+  public async validateFile(
+    filePath: string
+  ): Promise<Result<void, ValidationError>> {
     const parseResult = await this.parser.parseFile(filePath);
     if (parseResult.isErr()) {
       return err(parseResult.error as ValidationError);
@@ -239,7 +298,9 @@ export class FileAgentRepository implements IAgentRepository {
    * PERFORMANCE: Uses mtime-based cache invalidation to avoid re-parsing unchanged files
    */
   public async refresh(): Promise<Result<void, StorageError>> {
-    this.logger.debug('Refreshing agent cache from filesystem', { agentsDir: this.agentsDir });
+    this.logger.debug('Refreshing agent cache from filesystem', {
+      agentsDir: this.agentsDir,
+    });
 
     try {
       // Ensure agents directory exists
@@ -247,8 +308,11 @@ export class FileAgentRepository implements IAgentRepository {
 
       // List all MD files in agents directory
       const files = await fs.readdir(this.agentsDir);
-      const mdFiles = files.filter(file => file.endsWith('.md'));
-      this.logger.debug('Found agent files', { count: mdFiles.length, files: mdFiles });
+      const mdFiles = files.filter((file) => file.endsWith('.md'));
+      this.logger.debug('Found agent files', {
+        count: mdFiles.length,
+        files: mdFiles,
+      });
 
       // Track which files still exist
       const currentFiles = new Set<string>();
@@ -268,7 +332,10 @@ export class FileAgentRepository implements IAgentRepository {
 
         // Skip if file hasn't been modified since last load
         if (cachedMtime !== undefined && cachedMtime === currentMtime) {
-          this.logger.debug('Skipping unchanged file', { file, mtime: currentMtime });
+          this.logger.debug('Skipping unchanged file', {
+            file,
+            mtime: currentMtime,
+          });
           skippedCount++;
           continue;
         }
@@ -284,26 +351,34 @@ export class FileAgentRepository implements IAgentRepository {
             file,
             agentId: agent.id,
             mtime: currentMtime,
-            wasModified: cachedMtime !== currentMtime
+            wasModified: cachedMtime !== currentMtime,
           });
         } else {
           failCount++;
-          this.logger.warn('Skipping invalid agent file', { file, error: loadResult.error.message });
+          this.logger.warn('Skipping invalid agent file', {
+            file,
+            error: loadResult.error.message,
+          });
         }
       }
 
       // Remove deleted files from cache and timestamps
       const deletedFiles: string[] = [];
-      for (const [filePath, agent] of Array.from(this.agentCache.entries()).map(([_id, agent]) => {
-        const fp = join(this.agentsDir, `${basename(agent.filePath)}`);
-        return [fp, agent] as [string, Agent];
-      })) {
+      for (const [filePath, agent] of Array.from(this.agentCache.entries()).map(
+        ([_id, agent]) => {
+          const fp = join(this.agentsDir, `${basename(agent.filePath)}`);
+          return [fp, agent] as [string, Agent];
+        }
+      )) {
         if (!currentFiles.has(filePath)) {
           const agentId = agent.id;
           this.agentCache.delete(agentId);
           this.fileTimestamps.delete(filePath);
           deletedFiles.push(filePath);
-          this.logger.debug('Removed deleted agent from cache', { filePath, agentId });
+          this.logger.debug('Removed deleted agent from cache', {
+            filePath,
+            agentId,
+          });
         }
       }
 
@@ -313,25 +388,29 @@ export class FileAgentRepository implements IAgentRepository {
         skipped: skippedCount,
         failed: failCount,
         deleted: deletedFiles.length,
-        cachedCount: this.agentCache.size
+        cachedCount: this.agentCache.size,
       });
 
       return ok(undefined);
     } catch (error) {
       if (hasErrorCode(error, 'ENOENT')) {
         // Directory doesn't exist yet, that's okay
-        this.logger.debug('Agents directory does not exist yet', { agentsDir: this.agentsDir });
+        this.logger.debug('Agents directory does not exist yet', {
+          agentsDir: this.agentsDir,
+        });
         return ok(undefined);
       }
       const errorObj = error as Error;
       this.logger.error('Failed to refresh agents', errorObj, {
         agentsDir: this.agentsDir,
-        errorCode: isNodeSystemError(error) ? error.code : undefined
+        errorCode: isNodeSystemError(error) ? error.code : undefined,
       });
-      return err(new StorageError(
-        `Failed to refresh agents: ${errorObj.message}`,
-        'read'
-      ));
+      return err(
+        new StorageError(
+          `Failed to refresh agents: ${errorObj.message}`,
+          'read'
+        )
+      );
     }
   }
 }

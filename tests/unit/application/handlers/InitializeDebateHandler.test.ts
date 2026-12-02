@@ -42,7 +42,9 @@ describe('InitializeDebateHandler', () => {
       topic: 'Should AI be regulated?',
     };
 
-    vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok('simulation-id' as any));
+    vi.mocked(mockSimulationRepo.save).mockResolvedValue(
+      ok('simulation-id' as any)
+    );
     vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
 
     const result = await handler.handle(command);
@@ -57,7 +59,9 @@ describe('InitializeDebateHandler', () => {
       topic: 'Another topic',
     };
 
-    vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok('simulation-id-2' as any));
+    vi.mocked(mockSimulationRepo.save).mockResolvedValue(
+      ok('simulation-id-2' as any)
+    );
     vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
 
     const result = await handler.handle(command);
@@ -83,7 +87,9 @@ describe('InitializeDebateHandler', () => {
       topic: 'Valid topic',
     };
 
-    vi.mocked(mockSimulationRepo.save).mockResolvedValue(err(new StorageError('Storage failed', 'write')));
+    vi.mocked(mockSimulationRepo.save).mockResolvedValue(
+      err(new StorageError('Storage failed', 'write'))
+    );
 
     const result = await handler.handle(command);
 

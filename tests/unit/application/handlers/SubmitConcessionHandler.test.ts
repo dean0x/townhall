@@ -7,11 +7,19 @@ import 'reflect-metadata';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SubmitConcessionHandler } from '../../../../src/application/handlers/SubmitConcessionHandler';
 import { SubmitConcessionCommand } from '../../../../src/application/commands/SubmitConcessionCommand';
-import type { IDebateRepository, IArgumentRepository } from '../../../../src/simulations/debate/repositories';
+import type {
+  IDebateRepository,
+  IArgumentRepository,
+} from '../../../../src/simulations/debate/repositories';
 import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
 import { ICryptoService } from '../../../../src/core/services/ICryptoService';
 import { ok, err } from '../../../../src/shared/result';
-import { ValidationError, NotFoundError, StorageError, ConflictError } from '../../../../src/shared/errors';
+import {
+  ValidationError,
+  NotFoundError,
+  StorageError,
+  ConflictError,
+} from '../../../../src/shared/errors';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 import { DebateSimulation } from '../../../../src/simulations/debate';
@@ -75,11 +83,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -90,20 +100,25 @@ describe('SubmitConcessionHandler', () => {
         filePath: '/test/agent.md',
       });
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument text here.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument text here.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -113,7 +128,9 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
@@ -135,11 +152,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -150,20 +169,25 @@ describe('SubmitConcessionHandler', () => {
         filePath: '/test/agent.md',
       });
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -173,7 +197,9 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
@@ -190,11 +216,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -205,20 +233,25 @@ describe('SubmitConcessionHandler', () => {
         filePath: '/test/agent.md',
       });
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -229,7 +262,9 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
@@ -272,11 +307,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetArgumentId = 'non-existent-arg' as any;
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -303,26 +340,33 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -332,7 +376,9 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(
         err(new NotFoundError('Agent', agentId))
       );
@@ -350,11 +396,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
       // Transition to closed
       simulation = simulation.transitionTo('closed');
 
@@ -367,20 +415,25 @@ describe('SubmitConcessionHandler', () => {
         filePath: '/test/agent.md',
       });
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -390,25 +443,31 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
 
       const result = await handler.handle(command);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toContain('Cannot submit concession to closed debate');
+        expect(result.error.message).toContain(
+          'Cannot submit concession to closed debate'
+        );
       }
     });
 
     it('should fail when agent tries to concede to own argument', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -420,20 +479,25 @@ describe('SubmitConcessionHandler', () => {
       });
 
       // Target argument from same agent
-      const targetArgument = expectOk(Argument.create({
-        agentId, // Same agent!
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId, // Same agent!
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -443,14 +507,18 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
 
       const result = await handler.handle(command);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toContain('Cannot concede to your own argument');
+        expect(result.error.message).toContain(
+          'Cannot concede to your own argument'
+        );
       }
     });
   });
@@ -460,11 +528,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -475,20 +545,25 @@ describe('SubmitConcessionHandler', () => {
         filePath: '/test/agent.md',
       });
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -498,7 +573,9 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(
         err(new StorageError('Storage failed', 'write'))
@@ -513,11 +590,13 @@ describe('SubmitConcessionHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const targetAgentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -528,20 +607,25 @@ describe('SubmitConcessionHandler', () => {
         filePath: '/test/agent.md',
       });
 
-      const targetArgument = expectOk(Argument.create({
-        agentId: targetAgentId,
-        type: 'deductive',
-        content: {
-          text: 'Original argument.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const targetArgument = expectOk(
+        Argument.create(
+          {
+            agentId: targetAgentId,
+            type: 'deductive',
+            content: {
+              text: 'Original argument.',
+              structure: {
+                premises: ['P1', 'P2'],
+                conclusion: 'C',
+              },
+            },
+            simulationId: simulation.id,
+            timestamp: TimestampGenerator.now(),
+            sequenceNumber: 1,
           },
-        },
-        simulationId: simulation.id,
-        timestamp: TimestampGenerator.now(),
-        sequenceNumber: 1,
-      }, cryptoService));
+          cryptoService
+        )
+      );
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -551,7 +635,9 @@ describe('SubmitConcessionHandler', () => {
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
-      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(ok(targetArgument));
+      vi.mocked(mockArgumentRepo.findById).mockResolvedValue(
+        ok(targetArgument)
+      );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(

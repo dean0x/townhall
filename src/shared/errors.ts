@@ -16,7 +16,10 @@ export abstract class DomainError extends Error {
 }
 
 export class ValidationError extends DomainError {
-  constructor(message: string, public readonly field?: string) {
+  constructor(
+    message: string,
+    public readonly field?: string
+  ) {
     super(message, 'VALIDATION_ERROR');
   }
 }
@@ -34,7 +37,10 @@ export class ConflictError extends DomainError {
 }
 
 export class InternalError extends DomainError {
-  constructor(message: string, public override readonly cause?: Error) {
+  constructor(
+    message: string,
+    public override readonly cause?: Error
+  ) {
     super(message, 'INTERNAL_ERROR');
   }
 }
@@ -46,7 +52,10 @@ export class PermissionError extends DomainError {
 }
 
 export class StorageError extends DomainError {
-  constructor(message: string, public readonly operation: string) {
+  constructor(
+    message: string,
+    public readonly operation: string
+  ) {
     super(message, 'STORAGE_ERROR');
   }
 }

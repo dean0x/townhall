@@ -6,7 +6,12 @@
 
 import { Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
-import { Argument, CreateArgumentParams, ArgumentContent, ArgumentMetadata } from './Argument';
+import {
+  Argument,
+  CreateArgumentParams,
+  ArgumentContent,
+  ArgumentMetadata,
+} from './Argument';
 import { ArgumentType } from '../value-objects/ArgumentType';
 import { ArgumentId, ArgumentIdGenerator } from '../value-objects/ArgumentId';
 import { AgentId } from '../../../core/value-objects/AgentId';
@@ -21,7 +26,11 @@ export const REBUTTAL_ACTION_TYPE = 'rebuttal' as const;
 
 export type RebuttalType = 'logical' | 'empirical' | 'methodological';
 
-export const VALID_REBUTTAL_TYPES: readonly RebuttalType[] = ['logical', 'empirical', 'methodological'] as const;
+export const VALID_REBUTTAL_TYPES: readonly RebuttalType[] = [
+  'logical',
+  'empirical',
+  'methodological',
+] as const;
 
 export interface CreateRebuttalParams extends CreateArgumentParams {
   readonly targetArgumentId: ArgumentId;
@@ -53,18 +62,35 @@ export class Rebuttal extends Argument {
     rebuttalType: RebuttalType,
     citationIds: readonly string[] = []
   ) {
-    super(id, agentId, type, content, timestamp, simulationId, metadata, citationIds);
+    super(
+      id,
+      agentId,
+      type,
+      content,
+      timestamp,
+      simulationId,
+      metadata,
+      citationIds
+    );
     this.targetArgumentId = targetArgumentId;
     this.rebuttalType = rebuttalType;
   }
 
-  public static override create(params: CreateRebuttalParams, cryptoService: ICryptoService): Result<Rebuttal, ValidationError> {
-    const rebuttalTypeValidation = this.validateRebuttalType(params.rebuttalType);
+  public static override create(
+    params: CreateRebuttalParams,
+    cryptoService: ICryptoService
+  ): Result<Rebuttal, ValidationError> {
+    const rebuttalTypeValidation = this.validateRebuttalType(
+      params.rebuttalType
+    );
     if (rebuttalTypeValidation.isErr()) {
       return err(rebuttalTypeValidation.error);
     }
 
-    const targetArgumentValidation = this.validateTargetArgument(params.targetArgumentId, params.agentId);
+    const targetArgumentValidation = this.validateTargetArgument(
+      params.targetArgumentId,
+      params.agentId
+    );
     if (targetArgumentValidation.isErr()) {
       return err(targetArgumentValidation.error);
     }
@@ -115,21 +141,32 @@ export class Rebuttal extends Argument {
     return this.targetArgumentId === argumentId;
   }
 
-  private static validateRebuttalType(type: RebuttalType): Result<void, ValidationError> {
+  private static validateRebuttalType(
+    type: RebuttalType
+  ): Result<void, ValidationError> {
     if (!VALID_REBUTTAL_TYPES.includes(type)) {
-      return err(new ValidationError(`Invalid rebuttal type: ${type}. Must be one of: ${VALID_REBUTTAL_TYPES.join(', ')}`));
+      return err(
+        new ValidationError(
+          `Invalid rebuttal type: ${type}. Must be one of: ${VALID_REBUTTAL_TYPES.join(', ')}`
+        )
+      );
     }
     return ok(undefined);
   }
 
-  private static validateTargetArgument(targetArgumentId: ArgumentId, _agentId: string): Result<void, ValidationError> {
+  private static validateTargetArgument(
+    targetArgumentId: ArgumentId,
+    _agentId: string
+  ): Result<void, ValidationError> {
     // Note: In a real implementation, we would check if the target argument exists
     // and belongs to the same simulation. This would require repository access,
     // which violates the "zero dependencies" rule for core entities.
     // This validation will be moved to the application layer.
 
     if (!targetArgumentId || targetArgumentId.length === 0) {
-      return err(new ValidationError('Target argument ID is required for rebuttals'));
+      return err(
+        new ValidationError('Target argument ID is required for rebuttals')
+      );
     }
     return ok(undefined);
   }

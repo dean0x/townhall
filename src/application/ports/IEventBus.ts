@@ -21,10 +21,16 @@ export interface IEventBus {
   /**
    * Subscribe to events of a specific type
    */
-  subscribe(eventType: string, handler: (event: DomainEvent) => Promise<void>): void;
+  subscribe(
+    eventType: string,
+    handler: (event: DomainEvent) => Promise<void>
+  ): void;
 
   /**
    * Unsubscribe from events
    */
-  unsubscribe(eventType: string, handler: (event: DomainEvent) => Promise<void>): void;
+  unsubscribe(
+    eventType: string,
+    handler: (event: DomainEvent) => Promise<void>
+  ): void;
 }

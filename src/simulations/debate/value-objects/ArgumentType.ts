@@ -13,13 +13,16 @@ export enum ArgumentType {
   EMPIRICAL = 'empirical',
 }
 
-export const ARGUMENT_TYPES: readonly ArgumentType[] = Object.values(ArgumentType);
+export const ARGUMENT_TYPES: readonly ArgumentType[] =
+  Object.values(ArgumentType);
 
 export function isValidArgumentType(value: string): value is ArgumentType {
   return ARGUMENT_TYPES.includes(value as ArgumentType);
 }
 
-export function parseArgumentType(value: string): Result<ArgumentType, ValidationError> {
+export function parseArgumentType(
+  value: string
+): Result<ArgumentType, ValidationError> {
   if (!isValidArgumentType(value)) {
     return err(
       new ValidationError(

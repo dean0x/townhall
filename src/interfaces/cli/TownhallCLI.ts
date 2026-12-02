@@ -11,7 +11,10 @@ import { DomainError, InternalError } from '../../shared/errors';
 import { ICommandBus } from '../../application/handlers/CommandBus';
 import { IQueryBus } from '../../application/handlers/QueryBus';
 import { ILogger } from '../../application/ports/ILogger';
-import type { IArgumentRepository, IDebateRepository } from '../../simulations/debate/repositories';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../simulations/debate/repositories';
 import type { ObjectStorage as _ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
 import { Tokens } from './container-config';
 import { CommandContext } from './base/BaseCommand';
@@ -41,8 +44,10 @@ export class TownhallCLI {
     @inject(Tokens.QueryBus.symbol) private readonly queryBus: IQueryBus,
     @inject(Tokens.Logger.symbol) private readonly logger: ILogger,
     @inject(Tokens.ObjectStorage.symbol) _storage: _ObjectStorage,
-    @inject(Tokens.ArgumentRepository.symbol) private readonly argumentRepository: IArgumentRepository,
-    @inject(Tokens.SimulationRepository.symbol) private readonly simulationRepository: IDebateRepository
+    @inject(Tokens.ArgumentRepository.symbol)
+    private readonly argumentRepository: IArgumentRepository,
+    @inject(Tokens.SimulationRepository.symbol)
+    private readonly simulationRepository: IDebateRepository
   ) {
     this.program = new Command();
     this.context = {
@@ -82,7 +87,9 @@ export class TownhallCLI {
   /**
    * Run the CLI without exiting on error (useful for testing)
    */
-  public async runWithoutExit(argv: string[]): Promise<Result<void, DomainError>> {
+  public async runWithoutExit(
+    argv: string[]
+  ): Promise<Result<void, DomainError>> {
     const originalExitOnError = this.context.exitOnError ?? true;
     this.context.exitOnError = false;
 
@@ -106,16 +113,35 @@ export class TownhallCLI {
     const initCommand = new InitCommand(this.commandBus, this.context);
     const simulateCommand = new SimulateCommand(this.commandBus, this.context);
     const checkoutCommand = new CheckoutCommand(this.commandBus, this.context);
-    const statusCommand = new StatusCommand(this.simulationRepository, this.context);
-    const listCommand = new ListCommand(this.simulationRepository, this.context);
+    const statusCommand = new StatusCommand(
+      this.simulationRepository,
+      this.context
+    );
+    const listCommand = new ListCommand(
+      this.simulationRepository,
+      this.context
+    );
     const showCommand = new ShowCommand(this.queryBus, this.context);
     const traceCommand = new TraceCommand(this.queryBus, this.context);
     const argumentCommand = new ArgumentCommand(this.commandBus, this.context);
     const logCommand = new LogCommand(this.queryBus, this.context);
-    const rebuttalCommand = new RebuttalCommand(this.commandBus, this.argumentRepository, this.context);
-    const concedeCommand = new ConcedeCommand(this.commandBus, this.argumentRepository, this.context);
+    const rebuttalCommand = new RebuttalCommand(
+      this.commandBus,
+      this.argumentRepository,
+      this.context
+    );
+    const concedeCommand = new ConcedeCommand(
+      this.commandBus,
+      this.argumentRepository,
+      this.context
+    );
     const voteCommand = new VoteCommand(this.commandBus, this.context);
-    const citationCommand = new CitationCommand(this.commandBus, this.queryBus, this.simulationRepository, this.context);
+    const citationCommand = new CitationCommand(
+      this.commandBus,
+      this.queryBus,
+      this.simulationRepository,
+      this.context
+    );
 
     // Add commands to program
     this.program.addCommand(initCommand.build());
@@ -157,10 +183,9 @@ export class TownhallCLI {
     // Commander errors have a code property
     const hasCode = 'code' in error && typeof error.code === 'string';
     return (
-      hasCode && (
-        error.code === 'commander.help' ||
-        error.code === 'commander.version'
-      ) ||
+      (hasCode &&
+        (error.code === 'commander.help' ||
+          error.code === 'commander.version')) ||
       error.message === '(outputHelp)'
     );
   }
@@ -170,7 +195,8 @@ export class TownhallCLI {
       return error;
     }
 
-    const message = error instanceof Error ? error.message : 'Unknown error occurred';
+    const message =
+      error instanceof Error ? error.message : 'Unknown error occurred';
     const cause = error instanceof Error ? error : undefined;
 
     return new InternalError(message, cause);
@@ -193,7 +219,9 @@ export class TownhallCLI {
         console.error(`${errorPrefix} Storage error: ${error.message}`);
         break;
       case 'BUSINESS_RULE_VIOLATION':
-        console.error(`${errorPrefix} Business rule violation: ${error.message}`);
+        console.error(
+          `${errorPrefix} Business rule violation: ${error.message}`
+        );
         break;
       default:
         console.error(`${errorPrefix} Error: ${error.message}`);
@@ -212,5 +240,12 @@ export function createCLI(
   argumentRepository: IArgumentRepository,
   simulationRepository: IDebateRepository
 ): TownhallCLI {
-  return new TownhallCLI(commandBus, queryBus, logger, storage, argumentRepository, simulationRepository);
+  return new TownhallCLI(
+    commandBus,
+    queryBus,
+    logger,
+    storage,
+    argumentRepository,
+    simulationRepository
+  );
 }

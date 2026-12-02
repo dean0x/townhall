@@ -5,7 +5,12 @@
  */
 
 import { AgentId } from '../../core/value-objects/AgentId';
-import { ArgumentId, ArgumentType, ArgumentContent, RebuttalType } from '../../simulations/debate';
+import {
+  ArgumentId,
+  ArgumentType,
+  ArgumentContent,
+  RebuttalType,
+} from '../../simulations/debate';
 
 export interface SubmitRebuttalCommand {
   readonly agentId: AgentId;

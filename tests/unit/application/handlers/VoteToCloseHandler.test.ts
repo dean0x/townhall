@@ -13,7 +13,11 @@ import { VoteCalculator } from '../../../../src/simulations/debate';
 import { ITimestampService } from '../../../../src/core/services/ITimestampService';
 import { ICryptoService } from '../../../../src/core/services/ICryptoService';
 import { ok, err } from '../../../../src/shared/result';
-import { NotFoundError, StorageError, ConflictError } from '../../../../src/shared/errors';
+import {
+  NotFoundError,
+  StorageError,
+  ConflictError,
+} from '../../../../src/shared/errors';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 import { DebateSimulation } from '../../../../src/simulations/debate';
@@ -75,11 +79,13 @@ describe('VoteToCloseHandler', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       // Add 2 participants
       simulation = simulation.addParticipant(agentId1).addParticipant(agentId2);
@@ -119,17 +125,24 @@ describe('VoteToCloseHandler', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       // Add 2 participants
       simulation = simulation.addParticipant(agentId1).addParticipant(agentId2);
 
       // Agent 1 already voted
-      simulation = simulation.recordCloseVote(agentId1, true, 'Ready', TimestampGenerator.now());
+      simulation = simulation.recordCloseVote(
+        agentId1,
+        true,
+        'Ready',
+        TimestampGenerator.now()
+      );
 
       // Transition to voting
       simulation = simulation.transitionTo('voting');
@@ -151,7 +164,9 @@ describe('VoteToCloseHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(ok(undefined));
+      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(
+        ok(undefined)
+      );
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -170,11 +185,13 @@ describe('VoteToCloseHandler', () => {
     it('should transition from active to voting on first vote', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId);
 
@@ -195,7 +212,9 @@ describe('VoteToCloseHandler', () => {
       let savedSimulation: any;
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(ok(undefined)); // Single participant reaches consensus
+      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(
+        ok(undefined)
+      ); // Single participant reaches consensus
       vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) => {
         savedSimulation = sim;
         return ok(undefined);
@@ -233,11 +252,13 @@ describe('VoteToCloseHandler', () => {
     it('should fail when agent does not exist', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const command: VoteToCloseCommand = {
         agentId,
@@ -261,11 +282,13 @@ describe('VoteToCloseHandler', () => {
     it('should fail when debate is closed', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
       // Transition to closed
       simulation = simulation.transitionTo('closed');
 
@@ -298,11 +321,13 @@ describe('VoteToCloseHandler', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
       const otherAgentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       // Add different agent as participant
       simulation = simulation.addParticipant(otherAgentId);
@@ -335,15 +360,22 @@ describe('VoteToCloseHandler', () => {
     it('should fail when agent has already voted', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId);
       // Agent already voted
-      simulation = simulation.recordCloseVote(agentId, true, 'Already voted', TimestampGenerator.now());
+      simulation = simulation.recordCloseVote(
+        agentId,
+        true,
+        'Already voted',
+        TimestampGenerator.now()
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -375,11 +407,13 @@ describe('VoteToCloseHandler', () => {
     it('should handle save failure', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId);
 
@@ -399,7 +433,9 @@ describe('VoteToCloseHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(ok(undefined)); // Single participant reaches consensus
+      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(
+        ok(undefined)
+      ); // Single participant reaches consensus
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(
         err(new StorageError('Storage failed', 'write'))
       );
@@ -413,14 +449,21 @@ describe('VoteToCloseHandler', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId1).addParticipant(agentId2);
-      simulation = simulation.recordCloseVote(agentId1, true, 'Ready', TimestampGenerator.now());
+      simulation = simulation.recordCloseVote(
+        agentId1,
+        true,
+        'Ready',
+        TimestampGenerator.now()
+      );
       simulation = simulation.transitionTo('voting');
 
       const agent = Agent.create({

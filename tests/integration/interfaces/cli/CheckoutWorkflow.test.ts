@@ -41,7 +41,10 @@ describe('Checkout Workflow Integration Tests', () => {
   let queryBus: QueryBus;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `checkout-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `checkout-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     await fs.mkdir(testDir, { recursive: true });
 
     storage = new ObjectStorage(testDir);
@@ -53,7 +56,10 @@ describe('Checkout Workflow Integration Tests', () => {
     queryBus = new QueryBus();
 
     // Register handlers
-    const initHandler = new InitializeDebateHandler(simulationRepo, cryptoService);
+    const initHandler = new InitializeDebateHandler(
+      simulationRepo,
+      cryptoService
+    );
     const checkoutHandler = new CheckoutSimulationHandler(simulationRepo);
     commandBus.register('InitializeDebateCommand', initHandler);
     commandBus.register('CheckoutSimulationCommand', checkoutHandler);
@@ -142,7 +148,8 @@ describe('Checkout Workflow Integration Tests', () => {
 
     it('should return error when checking out non-existent simulation', async () => {
       // Use a valid hex string that doesn't exist in storage
-      const fakeId = '0000000000000000000000000000000000000000000000000000000000000000' as SimulationId;
+      const fakeId =
+        '0000000000000000000000000000000000000000000000000000000000000000' as SimulationId;
 
       const checkoutResult = await commandBus.execute(
         { simulationId: fakeId },
@@ -226,7 +233,11 @@ describe('Checkout Workflow Integration Tests', () => {
       const topics = ['Sim A', 'Sim B', 'Sim C'];
       const simulations = await Promise.all(
         topics.map(async (topic) => {
-          const result = DebateSimulation.create({ topic, createdAt: new Date(), cryptoService });
+          const result = DebateSimulation.create({
+            topic,
+            createdAt: new Date(),
+            cryptoService,
+          });
           expect(result.isOk()).toBe(true);
           await simulationRepo.save(result.value);
           return result.value;
@@ -239,7 +250,7 @@ describe('Checkout Workflow Integration Tests', () => {
       expect(listResult.isOk()).toBe(true);
       expect(listResult.value).toHaveLength(3);
 
-      const listedTopics = listResult.value.map(sim => sim.topic).sort();
+      const listedTopics = listResult.value.map((sim) => sim.topic).sort();
       expect(listedTopics).toEqual(['Sim A', 'Sim B', 'Sim C']);
     });
 
@@ -286,8 +297,10 @@ describe('Checkout Workflow Integration Tests', () => {
 
       // Verify we can identify the active one
       const listedSims = listResult.value;
-      const activeSim = listedSims.find(s => s.id === activeResult.value.id);
-      const inactiveSim = listedSims.find(s => s.id !== activeResult.value.id);
+      const activeSim = listedSims.find((s) => s.id === activeResult.value.id);
+      const inactiveSim = listedSims.find(
+        (s) => s.id !== activeResult.value.id
+      );
 
       expect(activeSim).toBeDefined();
       expect(activeSim!.topic).toBe('Active One');
@@ -347,16 +360,18 @@ describe('Checkout Workflow Integration Tests', () => {
     it('should handle rapid simulation switches', async () => {
       // Create 5 simulations
       const simulations = await Promise.all(
-        Array(5).fill(null).map(async (_, i) => {
-          const result = DebateSimulation.create({
-        cryptoService,
-            topic: `Simulation ${i}`,
-            createdAt: new Date(Date.now() + i), // Unique timestamps
-          });
-          expect(result.isOk()).toBe(true);
-          await simulationRepo.save(result.value);
-          return result.value;
-        })
+        Array(5)
+          .fill(null)
+          .map(async (_, i) => {
+            const result = DebateSimulation.create({
+              cryptoService,
+              topic: `Simulation ${i}`,
+              createdAt: new Date(Date.now() + i), // Unique timestamps
+            });
+            expect(result.isOk()).toBe(true);
+            await simulationRepo.save(result.value);
+            return result.value;
+          })
       );
 
       // Switch between them rapidly
@@ -403,8 +418,16 @@ describe('Checkout Workflow Integration Tests', () => {
       const headPath = join(testDir, 'refs', 'HEAD');
 
       // Create two simulations
-      const sim1Result = DebateSimulation.create({ topic: 'First', createdAt: new Date(), cryptoService });
-      const sim2Result = DebateSimulation.create({ topic: 'Second', createdAt: new Date(), cryptoService });
+      const sim1Result = DebateSimulation.create({
+        topic: 'First',
+        createdAt: new Date(),
+        cryptoService,
+      });
+      const sim2Result = DebateSimulation.create({
+        topic: 'Second',
+        createdAt: new Date(),
+        cryptoService,
+      });
 
       expect(sim1Result.isOk()).toBe(true);
       expect(sim2Result.isOk()).toBe(true);
@@ -429,7 +452,11 @@ describe('Checkout Workflow Integration Tests', () => {
 
     it('should preserve HEAD file across repository instances', async () => {
       // Create and checkout simulation
-      const simResult = DebateSimulation.create({ topic: 'Persistent', createdAt: new Date(), cryptoService });
+      const simResult = DebateSimulation.create({
+        topic: 'Persistent',
+        createdAt: new Date(),
+        cryptoService,
+      });
       expect(simResult.isOk()).toBe(true);
 
       await simulationRepo.save(simResult.value);
@@ -437,7 +464,10 @@ describe('Checkout Workflow Integration Tests', () => {
 
       // Create new repository instance pointing to same directory
       const newStorage = new ObjectStorage(testDir);
-      const newSimulationRepo = new FileSimulationRepository(newStorage, testDir);
+      const newSimulationRepo = new FileSimulationRepository(
+        newStorage,
+        testDir
+      );
 
       // Should still get the same active simulation
       const activeResult = await newSimulationRepo.getActive();
@@ -466,7 +496,8 @@ describe('Checkout Workflow Integration Tests', () => {
 
     it('should verify simulation exists before setting as active', async () => {
       // Use a valid hex string that doesn't exist in storage
-      const fakeId = '1111111111111111111111111111111111111111111111111111111111111111' as SimulationId;
+      const fakeId =
+        '1111111111111111111111111111111111111111111111111111111111111111' as SimulationId;
 
       const switchResult = await simulationRepo.switchActive(fakeId);
       expect(switchResult.isErr()).toBe(true);

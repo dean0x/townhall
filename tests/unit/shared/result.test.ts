@@ -96,7 +96,10 @@ describe('Result Utilities', () => {
     it('should pass through Ok result unchanged', () => {
       const okResult = ok<string, Error>('success');
 
-      const mapped = mapError(okResult, () => new Error('should not be called'));
+      const mapped = mapError(
+        okResult,
+        () => new Error('should not be called')
+      );
 
       expect(mapped.isOk()).toBe(true);
       if (mapped.isOk()) {
@@ -107,7 +110,11 @@ describe('Result Utilities', () => {
 
   describe('combineResults', () => {
     it('should combine all Ok results into array', () => {
-      const results = [ok<number, Error>(1), ok<number, Error>(2), ok<number, Error>(3)];
+      const results = [
+        ok<number, Error>(1),
+        ok<number, Error>(2),
+        ok<number, Error>(3),
+      ];
 
       const combined = combineResults(results);
 
@@ -248,7 +255,9 @@ describe('Result Utilities', () => {
       expect(isResult('string')).toBe(false);
       expect(isResult(123)).toBe(false);
       expect(isResult({ isOk: true })).toBe(false);
-      expect(isResult({ isOk: 'not a function', isErr: 'not a function' })).toBe(false);
+      expect(
+        isResult({ isOk: 'not a function', isErr: 'not a function' })
+      ).toBe(false);
     });
 
     it('should return false for objects with similar structure but wrong types', () => {

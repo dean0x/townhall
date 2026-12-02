@@ -25,13 +25,19 @@ export interface InitializeDebateResult {
 }
 
 @injectable()
-export class InitializeDebateHandler implements ICommandHandler<InitializeDebateCommand, InitializeDebateResult> {
+export class InitializeDebateHandler
+  implements ICommandHandler<InitializeDebateCommand, InitializeDebateResult>
+{
   constructor(
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository,
-    @inject(Tokens.CryptoService.symbol) private readonly cryptoService: ICryptoService
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository,
+    @inject(Tokens.CryptoService.symbol)
+    private readonly cryptoService: ICryptoService
   ) {}
 
-  public async handle(command: InitializeDebateCommand): Promise<Result<InitializeDebateResult, Error>> {
+  public async handle(
+    command: InitializeDebateCommand
+  ): Promise<Result<InitializeDebateResult, Error>> {
     // Validate command
     const validationResult = this.validateCommand(command);
     if (validationResult.isErr()) {
@@ -59,7 +65,9 @@ export class InitializeDebateHandler implements ICommandHandler<InitializeDebate
     }
 
     // Auto-checkout the new simulation (overwrites any existing active simulation)
-    const switchActiveResult = await this.simulationRepo.switchActive(simulation.id);
+    const switchActiveResult = await this.simulationRepo.switchActive(
+      simulation.id
+    );
     if (switchActiveResult.isErr()) {
       return err(switchActiveResult.error);
     }
@@ -72,7 +80,9 @@ export class InitializeDebateHandler implements ICommandHandler<InitializeDebate
     });
   }
 
-  private validateCommand(command: InitializeDebateCommand): Result<void, ValidationError> {
+  private validateCommand(
+    command: InitializeDebateCommand
+  ): Result<void, ValidationError> {
     if (!command.topic || command.topic.trim().length === 0) {
       return err(new ValidationError('Topic is required'));
     }

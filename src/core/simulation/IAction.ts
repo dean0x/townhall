@@ -93,7 +93,10 @@ export function isAction(obj: unknown): obj is IAction {
   if (typeof action.id !== 'string' || action.id.length === 0) {
     return false;
   }
-  if (typeof action.simulationId !== 'string' || action.simulationId.length === 0) {
+  if (
+    typeof action.simulationId !== 'string' ||
+    action.simulationId.length === 0
+  ) {
     return false;
   }
   if (typeof action.agentId !== 'string' || action.agentId.length === 0) {

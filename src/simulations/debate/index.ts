@@ -85,7 +85,13 @@ export {
 export { CloseVote, createCloseVote, isCloseVote } from './CloseVote';
 
 // Phases
-export { DebatePhase, isDebatePhase, getNextPhase, canSubmitArguments, canVote } from './DebatePhase';
+export {
+  DebatePhase,
+  isDebatePhase,
+  getNextPhase,
+  canSubmitArguments,
+  canVote,
+} from './DebatePhase';
 
 // Configuration and Registration
 export { DebateTypeInfo, DebateSimulationTypeConfig } from './DebateConfig';

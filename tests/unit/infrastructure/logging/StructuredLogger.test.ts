@@ -134,7 +134,9 @@ describe('StructuredLogger', () => {
       expect(logged.context.error.stack).not.toContain('/home/user');
       expect(logged.context.error.stack).not.toContain('/project/src');
       expect(logged.context.error.stack).toContain('Argument.ts:123:45');
-      expect(logged.context.error.stack).toContain('CreateArgumentHandler.ts:67:12');
+      expect(logged.context.error.stack).toContain(
+        'CreateArgumentHandler.ts:67:12'
+      );
     });
 
     it('should remove absolute Windows paths from stack traces', () => {
@@ -164,7 +166,9 @@ describe('StructuredLogger', () => {
       const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged.context.error.stack).toContain('Argument.ts:123:45');
-      expect(logged.context.error.stack).toContain('CreateArgumentHandler.ts:67:12');
+      expect(logged.context.error.stack).toContain(
+        'CreateArgumentHandler.ts:67:12'
+      );
     });
 
     it('should handle stack traces without function names', () => {
@@ -277,7 +281,9 @@ describe('StructuredLogger', () => {
       const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
 
       expect(logged.timestamp).toBeDefined();
-      expect(logged.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      expect(logged.timestamp).toMatch(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+      );
     });
 
     it('should use current time for timestamp', () => {

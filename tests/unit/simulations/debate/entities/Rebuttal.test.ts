@@ -4,7 +4,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { Rebuttal, CreateRebuttalParams, ArgumentType, ArgumentIdGenerator } from '../../../../../src/simulations/debate';
+import {
+  Rebuttal,
+  CreateRebuttalParams,
+  ArgumentType,
+  ArgumentIdGenerator,
+} from '../../../../../src/simulations/debate';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
@@ -14,17 +19,31 @@ import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 describe('Rebuttal Entity', () => {
   const cryptoService = new MockCryptoService();
   const mockAgentId = AgentIdGenerator.generate(cryptoService);
-  const mockSimulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('test', '2025-01-26T10:00:00.000Z', cryptoService));
+  const mockSimulationId = expectOk(
+    SimulationIdGenerator.fromTopicAndTimestamp(
+      'test',
+      '2025-01-26T10:00:00.000Z',
+      cryptoService
+    )
+  );
   const mockTimestamp = TimestampGenerator.now();
-  const mockTargetArgumentId = ArgumentIdGenerator.fromContent('target-argument', cryptoService);
+  const mockTargetArgumentId = ArgumentIdGenerator.fromContent(
+    'target-argument',
+    cryptoService
+  );
 
-  const createBaseRebuttalParams = (rebuttalType: 'logical' | 'empirical' | 'methodological'): CreateRebuttalParams => ({
+  const createBaseRebuttalParams = (
+    rebuttalType: 'logical' | 'empirical' | 'methodological'
+  ): CreateRebuttalParams => ({
     agentId: mockAgentId,
     type: ArgumentType.DEDUCTIVE,
     content: {
       text: 'I challenge your argument on logical grounds.',
       structure: {
-        premises: ['Your premise A is flawed', 'Your conclusion does not follow'],
+        premises: [
+          'Your premise A is flawed',
+          'Your conclusion does not follow',
+        ],
         conclusion: 'Your argument is invalid',
       },
     },
@@ -107,7 +126,9 @@ describe('Rebuttal Entity', () => {
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
         expect(result.error.message).toContain('Invalid rebuttal type');
-        expect(result.error.message).toContain('logical, empirical, methodological');
+        expect(result.error.message).toContain(
+          'logical, empirical, methodological'
+        );
       }
     });
 
@@ -121,7 +142,9 @@ describe('Rebuttal Entity', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toBe('Target argument ID is required for rebuttals');
+        expect(result.error.message).toBe(
+          'Target argument ID is required for rebuttals'
+        );
       }
     });
 
@@ -135,7 +158,9 @@ describe('Rebuttal Entity', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toBe('Target argument ID is required for rebuttals');
+        expect(result.error.message).toBe(
+          'Target argument ID is required for rebuttals'
+        );
       }
     });
   });
@@ -150,7 +175,10 @@ describe('Rebuttal Entity', () => {
         const rebuttal = result.value;
         expect(rebuttal.isRebuttalTo(mockTargetArgumentId)).toBe(true);
 
-        const otherArgumentId = ArgumentIdGenerator.fromContent('different-argument', cryptoService);
+        const otherArgumentId = ArgumentIdGenerator.fromContent(
+          'different-argument',
+          cryptoService
+        );
         expect(rebuttal.isRebuttalTo(otherArgumentId)).toBe(false);
       }
     });
@@ -201,7 +229,11 @@ describe('Rebuttal Entity', () => {
 
   describe('Rebuttal type validation', () => {
     it('should accept all valid rebuttal types', () => {
-      const validTypes: Array<'logical' | 'empirical' | 'methodological'> = ['logical', 'empirical', 'methodological'];
+      const validTypes: Array<'logical' | 'empirical' | 'methodological'> = [
+        'logical',
+        'empirical',
+        'methodological',
+      ];
 
       for (const type of validTypes) {
         const params = createBaseRebuttalParams(type);
@@ -215,7 +247,13 @@ describe('Rebuttal Entity', () => {
     });
 
     it('should reject rebuttal types not in valid list', () => {
-      const invalidTypes = ['strategic', 'rhetorical', 'ad-hominem', 'strawman', ''];
+      const invalidTypes = [
+        'strategic',
+        'rhetorical',
+        'ad-hominem',
+        'strawman',
+        '',
+      ];
 
       for (const type of invalidTypes) {
         const params = {
@@ -266,7 +304,10 @@ describe('Rebuttal Entity', () => {
       const params1 = createBaseRebuttalParams('logical');
       const params2 = {
         ...createBaseRebuttalParams('logical'),
-        targetArgumentId: ArgumentIdGenerator.fromContent('different-target', cryptoService),
+        targetArgumentId: ArgumentIdGenerator.fromContent(
+          'different-target',
+          cryptoService
+        ),
       };
 
       const result1 = Rebuttal.create(params1, cryptoService);

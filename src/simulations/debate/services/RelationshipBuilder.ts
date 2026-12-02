@@ -74,7 +74,9 @@ export type DebateActionSource = Argument | Rebuttal | Concession;
  * const result = builder.createRelationship(rebuttal, targetArgument, 'rebuts');
  * ```
  */
-export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSource, Argument, RelationType> {
+export class RelationshipBuilder
+  implements IRelationshipBuilder<DebateActionSource, Argument, RelationType>
+{
   private readonly graph: RelationshipGraph;
 
   constructor() {
@@ -102,13 +104,21 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
     switch (type) {
       case 'rebuts':
         if (!this.isRebuttal(source)) {
-          return err(new BusinessRuleError('Rebuts relationship requires a Rebuttal source'));
+          return err(
+            new BusinessRuleError(
+              'Rebuts relationship requires a Rebuttal source'
+            )
+          );
         }
         result = this.createRebuttalRelationship(source, target);
         break;
       case 'concedes_to':
         if (!this.isConcession(source)) {
-          return err(new BusinessRuleError('Concedes_to relationship requires a Concession source'));
+          return err(
+            new BusinessRuleError(
+              'Concedes_to relationship requires a Concession source'
+            )
+          );
         }
         result = this.createConcessionRelationship(source, target);
         break;
@@ -121,8 +131,9 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
 
     // Convert ArgumentRelationship to SingleTargetRelationship
     // ArgumentId is structurally compatible with ActionId (both are branded strings)
-    return result.map(rel => ({
-      fromId: rel.fromId as unknown as SingleTargetRelationship<RelationType>['fromId'],
+    return result.map((rel) => ({
+      fromId:
+        rel.fromId as unknown as SingleTargetRelationship<RelationType>['fromId'],
       toId: rel.toId as unknown as SingleTargetRelationship<RelationType>['toId'],
       type: rel.type,
       ...(rel.strength !== undefined && { strength: rel.strength }),
@@ -149,21 +160,26 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
    * ArgumentRelationship format (toId single value) for backwards compatibility.
    */
   public detectCircularReferences(
-    relationships: readonly (IRelationship<RelationType> | ArgumentRelationship)[]
+    relationships: readonly (
+      | IRelationship<RelationType>
+      | ArgumentRelationship
+    )[]
   ): Result<void, BusinessRuleError> {
     // Convert ArgumentRelationship to IRelationship if needed
-    const normalized: IRelationship<RelationType>[] = relationships.map(rel => {
-      if ('toIds' in rel) {
-        return rel;
+    const normalized: IRelationship<RelationType>[] = relationships.map(
+      (rel) => {
+        if ('toIds' in rel) {
+          return rel;
+        }
+        // Convert single toId to toIds array
+        return {
+          fromId: rel.fromId as unknown as ActionId,
+          toIds: [rel.toId as unknown as ActionId],
+          type: rel.type,
+          ...(rel.strength !== undefined && { strength: rel.strength }),
+        };
       }
-      // Convert single toId to toIds array
-      return {
-        fromId: rel.fromId as unknown as ActionId,
-        toIds: [rel.toId as unknown as ActionId],
-        type: rel.type,
-        ...(rel.strength !== undefined && { strength: rel.strength }),
-      };
-    });
+    );
     return this.graph.detectCycles(normalized);
   }
 
@@ -180,7 +196,10 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
     targetArgument: Argument
   ): Result<ArgumentRelationship, BusinessRuleError> {
     // Validate business rules
-    const validationResult = this.validateRebuttalRules(rebuttal, targetArgument);
+    const validationResult = this.validateRebuttalRules(
+      rebuttal,
+      targetArgument
+    );
     if (validationResult.isErr()) {
       return propagateError(validationResult);
     }
@@ -198,7 +217,10 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
     targetArgument: Argument
   ): Result<ArgumentRelationship, BusinessRuleError> {
     // Validate business rules
-    const validationResult = this.validateConcessionRules(concession, targetArgument);
+    const validationResult = this.validateConcessionRules(
+      concession,
+      targetArgument
+    );
     if (validationResult.isErr()) {
       return propagateError(validationResult);
     }
@@ -225,7 +247,10 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
     _allArguments: Argument[],
     relationships: ArgumentRelationship[]
   ): RelationshipChain {
-    const chainRelationships = this.findRelationshipChain(rootArgument.id, relationships);
+    const chainRelationships = this.findRelationshipChain(
+      rootArgument.id,
+      relationships
+    );
 
     return {
       root: rootArgument,
@@ -246,8 +271,8 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
     relationships: ArgumentRelationship[]
   ): ArgumentId[] {
     return relationships
-      .filter(rel => rel.toId === argumentId && rel.type === 'rebuts')
-      .map(rel => rel.fromId);
+      .filter((rel) => rel.toId === argumentId && rel.type === 'rebuts')
+      .map((rel) => rel.fromId);
   }
 
   /**
@@ -262,8 +287,8 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
     relationships: ArgumentRelationship[]
   ): ArgumentId[] {
     return relationships
-      .filter(rel => rel.toId === argumentId && rel.type === 'concedes_to')
-      .map(rel => rel.fromId);
+      .filter((rel) => rel.toId === argumentId && rel.type === 'concedes_to')
+      .map((rel) => rel.fromId);
   }
 
   private validateRebuttalRules(
@@ -272,12 +297,18 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
   ): Result<void, BusinessRuleError> {
     // Cannot rebut own argument
     if (rebuttal.agentId === targetArgument.agentId) {
-      return err(new BusinessRuleError('Agents cannot rebut their own arguments'));
+      return err(
+        new BusinessRuleError('Agents cannot rebut their own arguments')
+      );
     }
 
     // Must be in same simulation
     if (rebuttal.simulationId !== targetArgument.simulationId) {
-      return err(new BusinessRuleError('Rebuttal must target argument in same simulation'));
+      return err(
+        new BusinessRuleError(
+          'Rebuttal must target argument in same simulation'
+        )
+      );
     }
 
     return ok(undefined);
@@ -289,32 +320,50 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
   ): Result<void, BusinessRuleError> {
     // Cannot concede to own argument
     if (concession.agentId === targetArgument.agentId) {
-      return err(new BusinessRuleError('Agents cannot concede to their own arguments'));
+      return err(
+        new BusinessRuleError('Agents cannot concede to their own arguments')
+      );
     }
 
     // Must be in same simulation
     if (concession.simulationId !== targetArgument.simulationId) {
-      return err(new BusinessRuleError('Concession must target argument in same simulation'));
+      return err(
+        new BusinessRuleError(
+          'Concession must target argument in same simulation'
+        )
+      );
     }
 
     return ok(undefined);
   }
 
-  private calculateRebuttalStrength(rebuttal: Rebuttal, targetArgument: Argument): number {
+  private calculateRebuttalStrength(
+    rebuttal: Rebuttal,
+    targetArgument: Argument
+  ): number {
     // Basic strength calculation based on argument types and content
     let strength = 0.5; // Base strength
 
     // Type-specific strength adjustments
-    if (rebuttal.rebuttalType === 'empirical' && targetArgument.type === 'empirical') {
+    if (
+      rebuttal.rebuttalType === 'empirical' &&
+      targetArgument.type === 'empirical'
+    ) {
       strength += 0.2; // Empirical vs empirical is stronger
     }
 
-    if (rebuttal.rebuttalType === 'logical' && targetArgument.type === 'deductive') {
+    if (
+      rebuttal.rebuttalType === 'logical' &&
+      targetArgument.type === 'deductive'
+    ) {
       strength += 0.2; // Logical rebuttal of deductive argument
     }
 
     // Content length factor (longer rebuttals might be more thorough)
-    const contentRatio = Math.min(rebuttal.content.text.length / targetArgument.content.text.length, 2);
+    const contentRatio = Math.min(
+      rebuttal.content.text.length / targetArgument.content.text.length,
+      2
+    );
     strength += (contentRatio - 1) * 0.1;
 
     return Math.max(0, Math.min(1, strength));
@@ -356,11 +405,18 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
 
     visited.add(currentId);
 
-    const directRelationships = relationships.filter(rel => rel.fromId === currentId);
+    const directRelationships = relationships.filter(
+      (rel) => rel.fromId === currentId
+    );
 
     for (const relationship of directRelationships) {
       chain.push(relationship);
-      this.buildChainRecursive(relationship.toId, relationships, chain, visited);
+      this.buildChainRecursive(
+        relationship.toId,
+        relationships,
+        chain,
+        visited
+      );
     }
   }
 
@@ -413,7 +469,11 @@ export class RelationshipBuilder implements IRelationshipBuilder<DebateActionSou
   ): Result<ArgumentRelationship, BusinessRuleError> {
     // Validate same simulation
     if (source.simulationId !== target.simulationId) {
-      return err(new BusinessRuleError(`${type} relationship must target argument in same simulation`));
+      return err(
+        new BusinessRuleError(
+          `${type} relationship must target argument in same simulation`
+        )
+      );
     }
 
     return ok({

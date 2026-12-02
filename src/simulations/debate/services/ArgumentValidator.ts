@@ -7,7 +7,11 @@
 import { Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
 import { ArgumentType } from '../value-objects/ArgumentType';
-import { DeductiveStructure, InductiveStructure, EmpiricalStructure } from '../entities/Argument';
+import {
+  DeductiveStructure,
+  InductiveStructure,
+  EmpiricalStructure,
+} from '../entities/Argument';
 
 export class ArgumentValidator {
   /**
@@ -17,18 +21,27 @@ export class ArgumentValidator {
    * @param structure - The deductive structure with premises and conclusion
    * @returns Ok if valid, Err with ValidationError describing the issue
    */
-  public validateDeductive(structure: DeductiveStructure): Result<void, ValidationError> {
+  public validateDeductive(
+    structure: DeductiveStructure
+  ): Result<void, ValidationError> {
     if (!structure.premises || structure.premises.length < 2) {
-      return err(new ValidationError('Deductive arguments require at least 2 premises'));
+      return err(
+        new ValidationError('Deductive arguments require at least 2 premises')
+      );
     }
 
     if (!structure.conclusion || structure.conclusion.trim().length === 0) {
-      return err(new ValidationError('Deductive arguments require a conclusion'));
+      return err(
+        new ValidationError('Deductive arguments require a conclusion')
+      );
     }
 
     // Check for empty premises
     for (let i = 0; i < structure.premises.length; i++) {
-      if (!structure.premises[i] || structure.premises[i]!.trim().length === 0) {
+      if (
+        !structure.premises[i] ||
+        structure.premises[i]!.trim().length === 0
+      ) {
         return err(new ValidationError(`Premise ${i + 1} cannot be empty`));
       }
     }
@@ -44,22 +57,39 @@ export class ArgumentValidator {
    * @param structure - The inductive structure with observations and generalization
    * @returns Ok if valid, Err with ValidationError describing the issue
    */
-  public validateInductive(structure: InductiveStructure): Result<void, ValidationError> {
+  public validateInductive(
+    structure: InductiveStructure
+  ): Result<void, ValidationError> {
     if (!structure.observations || structure.observations.length < 2) {
-      return err(new ValidationError('Inductive arguments require at least 2 observations'));
+      return err(
+        new ValidationError(
+          'Inductive arguments require at least 2 observations'
+        )
+      );
     }
 
-    if (!structure.generalization || structure.generalization.trim().length === 0) {
-      return err(new ValidationError('Inductive arguments require a generalization'));
+    if (
+      !structure.generalization ||
+      structure.generalization.trim().length === 0
+    ) {
+      return err(
+        new ValidationError('Inductive arguments require a generalization')
+      );
     }
 
-    if (structure.confidence !== undefined && (structure.confidence < 0 || structure.confidence > 1)) {
+    if (
+      structure.confidence !== undefined &&
+      (structure.confidence < 0 || structure.confidence > 1)
+    ) {
       return err(new ValidationError('Confidence must be between 0 and 1'));
     }
 
     // Check for empty observations
     for (let i = 0; i < structure.observations.length; i++) {
-      if (!structure.observations[i] || structure.observations[i]!.trim().length === 0) {
+      if (
+        !structure.observations[i] ||
+        structure.observations[i]!.trim().length === 0
+      ) {
         return err(new ValidationError(`Observation ${i + 1} cannot be empty`));
       }
     }
@@ -75,9 +105,15 @@ export class ArgumentValidator {
    * @param structure - The empirical structure with evidence and claim
    * @returns Ok if valid, Err with ValidationError describing the issue
    */
-  public validateEmpirical(structure: EmpiricalStructure): Result<void, ValidationError> {
+  public validateEmpirical(
+    structure: EmpiricalStructure
+  ): Result<void, ValidationError> {
     if (!structure.evidence || structure.evidence.length === 0) {
-      return err(new ValidationError('Empirical arguments require at least one piece of evidence'));
+      return err(
+        new ValidationError(
+          'Empirical arguments require at least one piece of evidence'
+        )
+      );
     }
 
     if (!structure.claim || structure.claim.trim().length === 0) {
@@ -92,11 +128,15 @@ export class ArgumentValidator {
       }
 
       if (!evidence.source || evidence.source.trim().length === 0) {
-        return err(new ValidationError(`Evidence item ${i + 1} must have a source`));
+        return err(
+          new ValidationError(`Evidence item ${i + 1} must have a source`)
+        );
       }
 
       if (!evidence.relevance || evidence.relevance.trim().length === 0) {
-        return err(new ValidationError(`Evidence item ${i + 1} must specify relevance`));
+        return err(
+          new ValidationError(`Evidence item ${i + 1} must specify relevance`)
+        );
       }
     }
 
@@ -116,7 +156,9 @@ export class ArgumentValidator {
     }
 
     if (text.length > 10000) {
-      return err(new ValidationError('Argument text cannot exceed 10000 characters'));
+      return err(
+        new ValidationError('Argument text cannot exceed 10000 characters')
+      );
     }
 
     return ok(undefined);
@@ -147,16 +189,24 @@ export class ArgumentValidator {
     }
   }
 
-  private checkDeductiveConsistency(structure: DeductiveStructure): Result<void, ValidationError> {
+  private checkDeductiveConsistency(
+    structure: DeductiveStructure
+  ): Result<void, ValidationError> {
     // Basic circular reasoning detection
     const allStatements = [...structure.premises, structure.conclusion];
-    const normalizedStatements = allStatements.map(s => s.toLowerCase().trim());
+    const normalizedStatements = allStatements.map((s) =>
+      s.toLowerCase().trim()
+    );
 
     // Check if conclusion appears in premises (circular reasoning)
     const conclusionNormalized = structure.conclusion.toLowerCase().trim();
     for (const premise of structure.premises) {
       if (premise.toLowerCase().trim() === conclusionNormalized) {
-        return err(new ValidationError('Circular reasoning detected: conclusion appears as premise'));
+        return err(
+          new ValidationError(
+            'Circular reasoning detected: conclusion appears as premise'
+          )
+        );
       }
     }
 
@@ -177,33 +227,47 @@ export class ArgumentValidator {
       return ok(undefined);
     }
 
-    return err(new ValidationError('Conclusion does not logically follow from premises'));
+    return err(
+      new ValidationError('Conclusion does not logically follow from premises')
+    );
   }
 
-  private checkInductiveConsistency(structure: InductiveStructure): Result<void, ValidationError> {
+  private checkInductiveConsistency(
+    structure: InductiveStructure
+  ): Result<void, ValidationError> {
     // Check if generalization is overly broad compared to observations
     const observationCount = structure.observations.length;
     const generalization = structure.generalization.toLowerCase();
 
     if (observationCount < 3 && generalization.includes('all')) {
-      return err(new ValidationError('Generalization "all" requires more observations for stronger induction'));
+      return err(
+        new ValidationError(
+          'Generalization "all" requires more observations for stronger induction'
+        )
+      );
     }
 
     return ok(undefined);
   }
 
-  private checkEmpiricalConsistency(structure: EmpiricalStructure): Result<void, ValidationError> {
+  private checkEmpiricalConsistency(
+    structure: EmpiricalStructure
+  ): Result<void, ValidationError> {
     // Check if claim is supported by evidence
     const claim = structure.claim.toLowerCase();
     const hasNumericClaim = /\d+%?/.test(claim);
 
     if (hasNumericClaim) {
-      const hasQuantitativeEvidence = structure.evidence.some(e =>
-        /\d+%?/.test(e.source.toLowerCase()) || /study|research|data/i.test(e.source)
+      const hasQuantitativeEvidence = structure.evidence.some(
+        (e) =>
+          /\d+%?/.test(e.source.toLowerCase()) ||
+          /study|research|data/i.test(e.source)
       );
 
       if (!hasQuantitativeEvidence) {
-        return err(new ValidationError('Numeric claims require quantitative evidence'));
+        return err(
+          new ValidationError('Numeric claims require quantitative evidence')
+        );
       }
     }
 
@@ -212,7 +276,11 @@ export class ArgumentValidator {
 
   private areContradictory(statement1: string, statement2: string): boolean {
     // Very basic contradiction detection
-    if (statement1.includes('not') && statement2.replace('not', '').trim() === statement1.replace('not', '').trim()) {
+    if (
+      statement1.includes('not') &&
+      statement2.replace('not', '').trim() ===
+        statement1.replace('not', '').trim()
+    ) {
       return true;
     }
     return false;
@@ -220,7 +288,7 @@ export class ArgumentValidator {
 
   private hasBasicLogicalFlow(structure: DeductiveStructure): boolean {
     // Very basic logical flow detection for common patterns
-    const premises = structure.premises.map(p => p.toLowerCase());
+    const premises = structure.premises.map((p) => p.toLowerCase());
     // Note: conclusion is validated elsewhere; this function focuses on premise patterns
 
     // Modus ponens pattern: "If A then B" + "A" → "B"
@@ -231,8 +299,12 @@ export class ArgumentValidator {
     }
 
     // Syllogism pattern: subject-predicate relationships
-    const hasGeneralPremise = premises.some(p => p.includes('all') || p.includes('every'));
-    const hasSpecificPremise = premises.some(p => !p.includes('all') && !p.includes('every'));
+    const hasGeneralPremise = premises.some(
+      (p) => p.includes('all') || p.includes('every')
+    );
+    const hasSpecificPremise = premises.some(
+      (p) => !p.includes('all') && !p.includes('every')
+    );
 
     if (hasGeneralPremise && hasSpecificPremise) {
       return true; // Basic syllogism structure

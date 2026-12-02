@@ -7,13 +7,20 @@ import 'reflect-metadata';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CreateArgumentHandler } from '../../../../src/application/handlers/CreateArgumentHandler';
 import { CreateArgumentCommand } from '../../../../src/application/commands/CreateArgumentCommand';
-import type { IDebateRepository, IArgumentRepository } from '../../../../src/simulations/debate/repositories';
+import type {
+  IDebateRepository,
+  IArgumentRepository,
+} from '../../../../src/simulations/debate/repositories';
 import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
 import { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
 import { ArgumentValidator } from '../../../../src/simulations/debate';
 import { ICryptoService } from '../../../../src/core/services/ICryptoService';
 import { ok, err } from '../../../../src/shared/result';
-import { ValidationError, NotFoundError, StorageError } from '../../../../src/shared/errors';
+import {
+  ValidationError,
+  NotFoundError,
+  StorageError,
+} from '../../../../src/shared/errors';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 import { DebateSimulation } from '../../../../src/simulations/debate';
@@ -91,13 +98,21 @@ describe('CreateArgumentHandler', () => {
   describe('Successful argument creation', () => {
     it('should create deductive argument successfully', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const simulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now(), cryptoService));
+      const simulationId = expectOk(
+        SimulationIdGenerator.fromTopicAndTimestamp(
+          'Test',
+          TimestampGenerator.now(),
+          cryptoService
+        )
+      );
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -141,11 +156,13 @@ describe('CreateArgumentHandler', () => {
     it('should create inductive argument successfully', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -182,11 +199,13 @@ describe('CreateArgumentHandler', () => {
     it('should create empirical argument successfully', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -205,8 +224,14 @@ describe('CreateArgumentHandler', () => {
           structure: {
             claim: 'Climate is changing',
             evidence: [
-              { source: 'NOAA Temperature Records', relevance: 'Shows rising global temperatures' },
-              { source: 'Sea Level Rise Studies', relevance: 'Demonstrates ocean expansion' }
+              {
+                source: 'NOAA Temperature Records',
+                relevance: 'Shows rising global temperatures',
+              },
+              {
+                source: 'Sea Level Rise Studies',
+                relevance: 'Demonstrates ocean expansion',
+              },
             ],
             methodology: 'Statistical analysis of long-term climate data',
           },
@@ -226,11 +251,13 @@ describe('CreateArgumentHandler', () => {
     it('should add participant to simulation on first argument', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -335,11 +362,13 @@ describe('CreateArgumentHandler', () => {
     it('should fail when debate is not active', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
       // Transition to closed
       simulation = simulation.transitionTo('closed');
 
@@ -371,18 +400,22 @@ describe('CreateArgumentHandler', () => {
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
-        expect(result.error.message).toContain('Cannot add arguments to closed debate');
+        expect(result.error.message).toContain(
+          'Cannot add arguments to closed debate'
+        );
       }
     });
 
     it('should fail with invalid deductive structure', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -421,11 +454,13 @@ describe('CreateArgumentHandler', () => {
     it('should handle argument save failure', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,
@@ -462,11 +497,13 @@ describe('CreateArgumentHandler', () => {
     it('should handle simulation update failure', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       const agent = Agent.create({
         id: agentId,

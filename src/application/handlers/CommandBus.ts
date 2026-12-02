@@ -13,7 +13,10 @@ export interface ICommandHandler<TCommand, TResult> {
 }
 
 export interface ICommandBus {
-  execute<TCommand, TResult>(command: TCommand, commandName?: string): Promise<Result<TResult, Error>>;
+  execute<TCommand, TResult>(
+    command: TCommand,
+    commandName?: string
+  ): Promise<Result<TResult, Error>>;
 }
 
 @injectable()
@@ -27,20 +30,28 @@ export class CommandBus implements ICommandBus {
     this.handlers.set(commandName, handler);
   }
 
-  public async execute<TCommand, TResult>(command: TCommand, commandName?: string): Promise<Result<TResult, Error>> {
-    const name = commandName || (command as any).constructor?.name || 'UnknownCommand';
+  public async execute<TCommand, TResult>(
+    command: TCommand,
+    commandName?: string
+  ): Promise<Result<TResult, Error>> {
+    const name =
+      commandName || (command as any).constructor?.name || 'UnknownCommand';
     const handler = this.handlers.get(name);
 
     if (!handler) {
-      return err(new InternalError(`No handler registered for command: ${name}`));
+      return err(
+        new InternalError(`No handler registered for command: ${name}`)
+      );
     }
 
     try {
       return await handler.handle(command);
     } catch (error) {
-      return err(new InternalError(
-        `Command handler failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-      ));
+      return err(
+        new InternalError(
+          `Command handler failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        )
+      );
     }
   }
 }

@@ -56,21 +56,41 @@ export class RebuttalCommand extends BaseCommand {
 
   protected setupOptions(command: Command): void {
     command
-      .requiredOption('--target <id>', 'Target argument ID (full hash or short hash)')
+      .requiredOption(
+        '--target <id>',
+        'Target argument ID (full hash or short hash)'
+      )
       .requiredOption('--agent <id>', 'Agent ID submitting the rebuttal')
-      .requiredOption('--type <type>', 'Rebuttal type: logical, empirical, or methodological')
-      .requiredOption('--argument-type <type>', 'Argument type: deductive, inductive, or empirical')
+      .requiredOption(
+        '--type <type>',
+        'Rebuttal type: logical, empirical, or methodological'
+      )
+      .requiredOption(
+        '--argument-type <type>',
+        'Argument type: deductive, inductive, or empirical'
+      )
       .requiredOption('--summary <text>', 'Brief summary of the rebuttal')
-      .option('--premise <premise...>', 'Premises supporting the rebuttal (multiple allowed)')
+      .option(
+        '--premise <premise...>',
+        'Premises supporting the rebuttal (multiple allowed)'
+      )
       .option('--conclusion <text>', 'Conclusion (for deductive arguments)')
       .option('--pattern <text>', 'Pattern observed (for inductive arguments)')
-      .option('--probability <number>', 'Probability estimate 0-1 (for inductive arguments)')
+      .option(
+        '--probability <number>',
+        'Probability estimate 0-1 (for inductive arguments)'
+      )
       .option('--hypothesis <text>', 'Hypothesis (for empirical arguments)')
-      .option('--evidence <evidence...>', 'Supporting evidence (for empirical arguments)')
+      .option(
+        '--evidence <evidence...>',
+        'Supporting evidence (for empirical arguments)'
+      )
       .option('--confidence <number>', 'Confidence level (0-100)', '75');
   }
 
-  protected async validateOptions(options: RebuttalOptions): Promise<Result<ValidatedRebuttalOptions, ValidationError>> {
+  protected async validateOptions(
+    options: RebuttalOptions
+  ): Promise<Result<ValidatedRebuttalOptions, ValidationError>> {
     // Validate rebuttal type
     const rebuttalTypeResult = this.validateRebuttalType(options.type);
     if (rebuttalTypeResult.isErr()) {
@@ -107,10 +127,12 @@ export class RebuttalCommand extends BaseCommand {
     // Validate confidence
     const confidence = parseFloat(options.confidence || '75');
     if (isNaN(confidence) || confidence < 0 || confidence > 100) {
-      return err(new ValidationError(
-        'Confidence must be a number between 0 and 100',
-        'confidence'
-      ));
+      return err(
+        new ValidationError(
+          'Confidence must be a number between 0 and 100',
+          'confidence'
+        )
+      );
     }
 
     return ok({
@@ -123,7 +145,9 @@ export class RebuttalCommand extends BaseCommand {
     });
   }
 
-  protected async execute(validatedOptions: ValidatedRebuttalOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedRebuttalOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Submitting rebuttal', {
       target: validatedOptions.targetArgumentId,
       agent: validatedOptions.agentId,
@@ -138,7 +162,10 @@ export class RebuttalCommand extends BaseCommand {
       content: validatedOptions.content,
     };
 
-    const result = await this.commandBus.execute<SubmitRebuttalCommand, SubmitRebuttalResult>(command, 'SubmitRebuttalCommand');
+    const result = await this.commandBus.execute<
+      SubmitRebuttalCommand,
+      SubmitRebuttalResult
+    >(command, 'SubmitRebuttalCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -146,11 +173,11 @@ export class RebuttalCommand extends BaseCommand {
 
     const rebuttal = result.value;
     this.displaySuccess('Rebuttal submitted', {
-      'ID': `${rebuttal.argumentId.slice(0, 12)}... (short: ${rebuttal.shortHash})`,
-      'Target': validatedOptions.targetArgumentId.slice(0, 12) + '...',
-      'Type': validatedOptions.rebuttalType,
-      'Confidence': `${validatedOptions.confidence}%`,
-      'Timestamp': new Date(rebuttal.timestamp).toLocaleString(),
+      ID: `${rebuttal.argumentId.slice(0, 12)}... (short: ${rebuttal.shortHash})`,
+      Target: validatedOptions.targetArgumentId.slice(0, 12) + '...',
+      Type: validatedOptions.rebuttalType,
+      Confidence: `${validatedOptions.confidence}%`,
+      Timestamp: new Date(rebuttal.timestamp).toLocaleString(),
     });
 
     this.context.logger.info('Rebuttal submitted successfully', {
@@ -161,26 +188,42 @@ export class RebuttalCommand extends BaseCommand {
     return ok(undefined);
   }
 
-  private validateRebuttalType(type: string): Result<RebuttalType, ValidationError> {
-    const validTypes: RebuttalType[] = ['logical', 'empirical', 'methodological'];
+  private validateRebuttalType(
+    type: string
+  ): Result<RebuttalType, ValidationError> {
+    const validTypes: RebuttalType[] = [
+      'logical',
+      'empirical',
+      'methodological',
+    ];
     if (!validTypes.includes(type as RebuttalType)) {
-      return err(new ValidationError(
-        `Invalid rebuttal type. Must be one of: ${validTypes.join(', ')}`,
-        'type'
-      ));
+      return err(
+        new ValidationError(
+          `Invalid rebuttal type. Must be one of: ${validTypes.join(', ')}`,
+          'type'
+        )
+      );
     }
     return ok(type as RebuttalType);
   }
 
-  private validateArgumentType(type: string): Result<ArgumentType, ValidationError> {
-    const validTypes: ArgumentType[] = [ArgumentType.DEDUCTIVE, ArgumentType.INDUCTIVE, ArgumentType.EMPIRICAL];
+  private validateArgumentType(
+    type: string
+  ): Result<ArgumentType, ValidationError> {
+    const validTypes: ArgumentType[] = [
+      ArgumentType.DEDUCTIVE,
+      ArgumentType.INDUCTIVE,
+      ArgumentType.EMPIRICAL,
+    ];
     const typeValue = type.toLowerCase();
-    const matchedType = validTypes.find(t => t === typeValue);
+    const matchedType = validTypes.find((t) => t === typeValue);
     if (!matchedType) {
-      return err(new ValidationError(
-        `Invalid argument type. Must be one of: ${validTypes.join(', ')}`,
-        'argumentType'
-      ));
+      return err(
+        new ValidationError(
+          `Invalid argument type. Must be one of: ${validTypes.join(', ')}`,
+          'argumentType'
+        )
+      );
     }
     return ok(matchedType);
   }
@@ -189,7 +232,9 @@ export class RebuttalCommand extends BaseCommand {
     return AgentIdGenerator.fromString(agentId);
   }
 
-  private async validateTargetId(targetId: string): Promise<Result<ArgumentId, ValidationError>> {
+  private async validateTargetId(
+    targetId: string
+  ): Promise<Result<ArgumentId, ValidationError>> {
     // Try as full hash first
     const hashResult = ArgumentIdGenerator.fromHash(targetId);
     if (hashResult.isOk()) {
@@ -197,9 +242,14 @@ export class RebuttalCommand extends BaseCommand {
     }
 
     // Try short hash resolution via repository
-    const expandResult = await this.argumentRepository.expandShortHash(targetId);
+    const expandResult =
+      await this.argumentRepository.expandShortHash(targetId);
     if (expandResult.isErr()) {
-      return err(new ValidationError(`Invalid argument ID: ${targetId}. Must be a valid UUID or unambiguous short hash.`));
+      return err(
+        new ValidationError(
+          `Invalid argument ID: ${targetId}. Must be a valid UUID or unambiguous short hash.`
+        )
+      );
     }
     return ok(expandResult.value);
   }
@@ -216,26 +266,34 @@ export class RebuttalCommand extends BaseCommand {
       case 'empirical':
         return this.buildEmpiricalContent(options);
       default:
-        return err(new ValidationError(
-          `Unsupported argument type: ${argumentType}`,
-          'argumentType'
-        ));
+        return err(
+          new ValidationError(
+            `Unsupported argument type: ${argumentType}`,
+            'argumentType'
+          )
+        );
     }
   }
 
-  private buildDeductiveContent(options: RebuttalOptions): Result<ArgumentContent, ValidationError> {
+  private buildDeductiveContent(
+    options: RebuttalOptions
+  ): Result<ArgumentContent, ValidationError> {
     if (!options.premise || options.premise.length < 2) {
-      return err(new ValidationError(
-        'Deductive arguments require at least 2 premises',
-        'premise'
-      ));
+      return err(
+        new ValidationError(
+          'Deductive arguments require at least 2 premises',
+          'premise'
+        )
+      );
     }
 
     if (!options.conclusion) {
-      return err(new ValidationError(
-        'Deductive arguments require a conclusion',
-        'conclusion'
-      ));
+      return err(
+        new ValidationError(
+          'Deductive arguments require a conclusion',
+          'conclusion'
+        )
+      );
     }
 
     return ok({
@@ -247,27 +305,32 @@ export class RebuttalCommand extends BaseCommand {
     });
   }
 
-  private buildInductiveContent(options: RebuttalOptions): Result<ArgumentContent, ValidationError> {
+  private buildInductiveContent(
+    options: RebuttalOptions
+  ): Result<ArgumentContent, ValidationError> {
     if (!options.premise || options.premise.length < 2) {
-      return err(new ValidationError(
-        'Inductive arguments require at least 2 premises (observations)',
-        'premise'
-      ));
+      return err(
+        new ValidationError(
+          'Inductive arguments require at least 2 premises (observations)',
+          'premise'
+        )
+      );
     }
 
     if (!options.pattern) {
-      return err(new ValidationError(
-        'Inductive arguments require a pattern',
-        'pattern'
-      ));
+      return err(
+        new ValidationError('Inductive arguments require a pattern', 'pattern')
+      );
     }
 
     const confidence = parseFloat(options.probability || '0.75');
     if (isNaN(confidence) || confidence < 0 || confidence > 1) {
-      return err(new ValidationError(
-        'Probability must be between 0 and 1',
-        'probability'
-      ));
+      return err(
+        new ValidationError(
+          'Probability must be between 0 and 1',
+          'probability'
+        )
+      );
     }
 
     return ok({
@@ -280,22 +343,28 @@ export class RebuttalCommand extends BaseCommand {
     });
   }
 
-  private buildEmpiricalContent(options: RebuttalOptions): Result<ArgumentContent, ValidationError> {
+  private buildEmpiricalContent(
+    options: RebuttalOptions
+  ): Result<ArgumentContent, ValidationError> {
     if (!options.hypothesis) {
-      return err(new ValidationError(
-        'Empirical arguments require a hypothesis',
-        'hypothesis'
-      ));
+      return err(
+        new ValidationError(
+          'Empirical arguments require a hypothesis',
+          'hypothesis'
+        )
+      );
     }
 
     if (!options.evidence || options.evidence.length === 0) {
-      return err(new ValidationError(
-        'Empirical arguments require at least one evidence source',
-        'evidence'
-      ));
+      return err(
+        new ValidationError(
+          'Empirical arguments require at least one evidence source',
+          'evidence'
+        )
+      );
     }
 
-    const evidence = options.evidence.map(source => ({
+    const evidence = options.evidence.map((source) => ({
       source,
       relevance: 'Supporting evidence for empirical rebuttal',
     }));

@@ -26,11 +26,12 @@ export class CheckoutCommand extends BaseCommand {
   }
 
   protected setupOptions(command: Command): void {
-    command
-      .argument('<simulation-id>', 'Simulation ID to switch to');
+    command.argument('<simulation-id>', 'Simulation ID to switch to');
   }
 
-  protected validateOptions(rawOptions: unknown): Result<ValidatedCheckoutOptions, ValidationError> {
+  protected validateOptions(
+    rawOptions: unknown
+  ): Result<ValidatedCheckoutOptions, ValidationError> {
     // When using argument('<simulation-id>'), Commander passes it as args[0]
     // BaseCommand extracts it as the first parameter
     let simulationId: string;
@@ -39,17 +40,17 @@ export class CheckoutCommand extends BaseCommand {
       simulationId = rawOptions;
     } else if (typeof rawOptions === 'object' && rawOptions !== null) {
       const opts = rawOptions as Record<string, unknown>;
-      simulationId = typeof opts.simulationId === 'string' ? opts.simulationId : '';
+      simulationId =
+        typeof opts.simulationId === 'string' ? opts.simulationId : '';
     } else {
       simulationId = '';
     }
 
     // Validate simulation ID format
     if (!simulationId || simulationId.trim().length === 0) {
-      return err(new ValidationError(
-        'Simulation ID is required',
-        'simulationId'
-      ));
+      return err(
+        new ValidationError('Simulation ID is required', 'simulationId')
+      );
     }
 
     // SimulationId is just a string type alias, so we can use it directly after trimming
@@ -60,7 +61,9 @@ export class CheckoutCommand extends BaseCommand {
     });
   }
 
-  protected async execute(validatedOptions: ValidatedCheckoutOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedCheckoutOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Checking out simulation', {
       simulationId: validatedOptions.simulationId,
     });
@@ -69,7 +72,10 @@ export class CheckoutCommand extends BaseCommand {
       simulationId: validatedOptions.simulationId,
     };
 
-    const result = await this.commandBus.execute<CheckoutSimulationCommand, CheckoutSimulationResult>(command, 'CheckoutSimulationCommand');
+    const result = await this.commandBus.execute<
+      CheckoutSimulationCommand,
+      CheckoutSimulationResult
+    >(command, 'CheckoutSimulationCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -78,11 +84,14 @@ export class CheckoutCommand extends BaseCommand {
     const checkoutResult = result.value;
 
     // Display checkout results
-    this.displaySuccess(`Switched to simulation '${checkoutResult.simulationId}'`, {
-      'Topic': checkoutResult.topic,
-      'Status': checkoutResult.status,
-      'Arguments': checkoutResult.argumentCount,
-    });
+    this.displaySuccess(
+      `Switched to simulation '${checkoutResult.simulationId}'`,
+      {
+        Topic: checkoutResult.topic,
+        Status: checkoutResult.status,
+        Arguments: checkoutResult.argumentCount,
+      }
+    );
 
     this.context.logger.info('Checkout completed successfully', {
       simulationId: checkoutResult.simulationId,

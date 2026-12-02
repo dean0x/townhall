@@ -27,15 +27,23 @@ export interface VoteToCloseResult {
 }
 
 @injectable()
-export class VoteToCloseHandler implements ICommandHandler<VoteToCloseCommand, VoteToCloseResult> {
+export class VoteToCloseHandler
+  implements ICommandHandler<VoteToCloseCommand, VoteToCloseResult>
+{
   constructor(
-    @inject(DebateTokens.SimulationRepository.symbol) private readonly simulationRepo: IDebateRepository,
-    @inject(Tokens.AgentRepository.symbol) private readonly agentRepo: IAgentRepository,
-    @inject(DebateTokens.VoteCalculator.symbol) private readonly voteCalculator: VoteCalculator,
-    @inject(Tokens.TimestampService.symbol) private readonly timestampService: ITimestampService
+    @inject(DebateTokens.SimulationRepository.symbol)
+    private readonly simulationRepo: IDebateRepository,
+    @inject(Tokens.AgentRepository.symbol)
+    private readonly agentRepo: IAgentRepository,
+    @inject(DebateTokens.VoteCalculator.symbol)
+    private readonly voteCalculator: VoteCalculator,
+    @inject(Tokens.TimestampService.symbol)
+    private readonly timestampService: ITimestampService
   ) {}
 
-  public async handle(command: VoteToCloseCommand): Promise<Result<VoteToCloseResult, Error>> {
+  public async handle(
+    command: VoteToCloseCommand
+  ): Promise<Result<VoteToCloseResult, Error>> {
     // Get active simulation
     const activeResult = await this.simulationRepo.getActive();
     if (activeResult.isErr()) {
@@ -51,14 +59,22 @@ export class VoteToCloseHandler implements ICommandHandler<VoteToCloseCommand, V
     }
 
     // SECURITY: Authorization check - only active or voting debates can accept votes
-    if (simulation.status !== DebateStatus.ACTIVE && simulation.status !== DebateStatus.VOTING) {
-      return err(new ConflictError(
-        `Cannot vote on ${simulation.status} debate. Debate must be active or in voting phase.`
-      ));
+    if (
+      simulation.status !== DebateStatus.ACTIVE &&
+      simulation.status !== DebateStatus.VOTING
+    ) {
+      return err(
+        new ConflictError(
+          `Cannot vote on ${simulation.status} debate. Debate must be active or in voting phase.`
+        )
+      );
     }
 
     // SECURITY: Validate vote using vote calculator (checks if agent is participant)
-    const voteValidation = this.voteCalculator.validateVote(command.agentId, simulation);
+    const voteValidation = this.voteCalculator.validateVote(
+      command.agentId,
+      simulation
+    );
     if (voteValidation.isErr()) {
       return err(new ConflictError(voteValidation.error.message));
     }
@@ -70,8 +86,14 @@ export class VoteToCloseHandler implements ICommandHandler<VoteToCloseCommand, V
     });
 
     // Add vote to simulation
-    const timestamp = this.timestampService.now() as import('../../core/value-objects/Timestamp').Timestamp;
-    simulation = simulation.recordCloseVote(command.agentId, command.vote, command.reason, timestamp);
+    const timestamp =
+      this.timestampService.now() as import('../../core/value-objects/Timestamp').Timestamp;
+    simulation = simulation.recordCloseVote(
+      command.agentId,
+      command.vote,
+      command.reason,
+      timestamp
+    );
 
     // Transition to voting if not already voting
     if (simulation.status === DebateStatus.ACTIVE) {
@@ -103,7 +125,9 @@ export class VoteToCloseHandler implements ICommandHandler<VoteToCloseCommand, V
       totalVotes: voteStatus.total,
       votesNeeded: voteStatus.required,
       debateClosed: voteStatus.canClose,
-      ...(voteStatus.canClose && { reason: `Debate closed with consensus (${voteStatus.yesVotes}/${voteStatus.required} votes)` }),
+      ...(voteStatus.canClose && {
+        reason: `Debate closed with consensus (${voteStatus.yesVotes}/${voteStatus.required} votes)`,
+      }),
     };
 
     return ok(result);

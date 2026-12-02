@@ -17,7 +17,11 @@ export class Vote {
   public readonly reason?: string;
   public readonly timestamp: string;
 
-  private constructor(agentId: AgentId, timestamp: string, reason: string | undefined) {
+  private constructor(
+    agentId: AgentId,
+    timestamp: string,
+    reason: string | undefined
+  ) {
     this.agentId = agentId;
     this.timestamp = timestamp;
     if (reason !== undefined) {
@@ -27,16 +31,11 @@ export class Vote {
   }
 
   public static create(params: VoteCreateParams): Vote {
-    return new Vote(
-      params.agentId,
-      TimestampGenerator.now(),
-      params.reason
-    );
+    return new Vote(params.agentId, TimestampGenerator.now(), params.reason);
   }
 
   public equals(other: Vote): boolean {
-    return this.agentId === other.agentId &&
-           this.timestamp === other.timestamp;
+    return this.agentId === other.agentId && this.timestamp === other.timestamp;
   }
 
   public toString(): string {

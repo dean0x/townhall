@@ -6,11 +6,11 @@
  */
 
 export enum CitationType {
-  PAPER = 'paper',           // Academic/research paper (highest credibility)
-  REPORT = 'report',         // Official report (government, UN, etc.)
-  BOOK = 'book',             // Published book
-  WEBSITE = 'website',       // Web article or page
-  STUDY = 'study',           // Research study or survey
+  PAPER = 'paper', // Academic/research paper (highest credibility)
+  REPORT = 'report', // Official report (government, UN, etc.)
+  BOOK = 'book', // Published book
+  WEBSITE = 'website', // Web article or page
+  STUDY = 'study', // Research study or survey
 }
 
 /**

@@ -17,7 +17,10 @@ export class ArgumentIdGenerator {
    * @param content Content to hash for ID generation
    * @param cryptoService Cryptographic service for SHA-256 hashing
    */
-  public static fromContent(content: string, cryptoService: ICryptoService): ArgumentId {
+  public static fromContent(
+    content: string,
+    cryptoService: ICryptoService
+  ): ArgumentId {
     const hash = cryptoService.hash(content, 'sha256');
     return hash as ArgumentId;
   }
@@ -29,7 +32,9 @@ export class ArgumentIdGenerator {
    */
   public static fromHash(hash: string): Result<ArgumentId, ValidationError> {
     if (!this.isValidHash(hash)) {
-      return err(new ValidationError('Invalid SHA-256 hash format for ArgumentId'));
+      return err(
+        new ValidationError('Invalid SHA-256 hash format for ArgumentId')
+      );
     }
     return ok(hash as ArgumentId);
   }
@@ -49,8 +54,11 @@ export class ArgumentIdGenerator {
    * @param availableIds List of available ArgumentIds to match against
    * @returns Full ArgumentId if exactly one match, null otherwise
    */
-  public static expandShortHash(shortHash: string, availableIds: ArgumentId[]): ArgumentId | null {
-    const matches = availableIds.filter(id => id.startsWith(shortHash));
+  public static expandShortHash(
+    shortHash: string,
+    availableIds: ArgumentId[]
+  ): ArgumentId | null {
+    const matches = availableIds.filter((id) => id.startsWith(shortHash));
     return matches.length === 1 ? matches[0]! : null;
   }
 

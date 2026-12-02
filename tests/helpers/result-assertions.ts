@@ -29,9 +29,10 @@ import { Result } from '../../src/shared/result';
  */
 export function expectOk<T, E>(result: Result<T, E>): T {
   if (result.isErr()) {
-    const errorMessage = result.error instanceof Error
-      ? result.error.message
-      : JSON.stringify(result.error);
+    const errorMessage =
+      result.error instanceof Error
+        ? result.error.message
+        : JSON.stringify(result.error);
     throw new Error(`Expected Result to be Ok, but got Err: ${errorMessage}`);
   }
   return result.value;
@@ -47,9 +48,10 @@ export function expectOk<T, E>(result: Result<T, E>): T {
  */
 export function expectErr<T, E>(result: Result<T, E>): E {
   if (result.isOk()) {
-    const valueMessage = typeof result.value === 'object'
-      ? JSON.stringify(result.value)
-      : String(result.value);
+    const valueMessage =
+      typeof result.value === 'object'
+        ? JSON.stringify(result.value)
+        : String(result.value);
     throw new Error(`Expected Result to be Err, but got Ok: ${valueMessage}`);
   }
   return result.error;
@@ -62,11 +64,14 @@ export function expectErr<T, E>(result: Result<T, E>): E {
  * @param result - The Result to check
  * @returns True if Ok, false if Err (with assertion failure)
  */
-export function assertOk<T, E>(result: Result<T, E>): asserts result is { isOk: () => true; value: T } {
+export function assertOk<T, E>(
+  result: Result<T, E>
+): asserts result is { isOk: () => true; value: T } {
   if (result.isErr()) {
-    const errorMessage = result.error instanceof Error
-      ? result.error.message
-      : JSON.stringify(result.error);
+    const errorMessage =
+      result.error instanceof Error
+        ? result.error.message
+        : JSON.stringify(result.error);
     throw new Error(`Expected Result to be Ok, but got Err: ${errorMessage}`);
   }
 }
@@ -78,11 +83,14 @@ export function assertOk<T, E>(result: Result<T, E>): asserts result is { isOk: 
  * @param result - The Result to check
  * @returns True if Err, false if Ok (with assertion failure)
  */
-export function assertErr<T, E>(result: Result<T, E>): asserts result is { isErr: () => true; error: E } {
+export function assertErr<T, E>(
+  result: Result<T, E>
+): asserts result is { isErr: () => true; error: E } {
   if (result.isOk()) {
-    const valueMessage = typeof result.value === 'object'
-      ? JSON.stringify(result.value)
-      : String(result.value);
+    const valueMessage =
+      typeof result.value === 'object'
+        ? JSON.stringify(result.value)
+        : String(result.value);
     throw new Error(`Expected Result to be Err, but got Ok: ${valueMessage}`);
   }
 }
@@ -103,7 +111,8 @@ export function expectOkWith<T, E>(
 ): T {
   const value = expectOk(result);
   if (!predicate(value)) {
-    const errorMsg = message || `Ok value did not match predicate: ${JSON.stringify(value)}`;
+    const errorMsg =
+      message || `Ok value did not match predicate: ${JSON.stringify(value)}`;
     throw new Error(errorMsg);
   }
   return value;
@@ -125,7 +134,8 @@ export function expectErrWith<T, E>(
 ): E {
   const error = expectErr(result);
   if (!predicate(error)) {
-    const errorMsg = message || `Err value did not match predicate: ${JSON.stringify(error)}`;
+    const errorMsg =
+      message || `Err value did not match predicate: ${JSON.stringify(error)}`;
     throw new Error(errorMsg);
   }
   return error;
@@ -139,16 +149,16 @@ export function expectErrWith<T, E>(
  * @param expectedValue - Expected value of the property
  * @returns The unwrapped Ok value
  */
-export function expectOkProperty<T extends Record<string, any>, E, K extends keyof T>(
-  result: Result<T, E>,
-  property: K,
-  expectedValue: T[K]
-): T {
+export function expectOkProperty<
+  T extends Record<string, any>,
+  E,
+  K extends keyof T,
+>(result: Result<T, E>, property: K, expectedValue: T[K]): T {
   const value = expectOk(result);
   if (value[property] !== expectedValue) {
     throw new Error(
       `Expected property '${String(property)}' to be ${JSON.stringify(expectedValue)}, ` +
-      `but got ${JSON.stringify(value[property])}`
+        `but got ${JSON.stringify(value[property])}`
     );
   }
   return value;
@@ -170,7 +180,7 @@ export function expectErrMessage<T, E extends { message: string }>(
   if (!error.message.includes(substring)) {
     throw new Error(
       `Expected error message to contain "${substring}", ` +
-      `but got: "${error.message}"`
+        `but got: "${error.message}"`
     );
   }
   return error;

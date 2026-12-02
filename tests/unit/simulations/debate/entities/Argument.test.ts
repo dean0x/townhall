@@ -4,7 +4,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { Argument, ArgumentType, ArgumentIdGenerator } from '../../../../../src/simulations/debate';
+import {
+  Argument,
+  ArgumentType,
+  ArgumentIdGenerator,
+} from '../../../../../src/simulations/debate';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
@@ -14,7 +18,13 @@ import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 describe('Argument Entity', () => {
   const cryptoService = new MockCryptoService();
   const mockAgentId = AgentIdGenerator.generate(cryptoService);
-  const mockSimulationId = expectOk(SimulationIdGenerator.fromTopicAndTimestamp('test', '2025-01-26T10:00:00.000Z', cryptoService));
+  const mockSimulationId = expectOk(
+    SimulationIdGenerator.fromTopicAndTimestamp(
+      'test',
+      '2025-01-26T10:00:00.000Z',
+      cryptoService
+    )
+  );
   const mockTimestamp = TimestampGenerator.now();
 
   describe('Factory method', () => {
@@ -27,13 +37,18 @@ describe('Argument Entity', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       expect(argument).toBeDefined();
       expect(argument.agentId).toBe(mockAgentId);
@@ -54,13 +69,18 @@ describe('Argument Entity', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.INDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.INDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       expect(argument).toBeDefined();
       expect(argument.type).toBe(ArgumentType.INDUCTIVE);
@@ -84,13 +104,18 @@ describe('Argument Entity', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.EMPIRICAL,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.EMPIRICAL,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       expect(argument).toBeDefined();
       expect(argument.type).toBe(ArgumentType.EMPIRICAL);
@@ -107,15 +132,22 @@ describe('Argument Entity', () => {
         },
       };
 
-      const error = expectErr(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const error = expectErr(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
-      expect(error.message).toBe('Deductive arguments require at least 2 premises');
+      expect(error.message).toBe(
+        'Deductive arguments require at least 2 premises'
+      );
     });
 
     it('should generate consistent content-addressed ID', () => {
@@ -127,21 +159,31 @@ describe('Argument Entity', () => {
         },
       };
 
-      const argument1 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument1 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
-      const argument2 = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument2 = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       expect(argument1.id).toBe(argument2.id);
     });
@@ -157,13 +199,18 @@ describe('Argument Entity', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       // These should not be modifiable
       expect(() => {
@@ -186,13 +233,18 @@ describe('Argument Entity', () => {
         },
       };
 
-      const argument = expectOk(Argument.create({
-        agentId: mockAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content,
-        simulationId: mockSimulationId,
-        timestamp: mockTimestamp,
-      }, cryptoService));
+      const argument = expectOk(
+        Argument.create(
+          {
+            agentId: mockAgentId,
+            type: ArgumentType.DEDUCTIVE,
+            content,
+            simulationId: mockSimulationId,
+            timestamp: mockTimestamp,
+          },
+          cryptoService
+        )
+      );
 
       expect(argument.metadata).toBeDefined();
       expect(argument.metadata.hash).toBe(argument.id);

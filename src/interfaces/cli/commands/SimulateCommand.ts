@@ -37,7 +37,10 @@ export class SimulateCommand extends BaseCommand {
       .argument('<topic>', 'The debate topic')
       .option('--max-rounds <number>', 'Maximum number of debate rounds', '10')
       .action(async (topic: string, options: any) => {
-        const result = await this.executeWithOptions({ topic, maxRounds: options.maxRounds });
+        const result = await this.executeWithOptions({
+          topic,
+          maxRounds: options.maxRounds,
+        });
         if (result.isErr()) {
           this.handleError(result.error);
         }
@@ -52,7 +55,9 @@ export class SimulateCommand extends BaseCommand {
     return this.command;
   }
 
-  private async executeWithOptions(options: SimulateOptions): Promise<Result<void, DomainError>> {
+  private async executeWithOptions(
+    options: SimulateOptions
+  ): Promise<Result<void, DomainError>> {
     const validationResult = this.validateOptions(options);
     if (validationResult.isErr()) {
       return err(validationResult.error);
@@ -60,29 +65,29 @@ export class SimulateCommand extends BaseCommand {
     return await this.execute(validationResult.value);
   }
 
-  protected validateOptions(options: SimulateOptions): Result<ValidatedSimulateOptions, ValidationError> {
+  protected validateOptions(
+    options: SimulateOptions
+  ): Result<ValidatedSimulateOptions, ValidationError> {
     // Validate topic
     if (!options.topic || options.topic.trim().length === 0) {
-      return err(new ValidationError(
-        'Topic cannot be empty',
-        'topic'
-      ));
+      return err(new ValidationError('Topic cannot be empty', 'topic'));
     }
 
     if (options.topic.length > 500) {
-      return err(new ValidationError(
-        'Topic must be less than 500 characters',
-        'topic'
-      ));
+      return err(
+        new ValidationError('Topic must be less than 500 characters', 'topic')
+      );
     }
 
     // Validate maxRounds
     const maxRounds = parseInt(options.maxRounds || '10', 10);
     if (isNaN(maxRounds) || maxRounds < 1 || maxRounds > 100) {
-      return err(new ValidationError(
-        'Max rounds must be a number between 1 and 100',
-        'maxRounds'
-      ));
+      return err(
+        new ValidationError(
+          'Max rounds must be a number between 1 and 100',
+          'maxRounds'
+        )
+      );
     }
 
     return ok({
@@ -91,7 +96,9 @@ export class SimulateCommand extends BaseCommand {
     });
   }
 
-  protected async execute(validatedOptions: ValidatedSimulateOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedSimulateOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Starting debate simulation', {
       topic: validatedOptions.topic,
       maxRounds: validatedOptions.maxRounds,
@@ -101,7 +108,10 @@ export class SimulateCommand extends BaseCommand {
       topic: validatedOptions.topic,
     };
 
-    const result = await this.commandBus.execute<InitializeDebateCommand, InitializeDebateResult>(command, 'InitializeDebateCommand');
+    const result = await this.commandBus.execute<
+      InitializeDebateCommand,
+      InitializeDebateResult
+    >(command, 'InitializeDebateCommand');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -109,11 +119,11 @@ export class SimulateCommand extends BaseCommand {
 
     const debate = result.value;
     this.displaySuccess('Debate simulation started', {
-      'ID': debate.simulationId,
-      'Topic': debate.topic,
-      'Status': debate.status,
+      ID: debate.simulationId,
+      Topic: debate.topic,
+      Status: debate.status,
       'Max Rounds': validatedOptions.maxRounds,
-      'Created': new Date(debate.createdAt).toLocaleString(),
+      Created: new Date(debate.createdAt).toLocaleString(),
     });
 
     this.context.logger.info('Debate simulation started successfully', {

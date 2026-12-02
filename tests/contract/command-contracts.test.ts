@@ -49,14 +49,16 @@ describe('Command/Query Handler Contracts', () => {
     }
   });
 
-
   describe('InitializeDebateCommand', () => {
     it('should return debate details on success', async () => {
       const command: InitializeDebateCommand = {
-        topic: 'Test debate topic'
+        topic: 'Test debate topic',
       };
 
-      const result = await commandBus.execute(command, 'InitializeDebateCommand');
+      const result = await commandBus.execute(
+        command,
+        'InitializeDebateCommand'
+      );
 
       // Debug output
       if (result.isErr()) {
@@ -142,9 +144,9 @@ A test agent for contract testing.`;
           text: 'Test argument',
           structure: {
             premises: ['Premise 1', 'Premise 2'],
-            conclusion: 'Conclusion'
-          }
-        }
+            conclusion: 'Conclusion',
+          },
+        },
       };
 
       const result = await commandBus.execute(command, 'CreateArgumentCommand');
@@ -171,9 +173,9 @@ A test agent for contract testing.`;
           text: 'Test argument',
           structure: {
             premises: ['Premise 1', 'Premise 2'],
-            conclusion: 'Conclusion'
-          }
-        }
+            conclusion: 'Conclusion',
+          },
+        },
       };
 
       const result = await commandBus.execute(command, 'CreateArgumentCommand');
@@ -194,7 +196,7 @@ A test agent for contract testing.`;
       );
 
       const query: GetDebateHistoryQuery = {
-        includeRelationships: false
+        includeRelationships: false,
       };
 
       const result = await queryBus.execute(query, 'GetDebateHistoryQuery');

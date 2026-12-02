@@ -37,7 +37,11 @@ export class ObjectStorage {
   private readonly basePath: string;
   private readonly MAX_JSON_DEPTH = 50;
   private readonly MAX_FILE_SIZE = 10_000_000; // 10MB
-  private readonly FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  private readonly FORBIDDEN_KEYS = new Set([
+    '__proto__',
+    'constructor',
+    'prototype',
+  ]);
 
   constructor(basePath: string = '.townhall') {
     this.basePath = resolve(basePath);
@@ -50,16 +54,28 @@ export class ObjectStorage {
   private validateType(type: string): Result<void, StorageError> {
     // Explicit checks for empty/whitespace strings
     if (!type || type.length === 0 || type.trim().length === 0) {
-      return err(new StorageError('Invalid storage type: cannot be empty', 'validation'));
+      return err(
+        new StorageError('Invalid storage type: cannot be empty', 'validation')
+      );
     }
 
     if (type.length > 256) {
-      return err(new StorageError('Invalid storage type: exceeds maximum length', 'validation'));
+      return err(
+        new StorageError(
+          'Invalid storage type: exceeds maximum length',
+          'validation'
+        )
+      );
     }
 
     // Pattern validation (lowercase alphanumeric with hyphens)
     if (!/^[a-z0-9-]+$/.test(type)) {
-      return err(new StorageError('Invalid storage type: must be lowercase alphanumeric with hyphens', 'validation'));
+      return err(
+        new StorageError(
+          'Invalid storage type: must be lowercase alphanumeric with hyphens',
+          'validation'
+        )
+      );
     }
 
     return ok(undefined);
@@ -72,16 +88,28 @@ export class ObjectStorage {
   private validateId(id: string): Result<void, StorageError> {
     // Explicit checks for empty/whitespace strings
     if (!id || id.length === 0 || id.trim().length === 0) {
-      return err(new StorageError('Invalid ID format: cannot be empty', 'validation'));
+      return err(
+        new StorageError('Invalid ID format: cannot be empty', 'validation')
+      );
     }
 
     if (id.length > 256) {
-      return err(new StorageError('Invalid ID format: exceeds maximum length', 'validation'));
+      return err(
+        new StorageError(
+          'Invalid ID format: exceeds maximum length',
+          'validation'
+        )
+      );
     }
 
     // Pattern validation (lowercase hexadecimal with hyphens)
     if (!/^[a-f0-9-]+$/.test(id)) {
-      return err(new StorageError('Invalid ID format: must be lowercase hexadecimal with hyphens', 'validation'));
+      return err(
+        new StorageError(
+          'Invalid ID format: must be lowercase hexadecimal with hyphens',
+          'validation'
+        )
+      );
     }
 
     return ok(undefined);
@@ -101,17 +129,34 @@ export class ObjectStorage {
 
     // Check if the relative path escapes the base directory
     // Note: Check for '../' or '..\' to ensure it's a path component, not just a filename starting with dots
-    if (relativePath.startsWith('../') || relativePath.startsWith('..\\') || relativePath === '..' ||
-        resolve(resolvedBase, relativePath) !== resolvedPath) {
-      return err(new StorageError('Path traversal detected: attempted access outside storage directory', 'security'));
+    if (
+      relativePath.startsWith('../') ||
+      relativePath.startsWith('..\\') ||
+      relativePath === '..' ||
+      resolve(resolvedBase, relativePath) !== resolvedPath
+    ) {
+      return err(
+        new StorageError(
+          'Path traversal detected: attempted access outside storage directory',
+          'security'
+        )
+      );
     }
 
     return ok(undefined);
   }
 
-  private validateObjectDepth(obj: unknown, depth: number = 0): Result<void, StorageError> {
+  private validateObjectDepth(
+    obj: unknown,
+    depth: number = 0
+  ): Result<void, StorageError> {
     if (depth > this.MAX_JSON_DEPTH) {
-      return err(new StorageError('Data structure exceeds complexity limit', 'validation'));
+      return err(
+        new StorageError(
+          'Data structure exceeds complexity limit',
+          'validation'
+        )
+      );
     }
 
     if (typeof obj !== 'object' || obj === null) {
@@ -138,7 +183,9 @@ export class ObjectStorage {
         return err(new StorageError('Invalid data structure', 'validation'));
       }
 
-      const result = this.checkPrototypePollution((obj as Record<string, unknown>)[key]);
+      const result = this.checkPrototypePollution(
+        (obj as Record<string, unknown>)[key]
+      );
       if (result.isErr()) {
         return result;
       }
@@ -147,7 +194,11 @@ export class ObjectStorage {
     return ok(undefined);
   }
 
-  public async store(type: string, data: Record<string, unknown>, options?: StoreOptions): Promise<Result<string, StorageError>> {
+  public async store(
+    type: string,
+    data: Record<string, unknown>,
+    options?: StoreOptions
+  ): Promise<Result<string, StorageError>> {
     try {
       // SECURITY: Validate type parameter to prevent path traversal
       const typeValidation = this.validateType(type);
@@ -216,7 +267,11 @@ export class ObjectStorage {
       // O_CREAT | O_EXCL ensures atomic create-if-not-exists (prevents TOCTOU)
       if (options?.exclusive) {
         try {
-          const fileHandle = await fs.open(filePath, fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL, 0o600);
+          const fileHandle = await fs.open(
+            filePath,
+            fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
+            0o600
+          );
           try {
             await fileHandle.writeFile(finalContent, { encoding: 'utf8' });
           } finally {
@@ -231,19 +286,27 @@ export class ObjectStorage {
       } else {
         // Default: overwrite existing (safe for content-addressed storage)
         // Rationale: Filename is derived from content hash, so identical content = identical file (idempotent)
-        await fs.writeFile(filePath, finalContent, { encoding: 'utf8', mode: 0o600 });
+        await fs.writeFile(filePath, finalContent, {
+          encoding: 'utf8',
+          mode: 0o600,
+        });
       }
 
       return ok(id);
     } catch (error) {
-      return err(new StorageError(
-        `Failed to store object: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'write'
-      ));
+      return err(
+        new StorageError(
+          `Failed to store object: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          'write'
+        )
+      );
     }
   }
 
-  public async retrieve(type: string, id: string): Promise<Result<StorageObject, StorageError>> {
+  public async retrieve(
+    type: string,
+    id: string
+  ): Promise<Result<StorageObject, StorageError>> {
     try {
       // SECURITY: Validate parameters
       const typeValidation = this.validateType(type);
@@ -277,10 +340,12 @@ export class ObjectStorage {
       try {
         obj = JSON.parse(content) as StorageObject;
       } catch (parseError) {
-        return err(new StorageError(
-          `Failed to parse object data: ${parseError instanceof Error ? parseError.message : 'Invalid JSON'}`,
-          'validation'
-        ));
+        return err(
+          new StorageError(
+            `Failed to parse object data: ${parseError instanceof Error ? parseError.message : 'Invalid JSON'}`,
+            'validation'
+          )
+        );
       }
 
       const depthCheck = this.validateObjectDepth(obj);
@@ -298,14 +363,19 @@ export class ObjectStorage {
       if (hasErrorCode(error, 'ENOENT')) {
         return err(new StorageError(`Object not found: ${type}/${id}`, 'read'));
       }
-      return err(new StorageError(
-        `Failed to retrieve object: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'read'
-      ));
+      return err(
+        new StorageError(
+          `Failed to retrieve object: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          'read'
+        )
+      );
     }
   }
 
-  public async exists(type: string, id: string): Promise<Result<boolean, StorageError>> {
+  public async exists(
+    type: string,
+    id: string
+  ): Promise<Result<boolean, StorageError>> {
     try {
       // SECURITY: Validate parameters
       const typeValidation = this.validateType(type);
@@ -332,10 +402,12 @@ export class ObjectStorage {
       if (hasErrorCode(error, 'ENOENT')) {
         return ok(false);
       }
-      return err(new StorageError(
-        `Failed to check existence: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'read'
-      ));
+      return err(
+        new StorageError(
+          `Failed to check existence: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          'read'
+        )
+      );
     }
   }
 
@@ -358,8 +430,8 @@ export class ObjectStorage {
       try {
         const files = await fs.readdir(objectDir);
         const ids = files
-          .filter(file => file.endsWith('.json'))
-          .map(file => file.slice(0, -5)); // Remove .json extension
+          .filter((file) => file.endsWith('.json'))
+          .map((file) => file.slice(0, -5)); // Remove .json extension
 
         return ok(ids);
       } catch (error) {
@@ -369,14 +441,19 @@ export class ObjectStorage {
         throw error;
       }
     } catch (error) {
-      return err(new StorageError(
-        `Failed to list objects: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'read'
-      ));
+      return err(
+        new StorageError(
+          `Failed to list objects: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          'read'
+        )
+      );
     }
   }
 
-  public async delete(type: string, id: string): Promise<Result<void, StorageError>> {
+  public async delete(
+    type: string,
+    id: string
+  ): Promise<Result<void, StorageError>> {
     try {
       // SECURITY: Validate parameters
       const typeValidation = this.validateType(type);
@@ -403,10 +480,12 @@ export class ObjectStorage {
       if (hasErrorCode(error, 'ENOENT')) {
         return ok(undefined); // Already deleted
       }
-      return err(new StorageError(
-        `Failed to delete object: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'delete'
-      ));
+      return err(
+        new StorageError(
+          `Failed to delete object: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          'delete'
+        )
+      );
     }
   }
 
@@ -434,10 +513,12 @@ export class ObjectStorage {
 
       return ok(undefined);
     } catch (error) {
-      return err(new StorageError(
-        `Failed to initialize storage: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        'write'
-      ));
+      return err(
+        new StorageError(
+          `Failed to initialize storage: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          'write'
+        )
+      );
     }
   }
 }

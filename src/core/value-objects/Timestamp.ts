@@ -18,9 +18,13 @@ export class TimestampGenerator {
     return date.toISOString() as Timestamp;
   }
 
-  public static fromString(isoString: string): Result<Timestamp, ValidationError> {
+  public static fromString(
+    isoString: string
+  ): Result<Timestamp, ValidationError> {
     if (!this.isValidISO8601(isoString)) {
-      return err(new ValidationError('Invalid ISO 8601 timestamp format', 'timestamp'));
+      return err(
+        new ValidationError('Invalid ISO 8601 timestamp format', 'timestamp')
+      );
     }
     return ok(isoString as Timestamp);
   }
@@ -30,15 +34,28 @@ export class TimestampGenerator {
       const date = new Date(timestamp);
       // Check if date is valid
       if (isNaN(date.getTime())) {
-        return err(new ValidationError('Invalid timestamp: cannot convert to Date', 'timestamp'));
+        return err(
+          new ValidationError(
+            'Invalid timestamp: cannot convert to Date',
+            'timestamp'
+          )
+        );
       }
       return ok(date);
     } catch (error) {
-      return err(new ValidationError('Invalid timestamp: cannot convert to Date', 'timestamp'));
+      return err(
+        new ValidationError(
+          'Invalid timestamp: cannot convert to Date',
+          'timestamp'
+        )
+      );
     }
   }
 
-  public static compare(a: Timestamp, b: Timestamp): Result<number, ValidationError> {
+  public static compare(
+    a: Timestamp,
+    b: Timestamp
+  ): Result<number, ValidationError> {
     const dateAResult = this.toDate(a);
     if (!dateAResult.isOk()) {
       return err(dateAResult.error);

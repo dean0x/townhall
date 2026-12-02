@@ -177,7 +177,7 @@ export class RelationshipGraph {
     actionId: ActionId,
     relationships: readonly IRelationship<TType>[]
   ): IRelationship<TType>[] {
-    return relationships.filter(r => r.toIds.includes(actionId));
+    return relationships.filter((r) => r.toIds.includes(actionId));
   }
 
   /**
@@ -191,7 +191,7 @@ export class RelationshipGraph {
     actionId: ActionId,
     relationships: readonly IRelationship<TType>[]
   ): IRelationship<TType>[] {
-    return relationships.filter(r => r.fromId === actionId);
+    return relationships.filter((r) => r.fromId === actionId);
   }
 
   /**
@@ -206,7 +206,7 @@ export class RelationshipGraph {
     relationships: readonly IRelationship<TType>[]
   ): IRelationship<TType>[] {
     return relationships.filter(
-      r => r.fromId === actionId || r.toIds.includes(actionId)
+      (r) => r.fromId === actionId || r.toIds.includes(actionId)
     );
   }
 
@@ -221,7 +221,7 @@ export class RelationshipGraph {
     type: TType,
     relationships: readonly IRelationship<TType>[]
   ): IRelationship<TType>[] {
-    return relationships.filter(r => r.type === type);
+    return relationships.filter((r) => r.type === type);
   }
 
   /**
@@ -244,7 +244,14 @@ export class RelationshipGraph {
     const chainRelationships: IRelationship<TType>[] = [];
     const visited = new Set<ActionId>();
 
-    this.traverseChainWithIndex(rootId, index, chainRelationships, visited, 0, maxDepth);
+    this.traverseChainWithIndex(
+      rootId,
+      index,
+      chainRelationships,
+      visited,
+      0,
+      maxDepth
+    );
 
     return {
       rootId,
@@ -275,7 +282,10 @@ export class RelationshipGraph {
     // Find roots (nodes with no incoming edges)
     const roots: ActionId[] = [];
     for (const nodeId of index.allNodes) {
-      if (!index.incoming.has(nodeId) || index.incoming.get(nodeId)!.length === 0) {
+      if (
+        !index.incoming.has(nodeId) ||
+        index.incoming.get(nodeId)!.length === 0
+      ) {
         roots.push(nodeId);
         depthMap.set(nodeId, 0);
       }
@@ -330,15 +340,15 @@ export class RelationshipGraph {
   getStats<TType extends string>(
     relationships: readonly IRelationship<TType>[]
   ): GraphStats {
-    const fromIds = new Set(relationships.map(r => r.fromId));
-    const toIds = new Set(relationships.flatMap(r => r.toIds));
+    const fromIds = new Set(relationships.map((r) => r.fromId));
+    const toIds = new Set(relationships.flatMap((r) => r.toIds));
     const allIds = new Set([...fromIds, ...toIds]);
 
     // Roots: have outgoing but no incoming
-    const rootCount = [...fromIds].filter(id => !toIds.has(id)).length;
+    const rootCount = [...fromIds].filter((id) => !toIds.has(id)).length;
 
     // Leaves: have incoming but no outgoing
-    const leafCount = [...toIds].filter(id => !fromIds.has(id)).length;
+    const leafCount = [...toIds].filter((id) => !fromIds.has(id)).length;
 
     return {
       relationshipCount: relationships.length,
@@ -358,10 +368,10 @@ export class RelationshipGraph {
   findRoots<TType extends string>(
     relationships: readonly IRelationship<TType>[]
   ): ActionId[] {
-    const fromIds = new Set(relationships.map(r => r.fromId));
-    const toIds = new Set(relationships.flatMap(r => r.toIds));
+    const fromIds = new Set(relationships.map((r) => r.fromId));
+    const toIds = new Set(relationships.flatMap((r) => r.toIds));
 
-    return [...fromIds].filter(id => !toIds.has(id));
+    return [...fromIds].filter((id) => !toIds.has(id));
   }
 
   /**
@@ -373,10 +383,10 @@ export class RelationshipGraph {
   findLeaves<TType extends string>(
     relationships: readonly IRelationship<TType>[]
   ): ActionId[] {
-    const fromIds = new Set(relationships.map(r => r.fromId));
-    const toIds = new Set(relationships.flatMap(r => r.toIds));
+    const fromIds = new Set(relationships.map((r) => r.fromId));
+    const toIds = new Set(relationships.flatMap((r) => r.toIds));
 
-    return [...toIds].filter(id => !fromIds.has(id));
+    return [...toIds].filter((id) => !fromIds.has(id));
   }
 
   // Private helper methods
@@ -394,10 +404,12 @@ export class RelationshipGraph {
   ): Result<void, BusinessRuleError> {
     // Check depth limit
     if (currentDepth > maxDepth) {
-      return err(new BusinessRuleError(
-        `Graph traversal exceeded maximum depth of ${maxDepth}. ` +
-        `This may indicate a very deep graph or potential security issue.`
-      ));
+      return err(
+        new BusinessRuleError(
+          `Graph traversal exceeded maximum depth of ${maxDepth}. ` +
+            `This may indicate a very deep graph or potential security issue.`
+        )
+      );
     }
 
     visited.add(nodeId);
@@ -405,7 +417,7 @@ export class RelationshipGraph {
 
     // Get adjacent nodes from index (O(1) instead of O(E))
     const outgoingRels = index.outgoing.get(nodeId) ?? [];
-    const adjacentNodes = outgoingRels.flatMap(r => r.toIds);
+    const adjacentNodes = outgoingRels.flatMap((r) => r.toIds);
 
     for (const adjacentId of adjacentNodes) {
       if (!visited.has(adjacentId)) {
@@ -421,7 +433,9 @@ export class RelationshipGraph {
           return result;
         }
       } else if (recursionStack.has(adjacentId)) {
-        return err(new BusinessRuleError('Circular reference detected in relationships'));
+        return err(
+          new BusinessRuleError('Circular reference detected in relationships')
+        );
       }
     }
 
@@ -452,7 +466,14 @@ export class RelationshipGraph {
     for (const rel of outgoingRels) {
       chain.push(rel);
       for (const toId of rel.toIds) {
-        this.traverseChainWithIndex(toId, index, chain, visited, currentDepth + 1, maxDepth);
+        this.traverseChainWithIndex(
+          toId,
+          index,
+          chain,
+          visited,
+          currentDepth + 1,
+          maxDepth
+        );
       }
     }
   }

@@ -32,7 +32,9 @@ export class TraceCommand extends BaseCommand {
       .option('--depth <number>', 'Maximum depth to traverse', '5');
   }
 
-  protected validateOptions(rawOptions: unknown): Result<ValidatedTraceOptions, ValidationError> {
+  protected validateOptions(
+    rawOptions: unknown
+  ): Result<ValidatedTraceOptions, ValidationError> {
     // Extract argument ID from first positional argument
     let argumentId: string;
     let depth: string | undefined;
@@ -43,26 +45,23 @@ export class TraceCommand extends BaseCommand {
     } else if (typeof rawOptions === 'object' && rawOptions !== null) {
       // Object with argumentId and options
       const opts = rawOptions as Record<string, unknown>;
-      argumentId = (typeof opts.argumentId === 'string' ? opts.argumentId : '') || '';
+      argumentId =
+        (typeof opts.argumentId === 'string' ? opts.argumentId : '') || '';
       depth = typeof opts.depth === 'string' ? opts.depth : undefined;
     } else {
       argumentId = '';
     }
 
     if (!argumentId || argumentId.trim().length === 0) {
-      return err(new ValidationError(
-        'Argument ID is required',
-        'argumentId'
-      ));
+      return err(new ValidationError('Argument ID is required', 'argumentId'));
     }
 
     // Validate depth
     const maxDepth = depth ? parseInt(depth, 10) : 5;
     if (isNaN(maxDepth) || maxDepth < 1 || maxDepth > 100) {
-      return err(new ValidationError(
-        'Depth must be a number between 1 and 100',
-        'depth'
-      ));
+      return err(
+        new ValidationError('Depth must be a number between 1 and 100', 'depth')
+      );
     }
 
     return ok({
@@ -71,7 +70,9 @@ export class TraceCommand extends BaseCommand {
     });
   }
 
-  protected async execute(validatedOptions: ValidatedTraceOptions): Promise<Result<void, DomainError>> {
+  protected async execute(
+    validatedOptions: ValidatedTraceOptions
+  ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Tracing argument chain', {
       argumentId: validatedOptions.argumentId,
       maxDepth: validatedOptions.maxDepth,
@@ -83,7 +84,10 @@ export class TraceCommand extends BaseCommand {
       includeMetadata: true,
     };
 
-    const result = await this.queryBus.execute<GetArgumentChainQuery, GetArgumentChainResult>(query, 'GetArgumentChainQuery');
+    const result = await this.queryBus.execute<
+      GetArgumentChainQuery,
+      GetArgumentChainResult
+    >(query, 'GetArgumentChainQuery');
 
     if (result.isErr()) {
       return err(result.error as DomainError);
@@ -94,7 +98,9 @@ export class TraceCommand extends BaseCommand {
     // Display trace header
     console.log('');
     console.log(`Argument Chain: ${root.argument.metadata.shortHash}`);
-    console.log(`Total arguments: ${totalArguments} | Max depth: ${maxDepthReached}`);
+    console.log(
+      `Total arguments: ${totalArguments} | Max depth: ${maxDepthReached}`
+    );
     console.log('');
 
     // Display tree
@@ -137,7 +143,9 @@ export class TraceCommand extends BaseCommand {
       summary = summary.substring(0, 57) + '...';
     }
 
-    console.log(`${prefix}${marker}[${shortHash}] ${agentId.substring(0, 8)} (${type})`);
+    console.log(
+      `${prefix}${marker}[${shortHash}] ${agentId.substring(0, 8)} (${type})`
+    );
     console.log(`${prefix}${extension}${summary}`);
     console.log(`${prefix}${extension}${created}`);
 

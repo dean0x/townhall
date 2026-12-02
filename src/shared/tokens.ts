@@ -81,21 +81,41 @@ const FrameworkTokens = {
   QueryBus: createToken<IQueryBus>('QueryBus'),
 
   // Command Handlers
-  InitializeRepositoryHandler: createToken<InitializeRepositoryHandler>('InitializeRepositoryHandler'),
-  InitializeDebateHandler: createToken<InitializeDebateHandler>('InitializeDebateHandler'),
-  CreateArgumentHandler: createToken<CreateArgumentHandler>('CreateArgumentHandler'),
-  SubmitRebuttalHandler: createToken<SubmitRebuttalHandler>('SubmitRebuttalHandler'),
-  SubmitConcessionHandler: createToken<SubmitConcessionHandler>('SubmitConcessionHandler'),
+  InitializeRepositoryHandler: createToken<InitializeRepositoryHandler>(
+    'InitializeRepositoryHandler'
+  ),
+  InitializeDebateHandler: createToken<InitializeDebateHandler>(
+    'InitializeDebateHandler'
+  ),
+  CreateArgumentHandler: createToken<CreateArgumentHandler>(
+    'CreateArgumentHandler'
+  ),
+  SubmitRebuttalHandler: createToken<SubmitRebuttalHandler>(
+    'SubmitRebuttalHandler'
+  ),
+  SubmitConcessionHandler: createToken<SubmitConcessionHandler>(
+    'SubmitConcessionHandler'
+  ),
   VoteToCloseHandler: createToken<VoteToCloseHandler>('VoteToCloseHandler'),
-  CheckoutSimulationHandler: createToken<CheckoutSimulationHandler>('CheckoutSimulationHandler'),
-  CreateCitationHandler: createToken<CreateCitationHandler>('CreateCitationHandler'),
+  CheckoutSimulationHandler: createToken<CheckoutSimulationHandler>(
+    'CheckoutSimulationHandler'
+  ),
+  CreateCitationHandler: createToken<CreateCitationHandler>(
+    'CreateCitationHandler'
+  ),
 
   // Query Handlers
-  GetDebateHistoryHandler: createToken<GetDebateHistoryHandler>('GetDebateHistoryHandler'),
+  GetDebateHistoryHandler: createToken<GetDebateHistoryHandler>(
+    'GetDebateHistoryHandler'
+  ),
   GetArgumentHandler: createToken<GetArgumentHandler>('GetArgumentHandler'),
-  GetArgumentChainHandler: createToken<GetArgumentChainHandler>('GetArgumentChainHandler'),
+  GetArgumentChainHandler: createToken<GetArgumentChainHandler>(
+    'GetArgumentChainHandler'
+  ),
   GetCitationHandler: createToken<GetCitationHandler>('GetCitationHandler'),
-  GetCitationStatsHandler: createToken<GetCitationStatsHandler>('GetCitationStatsHandler'),
+  GetCitationStatsHandler: createToken<GetCitationStatsHandler>(
+    'GetCitationStatsHandler'
+  ),
 } as const;
 
 /**

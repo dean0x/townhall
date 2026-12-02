@@ -5,5 +5,5 @@
  */
 
 export interface GetCitationQuery {
-  readonly citationId: string;  // Can be full ID or short ID
+  readonly citationId: string; // Can be full ID or short ID
 }

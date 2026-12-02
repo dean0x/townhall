@@ -13,7 +13,10 @@ export interface IQueryHandler<TQuery, TResult> {
 }
 
 export interface IQueryBus {
-  execute<TQuery, TResult>(query: TQuery, queryName?: string): Promise<Result<TResult, Error>>;
+  execute<TQuery, TResult>(
+    query: TQuery,
+    queryName?: string
+  ): Promise<Result<TResult, Error>>;
 }
 
 @injectable()
@@ -27,8 +30,12 @@ export class QueryBus implements IQueryBus {
     this.handlers.set(queryName, handler);
   }
 
-  public async execute<TQuery, TResult>(query: TQuery, queryName?: string): Promise<Result<TResult, Error>> {
-    const name = queryName || (query as any).constructor?.name || 'UnknownQuery';
+  public async execute<TQuery, TResult>(
+    query: TQuery,
+    queryName?: string
+  ): Promise<Result<TResult, Error>> {
+    const name =
+      queryName || (query as any).constructor?.name || 'UnknownQuery';
     const handler = this.handlers.get(name);
 
     if (!handler) {
@@ -38,9 +45,11 @@ export class QueryBus implements IQueryBus {
     try {
       return await handler.handle(query);
     } catch (error) {
-      return err(new InternalError(
-        `Query handler failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-      ));
+      return err(
+        new InternalError(
+          `Query handler failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+        )
+      );
     }
   }
 }

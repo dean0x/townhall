@@ -5,7 +5,10 @@
 
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { VoteCalculator, DebateSimulation } from '../../../../../src/simulations/debate';
+import {
+  VoteCalculator,
+  DebateSimulation,
+} from '../../../../../src/simulations/debate';
 import { ICryptoService } from '../../../../../src/core/services/ICryptoService';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { expectOk } from '../../../../helpers/result-assertions';
@@ -24,11 +27,13 @@ describe('VoteCalculator', () => {
   describe('calculateVoteStatus', () => {
     it('should calculate status with no votes', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId);
 
@@ -47,11 +52,13 @@ describe('VoteCalculator', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
@@ -74,17 +81,24 @@ describe('VoteCalculator', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
         .addParticipant(agentId2)
         .recordCloseVote(agentId1, true, 'Ready', TimestampGenerator.now())
-        .recordCloseVote(agentId2, false, 'Not ready', TimestampGenerator.now());
+        .recordCloseVote(
+          agentId2,
+          false,
+          'Not ready',
+          TimestampGenerator.now()
+        );
 
       const status = calculator.calculateVoteStatus(simulation);
 
@@ -102,11 +116,13 @@ describe('VoteCalculator', () => {
       const agentId2 = AgentIdGenerator.generate(cryptoService);
       const agentId3 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
@@ -130,11 +146,13 @@ describe('VoteCalculator', () => {
     it('should allow participant to vote', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId);
 
@@ -147,11 +165,13 @@ describe('VoteCalculator', () => {
       const participantId = AgentIdGenerator.generate(cryptoService);
       const nonParticipantId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(participantId);
 
@@ -166,11 +186,13 @@ describe('VoteCalculator', () => {
     it('should reject duplicate vote from same agent', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId)
@@ -187,15 +209,15 @@ describe('VoteCalculator', () => {
     it('should reject vote on closed debate', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
-      simulation = simulation
-        .addParticipant(agentId)
-        .transitionTo('closed');
+      simulation = simulation.addParticipant(agentId).transitionTo('closed');
 
       const result = calculator.validateVote(agentId, simulation);
 
@@ -210,11 +232,13 @@ describe('VoteCalculator', () => {
     it('should return 0 when consensus already reached', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId)
@@ -230,11 +254,13 @@ describe('VoteCalculator', () => {
       const agentId2 = AgentIdGenerator.generate(cryptoService);
       const agentId3 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
@@ -251,17 +277,24 @@ describe('VoteCalculator', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
         .addParticipant(agentId2)
         .recordCloseVote(agentId1, true, 'Ready', TimestampGenerator.now())
-        .recordCloseVote(agentId2, false, 'Not ready', TimestampGenerator.now());
+        .recordCloseVote(
+          agentId2,
+          false,
+          'Not ready',
+          TimestampGenerator.now()
+        );
 
       const timeToConsensus = calculator.calculateTimeToConsensus(simulation);
 
@@ -273,11 +306,13 @@ describe('VoteCalculator', () => {
     it('should return summary with no votes', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation.addParticipant(agentId);
 
@@ -295,11 +330,13 @@ describe('VoteCalculator', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
@@ -322,18 +359,25 @@ describe('VoteCalculator', () => {
       const agentId2 = AgentIdGenerator.generate(cryptoService);
       const agentId3 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
         .addParticipant(agentId2)
         .addParticipant(agentId3)
         .recordCloseVote(agentId1, true, 'Ready', TimestampGenerator.now())
-        .recordCloseVote(agentId2, false, 'Not ready', TimestampGenerator.now());
+        .recordCloseVote(
+          agentId2,
+          false,
+          'Not ready',
+          TimestampGenerator.now()
+        );
 
       const summary = calculator.getVotingSummary(simulation);
 
@@ -351,15 +395,15 @@ describe('VoteCalculator', () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
-      simulation = simulation
-        .addParticipant(agentId1)
-        .addParticipant(agentId2);
+      simulation = simulation.addParticipant(agentId1).addParticipant(agentId2);
 
       const pending = calculator.getPendingVoters(simulation);
 
@@ -373,11 +417,13 @@ describe('VoteCalculator', () => {
       const agentId2 = AgentIdGenerator.generate(cryptoService);
       const agentId3 = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId1)
@@ -396,11 +442,13 @@ describe('VoteCalculator', () => {
     it('should return empty when all voted', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
-      let simulation = expectOk(DebateSimulation.create({
-        topic: 'Test Topic',
-        createdAt: TimestampGenerator.now(),
-        cryptoService,
-      }));
+      let simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: TimestampGenerator.now(),
+          cryptoService,
+        })
+      );
 
       simulation = simulation
         .addParticipant(agentId)
@@ -429,9 +477,24 @@ describe('VoteCalculator', () => {
       const agentId3 = AgentIdGenerator.generate(cryptoService);
 
       const votes = [
-        { agentId: agentId1, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:00Z' as any },
-        { agentId: agentId2, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:01:00Z' as any },
-        { agentId: agentId3, vote: false, reason: 'No', timestamp: '2025-01-01T10:02:00Z' as any },
+        {
+          agentId: agentId1,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:00Z' as any,
+        },
+        {
+          agentId: agentId2,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:01:00Z' as any,
+        },
+        {
+          agentId: agentId3,
+          vote: false,
+          reason: 'No',
+          timestamp: '2025-01-01T10:02:00Z' as any,
+        },
       ];
 
       const pattern = calculator.analyzeVotingPattern(votes);
@@ -450,9 +513,24 @@ describe('VoteCalculator', () => {
 
       // Votes at 10:00:00, 10:00:10, 10:00:20
       const votes = [
-        { agentId: agentId1, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:00.000Z' as any },
-        { agentId: agentId2, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:10.000Z' as any },
-        { agentId: agentId3, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:20.000Z' as any },
+        {
+          agentId: agentId1,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:00.000Z' as any,
+        },
+        {
+          agentId: agentId2,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:10.000Z' as any,
+        },
+        {
+          agentId: agentId3,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:20.000Z' as any,
+        },
       ];
 
       const pattern = calculator.analyzeVotingPattern(votes);
@@ -470,9 +548,24 @@ describe('VoteCalculator', () => {
 
       // Votes at 10:00:00, 10:00:05, 10:00:15
       const votes = [
-        { agentId: agentId1, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:00.000Z' as any },
-        { agentId: agentId2, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:05.000Z' as any },
-        { agentId: agentId3, vote: true, reason: 'Yes', timestamp: '2025-01-01T10:00:15.000Z' as any },
+        {
+          agentId: agentId1,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:00.000Z' as any,
+        },
+        {
+          agentId: agentId2,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:05.000Z' as any,
+        },
+        {
+          agentId: agentId3,
+          vote: true,
+          reason: 'Yes',
+          timestamp: '2025-01-01T10:00:15.000Z' as any,
+        },
       ];
 
       const pattern = calculator.analyzeVotingPattern(votes);

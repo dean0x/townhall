@@ -6,7 +6,10 @@
 
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CommandBus, ICommandHandler } from '../../../../src/application/handlers/CommandBus';
+import {
+  CommandBus,
+  ICommandHandler,
+} from '../../../../src/application/handlers/CommandBus';
 import { Result, ok, err } from '../../../../src/shared/result';
 import { ValidationError, InternalError } from '../../../../src/shared/errors';
 
@@ -41,8 +44,12 @@ class ThrowingHandler implements ICommandHandler<TestCommand, string> {
 }
 
 // Mock handler for different command type
-class AnotherSuccessfulHandler implements ICommandHandler<AnotherTestCommand, number> {
-  public async handle(command: AnotherTestCommand): Promise<Result<number, Error>> {
+class AnotherSuccessfulHandler
+  implements ICommandHandler<AnotherTestCommand, number>
+{
+  public async handle(
+    command: AnotherTestCommand
+  ): Promise<Result<number, Error>> {
     return ok(command.data * 2);
   }
 }
@@ -169,7 +176,9 @@ describe('CommandBus', () => {
       expect(result.isOk()).toBe(false);
       if (!result.isOk()) {
         expect(result.error).toBeInstanceOf(InternalError);
-        expect(result.error.message).toContain('No handler registered for command');
+        expect(result.error.message).toContain(
+          'No handler registered for command'
+        );
         expect(result.error.message).toContain('UnregisteredCommand');
       }
     });
@@ -223,7 +232,9 @@ describe('CommandBus', () => {
   describe('Command Execution - Edge Cases', () => {
     it('should handle handler that returns rejected promise', async () => {
       class RejectingHandler implements ICommandHandler<TestCommand, string> {
-        public async handle(command: TestCommand): Promise<Result<string, Error>> {
+        public async handle(
+          command: TestCommand
+        ): Promise<Result<string, Error>> {
           return Promise.reject(new Error('Promise rejection'));
         }
       }
@@ -281,7 +292,10 @@ describe('CommandBus', () => {
       expect(failResult.isErr()).toBe(true);
 
       // Success command should still work
-      const successResult = await commandBus.execute(successCmd, 'SuccessCommand');
+      const successResult = await commandBus.execute(
+        successCmd,
+        'SuccessCommand'
+      );
       expect(successResult.isOk()).toBe(true);
       if (successResult.isOk()) {
         expect(successResult.value).toBe('Processed: success');
@@ -324,7 +338,9 @@ describe('CommandBus', () => {
       class StatefulHandler implements ICommandHandler<TestCommand, number> {
         private callCount = 0;
 
-        public async handle(command: TestCommand): Promise<Result<number, Error>> {
+        public async handle(
+          command: TestCommand
+        ): Promise<Result<number, Error>> {
           this.callCount++;
           return ok(this.callCount);
         }

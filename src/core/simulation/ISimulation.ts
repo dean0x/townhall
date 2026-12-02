@@ -29,7 +29,7 @@ import type { SimulationType } from './SimulationType';
  */
 export interface ISimulation<
   TConfig = unknown,
-  TStatus extends string = string
+  TStatus extends string = string,
 > {
   /** Unique content-addressed identifier */
   readonly id: SimulationId;

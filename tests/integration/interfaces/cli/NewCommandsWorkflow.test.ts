@@ -46,7 +46,10 @@ describe('New CLI Commands Workflow Integration Tests', () => {
   let queryBus: QueryBus;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `cli-commands-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `cli-commands-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     await fs.mkdir(testDir, { recursive: true });
 
     storage = new ObjectStorage(testDir);
@@ -61,7 +64,10 @@ describe('New CLI Commands Workflow Integration Tests', () => {
     // Register query handlers
     const relationshipBuilder = new RelationshipBuilder();
     const getArgumentHandler = new GetArgumentHandler(argumentRepo);
-    const getArgumentChainHandler = new GetArgumentChainHandler(argumentRepo, relationshipBuilder);
+    const getArgumentChainHandler = new GetArgumentChainHandler(
+      argumentRepo,
+      relationshipBuilder
+    );
 
     queryBus.register('GetArgumentQuery', getArgumentHandler);
     queryBus.register('GetArgumentChainQuery', getArgumentChainHandler);
@@ -101,7 +107,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       expect(listResult.isOk()).toBe(true);
       expect(listResult.value).toHaveLength(2);
 
-      const topics = listResult.value.map(s => s.topic);
+      const topics = listResult.value.map((s) => s.topic);
       expect(topics).toContain('AI Ethics');
       expect(topics).toContain('Climate Change');
     });
@@ -125,7 +131,9 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       expect(listResult.isOk()).toBe(true);
 
       // Verify we can identify the active one
-      const activeSim = listResult.value.find(s => s.id === activeResult.value.id);
+      const activeSim = listResult.value.find(
+        (s) => s.id === activeResult.value.id
+      );
       expect(activeSim).toBeDefined();
       expect(activeSim!.topic).toBe('Active Debate');
     });
@@ -157,8 +165,9 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       expect(listResult.isOk()).toBe(true);
 
       // Sort by creation date (newest first)
-      const sorted = [...listResult.value].sort((a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      const sorted = [...listResult.value].sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
 
       expect(sorted[0].topic).toBe('Newest');
@@ -240,19 +249,22 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       await simulationRepo.save(sim);
 
       // Create test argument
-      const arg = Argument.create({
-        agentId: testAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Test argument content',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const arg = Argument.create(
+        {
+          agentId: testAgentId,
+          type: ArgumentType.DEDUCTIVE,
+          content: {
+            text: 'Test argument content',
+            structure: {
+              premises: ['P1', 'P2'],
+              conclusion: 'C',
+            },
           },
+          simulationId: sim.id,
+          timestamp: TimestampGenerator.now(),
         },
-        simulationId: sim.id,
-        timestamp: TimestampGenerator.now(),
-      }, cryptoService).value;
+        cryptoService
+      ).value;
 
       await argumentRepo.save(arg);
 
@@ -276,11 +288,15 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       expect(result.isOk()).toBe(true);
       expect(result.value.argument.id).toBe(arg.id);
       expect(result.value.argument.content.text).toBe('Test argument content');
-      expect(result.value.argument.content.structure.premises).toEqual(['P1', 'P2']);
+      expect(result.value.argument.content.structure.premises).toEqual([
+        'P1',
+        'P2',
+      ]);
     });
 
     it('should handle non-existent argument', async () => {
-      const fakeId = '0000000000000000000000000000000000000000000000000000000000000000' as any;
+      const fakeId =
+        '0000000000000000000000000000000000000000000000000000000000000000' as any;
 
       const query: GetArgumentQuery = {
         argumentId: fakeId,
@@ -302,19 +318,22 @@ describe('New CLI Commands Workflow Integration Tests', () => {
 
       await simulationRepo.save(sim);
 
-      const arg = Argument.create({
-        agentId: testAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Base argument',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const arg = Argument.create(
+        {
+          agentId: testAgentId,
+          type: ArgumentType.DEDUCTIVE,
+          content: {
+            text: 'Base argument',
+            structure: {
+              premises: ['P1', 'P2'],
+              conclusion: 'C',
+            },
           },
+          simulationId: sim.id,
+          timestamp: TimestampGenerator.now(),
         },
-        simulationId: sim.id,
-        timestamp: TimestampGenerator.now(),
-      }, cryptoService).value;
+        cryptoService
+      ).value;
 
       await argumentRepo.save(arg);
 
@@ -365,19 +384,22 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       await simulationRepo.save(sim);
 
       // Create base argument
-      const baseArg = Argument.create({
-        agentId: testAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Base argument',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+      const baseArg = Argument.create(
+        {
+          agentId: testAgentId,
+          type: ArgumentType.DEDUCTIVE,
+          content: {
+            text: 'Base argument',
+            structure: {
+              premises: ['P1', 'P2'],
+              conclusion: 'C',
+            },
           },
+          simulationId: sim.id,
+          timestamp: TimestampGenerator.now(),
         },
-        simulationId: sim.id,
-        timestamp: TimestampGenerator.now(),
-      }, cryptoService).value;
+        cryptoService
+      ).value;
 
       await argumentRepo.save(baseArg);
 
@@ -399,7 +421,8 @@ describe('New CLI Commands Workflow Integration Tests', () => {
     });
 
     it('should handle non-existent argument in trace', async () => {
-      const fakeId = '0000000000000000000000000000000000000000000000000000000000000000' as any;
+      const fakeId =
+        '0000000000000000000000000000000000000000000000000000000000000000' as any;
 
       const query: GetArgumentChainQuery = {
         argumentId: fakeId,
@@ -421,19 +444,22 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       await simulationRepo.save(sim);
 
       // Create base argument
-      const baseArg = Argument.create({
-        agentId: testAgentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Base argument',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C1',
+      const baseArg = Argument.create(
+        {
+          agentId: testAgentId,
+          type: ArgumentType.DEDUCTIVE,
+          content: {
+            text: 'Base argument',
+            structure: {
+              premises: ['P1', 'P2'],
+              conclusion: 'C1',
+            },
           },
+          simulationId: sim.id,
+          timestamp: TimestampGenerator.now(),
         },
-        simulationId: sim.id,
-        timestamp: TimestampGenerator.now(),
-      }, cryptoService).value;
+        cryptoService
+      ).value;
 
       await argumentRepo.save(baseArg);
 
@@ -483,25 +509,30 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       await simulationRepo.switchActive(sim.id);
 
       // Create argument
-      const arg = Argument.create({
-        agentId: agentId,
-        type: ArgumentType.DEDUCTIVE,
-        content: {
-          text: 'Test argument for workflow',
-          structure: {
-            premises: ['Premise 1', 'Premise 2'],
-            conclusion: 'Conclusion',
+      const arg = Argument.create(
+        {
+          agentId: agentId,
+          type: ArgumentType.DEDUCTIVE,
+          content: {
+            text: 'Test argument for workflow',
+            structure: {
+              premises: ['Premise 1', 'Premise 2'],
+              conclusion: 'Conclusion',
+            },
           },
+          simulationId: sim.id,
+          timestamp: TimestampGenerator.now(),
         },
-        simulationId: sim.id,
-        timestamp: TimestampGenerator.now(),
-      }, cryptoService).value;
+        cryptoService
+      ).value;
       await argumentRepo.save(arg);
 
       // Step 1: List simulations
       const listResult = await simulationRepo.listAll();
       expect(listResult.isOk()).toBe(true);
-      expect(listResult.value.some(s => s.topic === 'Integration Test Debate')).toBe(true);
+      expect(
+        listResult.value.some((s) => s.topic === 'Integration Test Debate')
+      ).toBe(true);
 
       // Step 2: Check status
       const statusResult = await simulationRepo.getActive();
@@ -520,20 +551,29 @@ describe('New CLI Commands Workflow Integration Tests', () => {
       }
 
       expect(showResult.isOk()).toBe(true);
-      expect(showResult.value.argument.content.text).toBe('Test argument for workflow');
+      expect(showResult.value.argument.content.text).toBe(
+        'Test argument for workflow'
+      );
 
       // Step 4: Trace argument chain
       const traceQuery: GetArgumentChainQuery = {
         argumentId: arg.id,
       };
-      const traceResult = await queryBus.execute(traceQuery, 'GetArgumentChainQuery');
+      const traceResult = await queryBus.execute(
+        traceQuery,
+        'GetArgumentChainQuery'
+      );
 
       if (traceResult.isErr()) {
         return; // Skip - handler tested separately
       }
 
       expect(traceResult.isOk()).toBe(true);
-      expect(traceResult.value.chain.some(a => a.content.text === 'Test argument for workflow')).toBe(true);
+      expect(
+        traceResult.value.chain.some(
+          (a) => a.content.text === 'Test argument for workflow'
+        )
+      ).toBe(true);
     });
   });
 });

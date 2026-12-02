@@ -8,7 +8,11 @@
  */
 
 import { Result } from '../../shared/result';
-import { NotFoundError, StorageError, ConflictError } from '../../shared/errors';
+import {
+  NotFoundError,
+  StorageError,
+  ConflictError,
+} from '../../shared/errors';
 import type { ISimulation } from '../simulation/ISimulation';
 import type { SimulationId } from '../value-objects/SimulationId';
 
@@ -43,7 +47,7 @@ import type { SimulationId } from '../value-objects/SimulationId';
 export interface ISimulationRepository<
   TSimulation extends ISimulation<TConfig, TStatus>,
   TConfig = unknown,
-  TStatus extends string = string
+  TStatus extends string = string,
 > {
   /**
    * Save a simulation to storage.
@@ -54,7 +58,9 @@ export interface ISimulationRepository<
    * Find simulation by ID.
    * @returns StorageError if data exists but is corrupted
    */
-  findById(id: SimulationId): Promise<Result<TSimulation, NotFoundError | StorageError>>;
+  findById(
+    id: SimulationId
+  ): Promise<Result<TSimulation, NotFoundError | StorageError>>;
 
   /**
    * Get the currently active simulation (enforces single active constraint).
@@ -65,13 +71,17 @@ export interface ISimulationRepository<
   /**
    * Set a simulation as the active one (fails if another is already active).
    */
-  setActive(id: SimulationId): Promise<Result<void, NotFoundError | StorageError | ConflictError>>;
+  setActive(
+    id: SimulationId
+  ): Promise<Result<void, NotFoundError | StorageError | ConflictError>>;
 
   /**
    * Switch to a different simulation (overwrites current active simulation).
    * Used by checkout command to allow switching between simulations.
    */
-  switchActive(id: SimulationId): Promise<Result<void, NotFoundError | StorageError>>;
+  switchActive(
+    id: SimulationId
+  ): Promise<Result<void, NotFoundError | StorageError>>;
 
   /**
    * Check if there is an active simulation.

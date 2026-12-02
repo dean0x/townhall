@@ -4,7 +4,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { ArgumentValidator, ArgumentType } from '../../../../../src/simulations/debate';
+import {
+  ArgumentValidator,
+  ArgumentType,
+} from '../../../../../src/simulations/debate';
 
 describe('ArgumentValidator Service', () => {
   const validator = new ArgumentValidator();
@@ -28,7 +31,9 @@ describe('ArgumentValidator Service', () => {
 
       const result = validator.validateDeductive(structure);
       expect(result.isErr()).toBe(true);
-      expect(result._unsafeUnwrapErr().message).toContain('at least 2 premises');
+      expect(result._unsafeUnwrapErr().message).toContain(
+        'at least 2 premises'
+      );
     });
 
     it('should reject deductive without conclusion', () => {
@@ -63,7 +68,9 @@ describe('ArgumentValidator Service', () => {
 
       const result = validator.validateInductive(structure);
       expect(result.isErr()).toBe(true);
-      expect(result._unsafeUnwrapErr().message).toContain('at least 2 observations');
+      expect(result._unsafeUnwrapErr().message).toContain(
+        'at least 2 observations'
+      );
     });
 
     it('should validate confidence range', () => {
@@ -152,7 +159,10 @@ describe('ArgumentValidator Service', () => {
         conclusion: 'Therefore, Fluffy is an animal',
       };
 
-      const result = validator.checkLogicalConsistency(ArgumentType.DEDUCTIVE, structure);
+      const result = validator.checkLogicalConsistency(
+        ArgumentType.DEDUCTIVE,
+        structure
+      );
       expect(result.isOk()).toBe(true);
     });
 
@@ -162,7 +172,10 @@ describe('ArgumentValidator Service', () => {
         conclusion: 'Conclusion',
       };
 
-      const result = validator.checkLogicalConsistency(ArgumentType.DEDUCTIVE, structure);
+      const result = validator.checkLogicalConsistency(
+        ArgumentType.DEDUCTIVE,
+        structure
+      );
       expect(result.isOk()).toBe(true);
     });
   });

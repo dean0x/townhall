@@ -6,8 +6,15 @@
 
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { RelationshipGraph, MAX_GRAPH_DEPTH } from '../../../../src/core/relationships/RelationshipGraph';
-import { IRelationship, toRelationship, isRelationship } from '../../../../src/core/relationships/IRelationship';
+import {
+  RelationshipGraph,
+  MAX_GRAPH_DEPTH,
+} from '../../../../src/core/relationships/RelationshipGraph';
+import {
+  IRelationship,
+  toRelationship,
+  isRelationship,
+} from '../../../../src/core/relationships/IRelationship';
 import type { ActionId } from '../../../../src/core/simulation/IAction';
 
 describe('RelationshipGraph', () => {
@@ -130,8 +137,8 @@ describe('RelationshipGraph', () => {
       const targeting = graph.findTargeting(createActionId(3), relationships);
 
       expect(targeting).toHaveLength(2);
-      expect(targeting.map(r => r.fromId)).toContain(createActionId(1));
-      expect(targeting.map(r => r.fromId)).toContain(createActionId(2));
+      expect(targeting.map((r) => r.fromId)).toContain(createActionId(1));
+      expect(targeting.map((r) => r.fromId)).toContain(createActionId(2));
     });
 
     it('should handle multi-target relationships', () => {
@@ -139,10 +146,18 @@ describe('RelationshipGraph', () => {
         createRelationship(1, [2, 3, 4], 'supports'),
       ];
 
-      expect(graph.findTargeting(createActionId(2), relationships)).toHaveLength(1);
-      expect(graph.findTargeting(createActionId(3), relationships)).toHaveLength(1);
-      expect(graph.findTargeting(createActionId(4), relationships)).toHaveLength(1);
-      expect(graph.findTargeting(createActionId(5), relationships)).toHaveLength(0);
+      expect(
+        graph.findTargeting(createActionId(2), relationships)
+      ).toHaveLength(1);
+      expect(
+        graph.findTargeting(createActionId(3), relationships)
+      ).toHaveLength(1);
+      expect(
+        graph.findTargeting(createActionId(4), relationships)
+      ).toHaveLength(1);
+      expect(
+        graph.findTargeting(createActionId(5), relationships)
+      ).toHaveLength(0);
     });
   });
 
@@ -167,16 +182,16 @@ describe('RelationshipGraph', () => {
       const from = graph.findFrom(createActionId(1), relationships);
 
       expect(from).toHaveLength(2);
-      expect(from.map(r => r.type)).toContain('rebuts');
-      expect(from.map(r => r.type)).toContain('supports');
+      expect(from.map((r) => r.type)).toContain('rebuts');
+      expect(from.map((r) => r.type)).toContain('supports');
     });
   });
 
   describe('findInvolving', () => {
     it('should find all relationships involving an action', () => {
       const relationships: IRelationship<TestRelationType>[] = [
-        createRelationship(1, [2], 'rebuts'),    // Action 2 is target
-        createRelationship(2, [3], 'supports'),  // Action 2 is source
+        createRelationship(1, [2], 'rebuts'), // Action 2 is target
+        createRelationship(2, [3], 'supports'), // Action 2 is source
         createRelationship(3, [4], 'builds_on'), // Action 2 not involved
       ];
 
@@ -491,10 +506,16 @@ describe('RelationshipGraph', () => {
       // With depth limit of 2, traversal starts at depth 0 and stops when > 2
       // So we traverse: depth 0 (node 1), depth 1 (node 2), depth 2 (node 3)
       // and stop before depth 3, meaning 2 relationships collected
-      const limitedChain = graph.buildChain(createActionId(1), relationships, 2);
+      const limitedChain = graph.buildChain(
+        createActionId(1),
+        relationships,
+        2
+      );
 
       // With limit 2, should have fewer relationships than full chain
-      expect(limitedChain.relationships.length).toBeLessThan(fullChain.relationships.length);
+      expect(limitedChain.relationships.length).toBeLessThan(
+        fullChain.relationships.length
+      );
     });
 
     it('should use MAX_GRAPH_DEPTH as default limit', () => {
@@ -554,7 +575,9 @@ describe('IRelationship utilities', () => {
     });
 
     it('should return false for empty fromId', () => {
-      expect(isRelationship({ fromId: '', toIds: ['a'], type: 'x' })).toBe(false);
+      expect(isRelationship({ fromId: '', toIds: ['a'], type: 'x' })).toBe(
+        false
+      );
     });
 
     it('should return false for missing toIds', () => {
@@ -566,15 +589,21 @@ describe('IRelationship utilities', () => {
     });
 
     it('should return false for non-array toIds', () => {
-      expect(isRelationship({ fromId: 'a', toIds: 'b', type: 'x' })).toBe(false);
+      expect(isRelationship({ fromId: 'a', toIds: 'b', type: 'x' })).toBe(
+        false
+      );
     });
 
     it('should return false for toIds containing non-strings', () => {
-      expect(isRelationship({ fromId: 'a', toIds: [123], type: 'x' })).toBe(false);
+      expect(isRelationship({ fromId: 'a', toIds: [123], type: 'x' })).toBe(
+        false
+      );
     });
 
     it('should return false for toIds containing empty strings', () => {
-      expect(isRelationship({ fromId: 'a', toIds: ['b', ''], type: 'x' })).toBe(false);
+      expect(isRelationship({ fromId: 'a', toIds: ['b', ''], type: 'x' })).toBe(
+        false
+      );
     });
 
     it('should return false for missing type', () => {
@@ -582,20 +611,30 @@ describe('IRelationship utilities', () => {
     });
 
     it('should return false for empty type', () => {
-      expect(isRelationship({ fromId: 'a', toIds: ['b'], type: '' })).toBe(false);
+      expect(isRelationship({ fromId: 'a', toIds: ['b'], type: '' })).toBe(
+        false
+      );
     });
 
     it('should return false for strength below 0', () => {
-      expect(isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: -0.1 })).toBe(false);
+      expect(
+        isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: -0.1 })
+      ).toBe(false);
     });
 
     it('should return false for strength above 1', () => {
-      expect(isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: 1.1 })).toBe(false);
+      expect(
+        isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: 1.1 })
+      ).toBe(false);
     });
 
     it('should return true for strength at boundaries (0 and 1)', () => {
-      expect(isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: 0 })).toBe(true);
-      expect(isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: 1 })).toBe(true);
+      expect(
+        isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: 0 })
+      ).toBe(true);
+      expect(
+        isRelationship({ fromId: 'a', toIds: ['b'], type: 'x', strength: 1 })
+      ).toBe(true);
     });
   });
 });

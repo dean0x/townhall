@@ -6,7 +6,12 @@
 
 import { injectable, inject } from 'tsyringe';
 import { Result, ok, err } from '../../shared/result';
-import { ICitationRepository, CitationStorageError, CitationNotFoundError, CitationResolutionError } from '../../core/repositories/ICitationRepository';
+import {
+  ICitationRepository,
+  CitationStorageError,
+  CitationNotFoundError,
+  CitationResolutionError,
+} from '../../core/repositories/ICitationRepository';
 import { Citation } from '../../core/entities/Citation';
 import { CitationId } from '../../core/value-objects/CitationId';
 import type { SimulationId } from '../../core/value-objects/SimulationId';
@@ -15,31 +20,55 @@ import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import { ObjectStorage } from './ObjectStorage';
 import { HashResolver } from './HashResolver';
 import { Tokens } from '../../shared/tokens';
-import { CitationDataSchema, type CitationData, parseStorageData } from './schemas';
+import {
+  CitationDataSchema,
+  type CitationData,
+  parseStorageData,
+} from './schemas';
 
 @injectable()
 export class FileCitationRepository implements ICitationRepository {
   constructor(
-    @inject(Tokens.ObjectStorage.symbol) private readonly storage: ObjectStorage,
-    @inject(Tokens.HashResolver.symbol) private readonly hashResolver: HashResolver
+    @inject(Tokens.ObjectStorage.symbol)
+    private readonly storage: ObjectStorage,
+    @inject(Tokens.HashResolver.symbol)
+    private readonly hashResolver: HashResolver
   ) {}
 
-  public async save(citation: Citation, simulationId: SimulationId): Promise<Result<CitationId, CitationStorageError>> {
+  public async save(
+    citation: Citation,
+    simulationId: SimulationId
+  ): Promise<Result<CitationId, CitationStorageError>> {
     const data: CitationData = {
       id: CitationId.toString(citation.id),
       source: citation.source,
       type: citation.type,
       createdAt: citation.createdAt,
       simulationId: simulationId as string,
-      ...(citation.metadata.doi !== undefined && { doi: citation.metadata.doi }),
-      ...(citation.metadata.url !== undefined && { url: citation.metadata.url }),
-      ...(citation.metadata.page !== undefined && { page: citation.metadata.page }),
-      ...(citation.metadata.quote !== undefined && { quote: citation.metadata.quote }),
-      ...(citation.metadata.authors !== undefined && { authors: citation.metadata.authors }),
-      ...(citation.metadata.year !== undefined && { year: citation.metadata.year }),
+      ...(citation.metadata.doi !== undefined && {
+        doi: citation.metadata.doi,
+      }),
+      ...(citation.metadata.url !== undefined && {
+        url: citation.metadata.url,
+      }),
+      ...(citation.metadata.page !== undefined && {
+        page: citation.metadata.page,
+      }),
+      ...(citation.metadata.quote !== undefined && {
+        quote: citation.metadata.quote,
+      }),
+      ...(citation.metadata.authors !== undefined && {
+        authors: citation.metadata.authors,
+      }),
+      ...(citation.metadata.year !== undefined && {
+        year: citation.metadata.year,
+      }),
     };
 
-    const result = await this.storage.store('citations', data as unknown as Record<string, unknown>);
+    const result = await this.storage.store(
+      'citations',
+      data as unknown as Record<string, unknown>
+    );
     if (result.isErr()) {
       return err(new CitationStorageError(result.error.message, 'save'));
     }
@@ -47,7 +76,9 @@ export class FileCitationRepository implements ICitationRepository {
     return ok(citation.id);
   }
 
-  public async findById(id: CitationId): Promise<Result<Citation, CitationNotFoundError | CitationStorageError>> {
+  public async findById(
+    id: CitationId
+  ): Promise<Result<Citation, CitationNotFoundError | CitationStorageError>> {
     const idString = CitationId.toString(id);
     const result = await this.storage.retrieve('citations', idString);
 
@@ -58,7 +89,9 @@ export class FileCitationRepository implements ICitationRepository {
     return this.deserialize(result.value.data);
   }
 
-  public async findBySimulation(simulationId: SimulationId): Promise<Result<Citation[], CitationStorageError>> {
+  public async findBySimulation(
+    simulationId: SimulationId
+  ): Promise<Result<Citation[], CitationStorageError>> {
     const simIdString = simulationId as string;
 
     // List all citations
@@ -70,7 +103,7 @@ export class FileCitationRepository implements ICitationRepository {
     const citationIds = listResult.value;
 
     // Fetch all citations in parallel
-    const retrievePromises = citationIds.map(citationId =>
+    const retrievePromises = citationIds.map((citationId) =>
       this.storage.retrieve('citations', citationId)
     );
 
@@ -103,11 +136,15 @@ export class FileCitationRepository implements ICitationRepository {
       return allCitationsResult;
     }
 
-    const filtered = allCitationsResult.value.filter(citation => citation.type === type);
+    const filtered = allCitationsResult.value.filter(
+      (citation) => citation.type === type
+    );
     return ok(filtered);
   }
 
-  public async getUsageCount(id: CitationId): Promise<Result<number, CitationStorageError>> {
+  public async getUsageCount(
+    id: CitationId
+  ): Promise<Result<number, CitationStorageError>> {
     const idString = CitationId.toString(id);
 
     // List all arguments to count references
@@ -135,7 +172,9 @@ export class FileCitationRepository implements ICitationRepository {
     return ok(usageCount);
   }
 
-  public async getUsageCountsBatch(ids: readonly CitationId[]): Promise<Result<Map<CitationId, number>, CitationStorageError>> {
+  public async getUsageCountsBatch(
+    ids: readonly CitationId[]
+  ): Promise<Result<Map<CitationId, number>, CitationStorageError>> {
     // List all arguments once for efficiency
     const listResult = await this.storage.list('arguments');
     if (listResult.isErr()) {
@@ -151,10 +190,10 @@ export class FileCitationRepository implements ICitationRepository {
     }
 
     // Convert citation IDs to strings for comparison
-    const idStrings = new Set(ids.map(id => CitationId.toString(id)));
+    const idStrings = new Set(ids.map((id) => CitationId.toString(id)));
 
     // Fetch all arguments in parallel
-    const retrievePromises = argumentIds.map(argId =>
+    const retrievePromises = argumentIds.map((argId) =>
       this.storage.retrieve('arguments', argId)
     );
     const retrieveResults = await Promise.all(retrievePromises);
@@ -169,9 +208,14 @@ export class FileCitationRepository implements ICitationRepository {
           for (const citationRef of citationRefs) {
             if (idStrings.has(citationRef)) {
               // Find the CitationId that matches this string
-              const matchingId = ids.find(id => CitationId.toString(id) === citationRef);
+              const matchingId = ids.find(
+                (id) => CitationId.toString(id) === citationRef
+              );
               if (matchingId) {
-                usageCounts.set(matchingId, (usageCounts.get(matchingId) || 0) + 1);
+                usageCounts.set(
+                  matchingId,
+                  (usageCounts.get(matchingId) || 0) + 1
+                );
               }
             }
           }
@@ -206,14 +250,19 @@ export class FileCitationRepository implements ICitationRepository {
    * @param shortId - Short citation ID (minimum 7 characters, hex string)
    * @returns Full CitationId if unique match found, CitationResolutionError otherwise
    */
-  public async resolveShortId(shortId: string): Promise<Result<CitationId, CitationResolutionError>> {
+  public async resolveShortId(
+    shortId: string
+  ): Promise<Result<CitationId, CitationResolutionError>> {
     // Validate minimum length
     if (shortId.length < 7) {
       return err(new CitationResolutionError(shortId, 'too_short'));
     }
 
     // Use hash resolver to find full ID
-    const resolveResult = await this.hashResolver.resolveShortHash(shortId, 'citations');
+    const resolveResult = await this.hashResolver.resolveShortHash(
+      shortId,
+      'citations'
+    );
 
     if (resolveResult.isErr()) {
       const error = resolveResult.error;
@@ -235,21 +284,31 @@ export class FileCitationRepository implements ICitationRepository {
    * Pattern: Parse, don't validate - validates shape before domain logic
    * Returns Result to allow callers to handle corruption gracefully
    */
-  private deserialize(rawData: unknown): Result<Citation, CitationStorageError> {
+  private deserialize(
+    rawData: unknown
+  ): Result<Citation, CitationStorageError> {
     // STEP 1: Schema validation with Zod (parse, don't validate)
-    const parseResult = parseStorageData(CitationDataSchema, rawData, 'citation');
+    const parseResult = parseStorageData(
+      CitationDataSchema,
+      rawData,
+      'citation'
+    );
     if (parseResult.isErr()) {
-      return err(new CitationStorageError(parseResult.error.message, 'deserialize'));
+      return err(
+        new CitationStorageError(parseResult.error.message, 'deserialize')
+      );
     }
     const data = parseResult.value;
 
     // STEP 2: Domain validation - Validate Timestamp format
     const timestampResult = TimestampGenerator.fromString(data.createdAt);
     if (timestampResult.isErr()) {
-      return err(new CitationStorageError(
-        `Invalid timestamp '${data.createdAt}': ${timestampResult.error.message}`,
-        'deserialize'
-      ));
+      return err(
+        new CitationStorageError(
+          `Invalid timestamp '${data.createdAt}': ${timestampResult.error.message}`,
+          'deserialize'
+        )
+      );
     }
 
     // STEP 3: Construct metadata from optional fields
@@ -263,12 +322,14 @@ export class FileCitationRepository implements ICitationRepository {
     };
 
     // SAFETY: Cast is safe because Zod enum values match CitationType enum values
-    return ok(Citation.reconstitute(
-      CitationId.fromString(data.id),
-      data.source,
-      data.type as CitationType,
-      metadata,
-      timestampResult.value
-    ));
+    return ok(
+      Citation.reconstitute(
+        CitationId.fromString(data.id),
+        data.source,
+        data.type as CitationType,
+        metadata,
+        timestampResult.value
+      )
+    );
   }
 }

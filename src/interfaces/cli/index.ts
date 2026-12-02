@@ -19,14 +19,17 @@ async function main(): Promise<void> {
     const cli = container.resolve(TownhallCLI);
     await cli.run(process.argv);
   } catch (error) {
-    console.error('Fatal error:', error instanceof Error ? error.message : 'Unknown error');
+    console.error(
+      'Fatal error:',
+      error instanceof Error ? error.message : 'Unknown error'
+    );
     process.exit(1);
   }
 }
 
 // Only run if this file is being executed directly
 if (require.main === module) {
-  main().catch(error => {
+  main().catch((error) => {
     console.error('Unhandled error:', error);
     process.exit(1);
   });

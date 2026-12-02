@@ -25,13 +25,20 @@ export class SimulationIdGenerator {
       const hash = cryptoService.hash(content, 'sha256');
       return ok(hash as SimulationId);
     } catch (error) {
-      return err(new ValidationError('Failed to generate simulation ID hash', 'simulationId'));
+      return err(
+        new ValidationError(
+          'Failed to generate simulation ID hash',
+          'simulationId'
+        )
+      );
     }
   }
 
   public static fromHash(hash: string): Result<SimulationId, ValidationError> {
     if (!this.isValidHash(hash)) {
-      return err(new ValidationError('Invalid SHA-256 hash format', 'simulationId'));
+      return err(
+        new ValidationError('Invalid SHA-256 hash format', 'simulationId')
+      );
     }
     return ok(hash as SimulationId);
   }

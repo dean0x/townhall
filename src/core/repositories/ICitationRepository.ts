@@ -22,7 +22,10 @@ export interface ICitationRepository {
    * @param simulationId - The simulation this citation belongs to
    * @returns Result containing the citation ID or storage error
    */
-  save(citation: Citation, simulationId: SimulationId): Promise<Result<CitationId, CitationStorageError>>;
+  save(
+    citation: Citation,
+    simulationId: SimulationId
+  ): Promise<Result<CitationId, CitationStorageError>>;
 
   /**
    * Find a citation by its ID
@@ -30,7 +33,9 @@ export interface ICitationRepository {
    * @param id - The citation ID to find
    * @returns Result containing the citation, not found error, or storage error if data is corrupted
    */
-  findById(id: CitationId): Promise<Result<Citation, CitationNotFoundError | CitationStorageError>>;
+  findById(
+    id: CitationId
+  ): Promise<Result<Citation, CitationNotFoundError | CitationStorageError>>;
 
   /**
    * Find all citations in a simulation
@@ -38,7 +43,9 @@ export interface ICitationRepository {
    * @param simulationId - The simulation ID
    * @returns Result containing array of citations or storage error
    */
-  findBySimulation(simulationId: SimulationId): Promise<Result<Citation[], CitationStorageError>>;
+  findBySimulation(
+    simulationId: SimulationId
+  ): Promise<Result<Citation[], CitationStorageError>>;
 
   /**
    * Find citations by type within a simulation
@@ -67,7 +74,9 @@ export interface ICitationRepository {
    * @param ids - Array of citation IDs to get usage counts for
    * @returns Result containing map of citation IDs to usage counts
    */
-  getUsageCountsBatch(ids: readonly CitationId[]): Promise<Result<Map<CitationId, number>, CitationStorageError>>;
+  getUsageCountsBatch(
+    ids: readonly CitationId[]
+  ): Promise<Result<Map<CitationId, number>, CitationStorageError>>;
 
   /**
    * Resolve short citation ID to full ID
@@ -76,7 +85,9 @@ export interface ICitationRepository {
    * @param shortId - Short citation ID (minimum 7 characters)
    * @returns Result containing full citation ID or resolution error
    */
-  resolveShortId(shortId: string): Promise<Result<CitationId, CitationResolutionError>>;
+  resolveShortId(
+    shortId: string
+  ): Promise<Result<CitationId, CitationResolutionError>>;
 }
 
 /**

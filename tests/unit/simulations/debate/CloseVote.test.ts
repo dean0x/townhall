@@ -4,7 +4,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { createCloseVote, isCloseVote, CloseVote } from '../../../../src/simulations/debate/CloseVote';
+import {
+  createCloseVote,
+  isCloseVote,
+  CloseVote,
+} from '../../../../src/simulations/debate/CloseVote';
 import { AgentId } from '../../../../src/core/value-objects/AgentId';
 import { Timestamp } from '../../../../src/core/value-objects/Timestamp';
 

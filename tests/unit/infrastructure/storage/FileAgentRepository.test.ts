@@ -33,7 +33,10 @@ describe('FileAgentRepository Security Tests', () => {
 
   beforeEach(async () => {
     // Create isolated temp directory for each test
-    testDir = join(tmpdir(), `fileagentrepo-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `fileagentrepo-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     agentsDir = join(testDir, 'agents');
     await fs.mkdir(agentsDir, { recursive: true });
     repository = new FileAgentRepository(mockLogger, testDir);
@@ -73,7 +76,15 @@ describe('FileAgentRepository Security Tests', () => {
     });
 
     it('should reject paths with multiple ../ sequences', async () => {
-      const maliciousPath = join(agentsDir, '..', '..', '..', '..', 'etc', 'passwd');
+      const maliciousPath = join(
+        agentsDir,
+        '..',
+        '..',
+        '..',
+        '..',
+        'etc',
+        'passwd'
+      );
 
       const result = await repository.loadFromFile(maliciousPath);
 
@@ -110,7 +121,15 @@ This is a test agent.
 
     it('should reject paths that resolve outside agents directory after normalization', async () => {
       // This uses symbolic tricks to try to escape
-      const trickPath = join(agentsDir, 'subdir', '..', '..', '..', 'etc', 'passwd');
+      const trickPath = join(
+        agentsDir,
+        'subdir',
+        '..',
+        '..',
+        '..',
+        'etc',
+        'passwd'
+      );
 
       const result = await repository.loadFromFile(trickPath);
 
@@ -265,7 +284,9 @@ This is a test agent.
 
       // Try to create a malicious file outside agents directory
       const maliciousFile = join(testDir, 'malicious.md');
-      await fs.writeFile(maliciousFile, `---
+      await fs.writeFile(
+        maliciousFile,
+        `---
 id: malicious-agent
 name: Malicious
 type: human
@@ -273,7 +294,8 @@ capabilities: [debate]
 ---
 
 Malicious agent - should not be loaded
-`);
+`
+      );
 
       // Clear cache and refresh
       await repository.refresh();
@@ -297,7 +319,9 @@ Malicious agent - should not be loaded
       try {
         // Create a file outside
         const outsideFile = join(outsideDir, 'outside-agent.md');
-        await fs.writeFile(outsideFile, `---
+        await fs.writeFile(
+          outsideFile,
+          `---
 id: outside-agent
 name: Outside Agent
 type: human
@@ -305,7 +329,8 @@ capabilities: [test]
 ---
 
 Outside
-`);
+`
+        );
 
         // Create symlink in agents directory pointing outside
         const symlinkPath = join(agentsDir, 'symlink-agent.md');
@@ -442,13 +467,16 @@ Outside
       const longPath = join(agentsDir, `${longId}.md`);
 
       // Create the file first
-      await fs.writeFile(longPath, `---
+      await fs.writeFile(
+        longPath,
+        `---
 id: ${longId}
 name: Long ID Agent
 type: human
 capabilities: [test]
 ---
-Test`);
+Test`
+      );
 
       const result = await repository.loadFromFile(longPath);
 
@@ -462,13 +490,16 @@ Test`);
       const unicodeId = 'agent-参数-test';
       const unicodePath = join(agentsDir, `${unicodeId}.md`);
 
-      await fs.writeFile(unicodePath, `---
+      await fs.writeFile(
+        unicodePath,
+        `---
 id: ${unicodeId}
 name: Unicode Agent
 type: human
 capabilities: [test]
 ---
-Test`);
+Test`
+      );
 
       const result = await repository.loadFromFile(unicodePath);
 
@@ -483,13 +514,16 @@ Test`);
       const agentId = AgentIdGenerator.generate(cryptoService).toLowerCase();
       const validPath = join(agentsDir, `${agentId}.md`);
 
-      await fs.writeFile(validPath, `---
+      await fs.writeFile(
+        validPath,
+        `---
 id: ${agentId}
 name: Test
 type: human
 capabilities: [test]
 ---
-Test`);
+Test`
+      );
 
       // Try loading with different case (if on case-sensitive FS, this will fail anyway)
       const upperPath = join(agentsDir, `${agentId.toUpperCase()}.md`);
@@ -505,7 +539,10 @@ Test`);
 
   describe('Regression tests for known attack vectors', () => {
     it('should prevent double-encoded path traversal', async () => {
-      const doubleEncoded = join(agentsDir, '%252e%252e%252f%252e%252e%252fetc%252fpasswd');
+      const doubleEncoded = join(
+        agentsDir,
+        '%252e%252e%252f%252e%252e%252fetc%252fpasswd'
+      );
 
       const result = await repository.loadFromFile(doubleEncoded);
 

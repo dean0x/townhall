@@ -29,7 +29,10 @@ describe('FileAgentRepository - Mtime-based Cache Invalidation', () => {
   let agentsDir: string;
 
   beforeEach(async () => {
-    testDir = join(tmpdir(), `mtime-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `mtime-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     agentsDir = join(testDir, 'agents');
     await fs.mkdir(agentsDir, { recursive: true });
     repository = new FileAgentRepository(mockLogger, testDir);
@@ -136,7 +139,7 @@ description: Original description
       }
 
       // Wait to ensure mtime will be different (1s to handle filesystem granularity)
-      await new Promise(resolve => setTimeout(resolve, 1100));
+      await new Promise((resolve) => setTimeout(resolve, 1100));
 
       // Modify the file
       const content2 = `---

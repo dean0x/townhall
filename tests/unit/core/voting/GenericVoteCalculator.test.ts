@@ -8,7 +8,11 @@ import 'reflect-metadata';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { GenericVoteCalculator } from '../../../../src/core/voting/VoteCalculator';
 import { BinaryBallot } from '../../../../src/core/voting/BaseBallot';
-import { VotingRules, DEFAULT_VOTING_RULES, MAJORITY_VOTING_RULES } from '../../../../src/core/voting/VotingRules';
+import {
+  VotingRules,
+  DEFAULT_VOTING_RULES,
+  MAJORITY_VOTING_RULES,
+} from '../../../../src/core/voting/VotingRules';
 import type { AgentId } from '../../../../src/core/value-objects/AgentId';
 import type { Timestamp } from '../../../../src/core/value-objects/Timestamp';
 
@@ -19,7 +23,8 @@ describe('GenericVoteCalculator', () => {
   const createAgentId = (index: number): AgentId => `agent-${index}` as AgentId;
 
   // Helper to create test timestamps
-  const createTimestamp = (date: string): Timestamp => date as unknown as Timestamp;
+  const createTimestamp = (date: string): Timestamp =>
+    date as unknown as Timestamp;
 
   // Helper to create binary ballots
   const createBallot = (
@@ -54,13 +59,14 @@ describe('GenericVoteCalculator', () => {
     it('should calculate unanimous yes consensus', () => {
       const agent1 = createAgentId(1);
       const agent2 = createAgentId(2);
-      const ballots = [
-        createBallot(agent1, true),
-        createBallot(agent2, true),
-      ];
+      const ballots = [createBallot(agent1, true), createBallot(agent2, true)];
       const participants = [agent1, agent2];
 
-      const status = calculator.calculateStatus(ballots, participants, DEFAULT_VOTING_RULES);
+      const status = calculator.calculateStatus(
+        ballots,
+        participants,
+        DEFAULT_VOTING_RULES
+      );
 
       expect(status.total).toBe(2);
       expect(status.required).toBe(2);
@@ -73,13 +79,14 @@ describe('GenericVoteCalculator', () => {
     it('should not have consensus with mixed votes (unanimity required)', () => {
       const agent1 = createAgentId(1);
       const agent2 = createAgentId(2);
-      const ballots = [
-        createBallot(agent1, true),
-        createBallot(agent2, false),
-      ];
+      const ballots = [createBallot(agent1, true), createBallot(agent2, false)];
       const participants = [agent1, agent2];
 
-      const status = calculator.calculateStatus(ballots, participants, DEFAULT_VOTING_RULES);
+      const status = calculator.calculateStatus(
+        ballots,
+        participants,
+        DEFAULT_VOTING_RULES
+      );
 
       expect(status.yesVotes).toBe(1);
       expect(status.noVotes).toBe(1);
@@ -98,7 +105,11 @@ describe('GenericVoteCalculator', () => {
       const participants = [agent1, agent2, agent3];
 
       // With majority rules, 2/3 yes should be consensus
-      const status = calculator.calculateStatus(ballots, participants, MAJORITY_VOTING_RULES);
+      const status = calculator.calculateStatus(
+        ballots,
+        participants,
+        MAJORITY_VOTING_RULES
+      );
 
       expect(status.yesVotes).toBe(2);
       expect(status.noVotes).toBe(1);
@@ -124,10 +135,7 @@ describe('GenericVoteCalculator', () => {
       const agent1 = createAgentId(1);
       const agent2 = createAgentId(2);
       const agent3 = createAgentId(3);
-      const ballots = [
-        createBallot(agent1, true),
-        createBallot(agent2, true),
-      ];
+      const ballots = [createBallot(agent1, true), createBallot(agent2, true)];
       const participants = [agent1, agent2, agent3];
 
       // Custom rules: require 80% participation
@@ -137,7 +145,11 @@ describe('GenericVoteCalculator', () => {
         allowAbstention: false,
       };
 
-      const status = calculator.calculateStatus(ballots, participants, customRules);
+      const status = calculator.calculateStatus(
+        ballots,
+        participants,
+        customRules
+      );
 
       // 2/3 = 66% < 80% required
       expect(status.participationRate).toBeCloseTo(0.666, 2);
@@ -151,10 +163,7 @@ describe('GenericVoteCalculator', () => {
       const agent1 = createAgentId(1);
       const agent2 = createAgentId(2);
       const agent3 = createAgentId(3);
-      const ballots = [
-        createBallot(agent1, true),
-        createBallot(agent2, false),
-      ];
+      const ballots = [createBallot(agent1, true), createBallot(agent2, false)];
       const participants = [agent1, agent2, agent3];
 
       const summary = calculator.getSummary(ballots, participants);
@@ -244,13 +253,14 @@ describe('GenericVoteCalculator', () => {
     it('should return -1 when consensus impossible (no vote with unanimity)', () => {
       const agent1 = createAgentId(1);
       const agent2 = createAgentId(2);
-      const ballots = [
-        createBallot(agent1, true),
-        createBallot(agent2, false),
-      ];
+      const ballots = [createBallot(agent1, true), createBallot(agent2, false)];
       const participants = [agent1, agent2];
 
-      const needed = calculator.calculateVotesNeeded(ballots, participants, DEFAULT_VOTING_RULES);
+      const needed = calculator.calculateVotesNeeded(
+        ballots,
+        participants,
+        DEFAULT_VOTING_RULES
+      );
 
       expect(needed).toBe(-1); // Impossible due to no vote
     });
@@ -425,7 +435,10 @@ describe('validateVotingRules', () => {
 });
 
 // Import isBinaryBallot for testing
-import { isBinaryBallot, BaseBallot } from '../../../../src/core/voting/BaseBallot';
+import {
+  isBinaryBallot,
+  BaseBallot,
+} from '../../../../src/core/voting/BaseBallot';
 
 describe('isBinaryBallot', () => {
   const createBaseBallot = (): BaseBallot => ({

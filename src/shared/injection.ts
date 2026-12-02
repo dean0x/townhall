@@ -14,7 +14,11 @@
  *   const service = resolve(MyServiceToken); // returns IMyService
  */
 
-import { container, DependencyContainer, InjectionToken as TSyringeToken } from 'tsyringe';
+import {
+  container,
+  DependencyContainer,
+  InjectionToken as TSyringeToken,
+} from 'tsyringe';
 
 /**
  * Type-safe injection token that preserves the service type at compile time.

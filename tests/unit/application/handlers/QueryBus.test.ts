@@ -6,9 +6,16 @@
 
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { QueryBus, IQueryHandler } from '../../../../src/application/handlers/QueryBus';
+import {
+  QueryBus,
+  IQueryHandler,
+} from '../../../../src/application/handlers/QueryBus';
 import { Result, ok, err } from '../../../../src/shared/result';
-import { ValidationError, InternalError, NotFoundError } from '../../../../src/shared/errors';
+import {
+  ValidationError,
+  InternalError,
+  NotFoundError,
+} from '../../../../src/shared/errors';
 
 // Test query types
 interface TestQuery {
@@ -41,8 +48,12 @@ class ThrowingHandler implements IQueryHandler<TestQuery, string> {
 }
 
 // Mock handler for different query type
-class AnotherSuccessfulHandler implements IQueryHandler<AnotherTestQuery, string[]> {
-  public async handle(query: AnotherTestQuery): Promise<Result<string[], Error>> {
+class AnotherSuccessfulHandler
+  implements IQueryHandler<AnotherTestQuery, string[]>
+{
+  public async handle(
+    query: AnotherTestQuery
+  ): Promise<Result<string[], Error>> {
     return ok([`Filtered: ${query.filter}`]);
   }
 }
@@ -169,7 +180,9 @@ describe('QueryBus', () => {
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
         expect(result.error).toBeInstanceOf(InternalError);
-        expect(result.error.message).toContain('No handler registered for query');
+        expect(result.error.message).toContain(
+          'No handler registered for query'
+        );
         expect(result.error.message).toContain('UnregisteredQuery');
       }
     });
@@ -184,7 +197,9 @@ describe('QueryBus', () => {
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
         expect(result.error).toBeInstanceOf(NotFoundError);
-        expect(result.error.message).toBe("TestResource with identifier 'missing' not found");
+        expect(result.error.message).toBe(
+          "TestResource with identifier 'missing' not found"
+        );
       }
     });
 
@@ -281,7 +296,10 @@ describe('QueryBus', () => {
       expect(failResult.isErr()).toBe(true);
 
       // Success query should still work
-      const successResult = await queryBus.execute(successQuery, 'SuccessQuery');
+      const successResult = await queryBus.execute(
+        successQuery,
+        'SuccessQuery'
+      );
       expect(successResult.isOk()).toBe(true);
       if (successResult.isOk()) {
         expect(successResult.value).toBe('Result for: success');
@@ -367,7 +385,9 @@ describe('QueryBus', () => {
       }
 
       class ComplexHandler implements IQueryHandler<TestQuery, ComplexResult> {
-        public async handle(query: TestQuery): Promise<Result<ComplexResult, Error>> {
+        public async handle(
+          query: TestQuery
+        ): Promise<Result<ComplexResult, Error>> {
           return ok({
             items: [`item-${query.id}-1`, `item-${query.id}-2`],
             total: 2,

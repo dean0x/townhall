@@ -53,25 +53,34 @@ export abstract class BaseCommand {
    * Returns Result with validated options or validation error
    * Can be async for commands that need to resolve IDs or fetch data
    */
-  protected abstract validateOptions(options: any): Result<any, ValidationError> | Promise<Result<any, ValidationError>>;
+  protected abstract validateOptions(
+    options: any
+  ): Result<any, ValidationError> | Promise<Result<any, ValidationError>>;
 
   /**
    * Template method for executing the command logic
    * Must return a Result type
    */
-  protected abstract execute(validatedOptions: any): Promise<Result<void, DomainError>>;
+  protected abstract execute(
+    validatedOptions: any
+  ): Promise<Result<void, DomainError>>;
 
   /**
    * Execute command with full error handling pipeline
    */
-  private async executeWithErrorHandling(...args: any[]): Promise<Result<void, DomainError>> {
+  private async executeWithErrorHandling(
+    ...args: any[]
+  ): Promise<Result<void, DomainError>> {
     try {
       // Extract options/arguments
       // Commander passes: (arg1, arg2, ..., optionsObj, commandObj)
       // - For command with positional arg: args[0] = arg value (string), args[1] = options {}, args[2] = Command
       // - For command with just options: args[0] = options {}, args[1] = Command
       // So we check if args[0] is a string (positional arg) or an object (options)
-      const options = typeof args[0] === 'string' ? args[0] : (args[args.length - 2] || args[0]);
+      const options =
+        typeof args[0] === 'string'
+          ? args[0]
+          : args[args.length - 2] || args[0];
 
       // Validate options using Result type (may be async)
       const validationResult = await this.validateOptions(options);
@@ -81,11 +90,14 @@ export abstract class BaseCommand {
 
       // Execute command logic
       return await this.execute(validationResult.value);
-
     } catch (error) {
       // Catch any unexpected errors and wrap in Result
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-      this.context.logger.error('Unexpected error in command execution', error as Error);
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error occurred';
+      this.context.logger.error(
+        'Unexpected error in command execution',
+        error as Error
+      );
       return err(new ValidationError(errorMessage));
     }
   }
@@ -117,7 +129,9 @@ export abstract class BaseCommand {
         console.error(`${errorPrefix} Storage error: ${error.message}`);
         break;
       case 'BUSINESS_RULE_VIOLATION':
-        console.error(`${errorPrefix} Business rule violation: ${error.message}`);
+        console.error(
+          `${errorPrefix} Business rule violation: ${error.message}`
+        );
         break;
       default:
         console.error(`${errorPrefix} Error: ${error.message}`);
@@ -132,7 +146,10 @@ export abstract class BaseCommand {
   /**
    * Helper method to format success messages consistently
    */
-  protected displaySuccess(message: string, details?: Record<string, any>): void {
+  protected displaySuccess(
+    message: string,
+    details?: Record<string, any>
+  ): void {
     console.log(`✓ ${message}`);
     if (details) {
       Object.entries(details).forEach(([key, value]) => {

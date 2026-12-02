@@ -9,7 +9,10 @@ import { GetCitationStatsHandler } from '../../../../src/application/handlers/Ge
 import { GetCitationStatsQuery } from '../../../../src/application/queries/GetCitationStatsQuery';
 import { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
 import { Citation } from '../../../../src/core/entities/Citation';
-import { SimulationIdGenerator, SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import {
+  SimulationIdGenerator,
+  SimulationId,
+} from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { ok, err } from '../../../../src/shared/result';
 import { ValidationError } from '../../../../src/shared/errors';
@@ -21,13 +24,19 @@ describe('GetCitationStatsHandler', () => {
   let cryptoService: MockCryptoService;
   let testSimulationId: SimulationId;
 
-  const createMockCitation = (source: string, type: 'paper' | 'study' | 'book' | 'website' | 'report') => {
+  const createMockCitation = (
+    source: string,
+    type: 'paper' | 'study' | 'book' | 'website' | 'report'
+  ) => {
     return Citation.create(source, type, {}, cryptoService);
   };
 
   beforeEach(() => {
     cryptoService = new MockCryptoService();
-    testSimulationId = SimulationIdGenerator.fromTopicAndTimestamp('Test', TimestampGenerator.now()).value;
+    testSimulationId = SimulationIdGenerator.fromTopicAndTimestamp(
+      'Test',
+      TimestampGenerator.now()
+    ).value;
 
     mockCitationRepo = {
       save: vi.fn(),
@@ -79,8 +88,12 @@ describe('GetCitationStatsHandler', () => {
   describe('Total Citation Count', () => {
     it('should count single citation', async () => {
       const citations = [createMockCitation('Source 1', 'paper')];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -100,8 +113,12 @@ describe('GetCitationStatsHandler', () => {
         createMockCitation('Source 2', 'study'),
         createMockCitation('Source 3', 'book'),
       ];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -122,8 +139,12 @@ describe('GetCitationStatsHandler', () => {
         createMockCitation('Paper 1', 'paper'),
         createMockCitation('Paper 2', 'paper'),
       ];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -140,8 +161,12 @@ describe('GetCitationStatsHandler', () => {
 
     it('should count studies as peer-reviewed', async () => {
       const citations = [createMockCitation('Study 1', 'study')];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -157,8 +182,12 @@ describe('GetCitationStatsHandler', () => {
 
     it('should not count websites as peer-reviewed', async () => {
       const citations = [createMockCitation('Website 1', 'website')];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -177,8 +206,12 @@ describe('GetCitationStatsHandler', () => {
         createMockCitation('Paper 1', 'paper'), // peer-reviewed
         createMockCitation('Website 1', 'website'), // not peer-reviewed
       ];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -200,8 +233,12 @@ describe('GetCitationStatsHandler', () => {
         createMockCitation('Study 1', 'study'),
         createMockCitation('Website 1', 'website'),
       ];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -226,8 +263,12 @@ describe('GetCitationStatsHandler', () => {
         createMockCitation('Study 1', 'study'),
         createMockCitation('Website 1', 'website'),
       ];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -253,8 +294,12 @@ describe('GetCitationStatsHandler', () => {
         createMockCitation('Website', 'website'),
         createMockCitation('Report', 'report'),
       ];
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(new Map()));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(new Map())
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -285,8 +330,12 @@ describe('GetCitationStatsHandler', () => {
       usageCounts.set(citation1.id, 5);
       usageCounts.set(citation2.id, 3);
 
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(usageCounts));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(usageCounts)
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -295,7 +344,10 @@ describe('GetCitationStatsHandler', () => {
       const result = await handler.handle(query);
 
       expect(mockCitationRepo.getUsageCountsBatch).toHaveBeenCalledOnce();
-      expect(mockCitationRepo.getUsageCountsBatch).toHaveBeenCalledWith([citation1.id, citation2.id]);
+      expect(mockCitationRepo.getUsageCountsBatch).toHaveBeenCalledWith([
+        citation1.id,
+        citation2.id,
+      ]);
     });
 
     it('should sort citations by usage count descending', async () => {
@@ -309,8 +361,12 @@ describe('GetCitationStatsHandler', () => {
       usageCounts.set(citation2.id, 10);
       usageCounts.set(citation3.id, 5);
 
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(usageCounts));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(usageCounts)
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -341,8 +397,12 @@ describe('GetCitationStatsHandler', () => {
         usageCounts.set(citation.id, 10 - index); // Descending usage counts
       });
 
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(usageCounts));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(usageCounts)
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -363,8 +423,12 @@ describe('GetCitationStatsHandler', () => {
       const usageCounts = new Map();
       usageCounts.set(citation.id, 0);
 
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok([citation]));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(usageCounts));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok([citation])
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(usageCounts)
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,
@@ -381,7 +445,9 @@ describe('GetCitationStatsHandler', () => {
     it('should fallback to zero if batch fetch fails', async () => {
       const citations = [createMockCitation('Source 1', 'paper')];
 
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok(citations));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok(citations)
+      );
       vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
         err(new ValidationError('Batch fetch failed'))
       );
@@ -406,8 +472,12 @@ describe('GetCitationStatsHandler', () => {
       const usageCounts = new Map();
       usageCounts.set(citation.id, 5);
 
-      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(ok([citation]));
-      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(ok(usageCounts));
+      vi.mocked(mockCitationRepo.findBySimulation).mockResolvedValue(
+        ok([citation])
+      );
+      vi.mocked(mockCitationRepo.getUsageCountsBatch).mockResolvedValue(
+        ok(usageCounts)
+      );
 
       const query: GetCitationStatsQuery = {
         simulationId: testSimulationId as string,

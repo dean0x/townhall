@@ -30,12 +30,17 @@ export interface GetArgumentChainResult {
 }
 
 @injectable()
-export class GetArgumentChainHandler implements IQueryHandler<GetArgumentChainQuery, GetArgumentChainResult> {
+export class GetArgumentChainHandler
+  implements IQueryHandler<GetArgumentChainQuery, GetArgumentChainResult>
+{
   constructor(
-    @inject(DebateTokens.ArgumentRepository.symbol) private readonly argumentRepo: IArgumentRepository
+    @inject(DebateTokens.ArgumentRepository.symbol)
+    private readonly argumentRepo: IArgumentRepository
   ) {}
 
-  public async handle(query: GetArgumentChainQuery): Promise<Result<GetArgumentChainResult, NotFoundError>> {
+  public async handle(
+    query: GetArgumentChainQuery
+  ): Promise<Result<GetArgumentChainResult, NotFoundError>> {
     // Retrieve root argument
     const rootResult = await this.argumentRepo.findById(query.rootArgumentId);
     if (rootResult.isErr()) {
@@ -46,7 +51,12 @@ export class GetArgumentChainHandler implements IQueryHandler<GetArgumentChainQu
     const maxDepth = Math.min(query.maxDepth || 10, 100);
 
     // Build argument chain recursively
-    const chainResult = await this.buildChain(root, 0, maxDepth, query.includeMetadata || false);
+    const chainResult = await this.buildChain(
+      root,
+      0,
+      maxDepth,
+      query.includeMetadata || false
+    );
     if (chainResult.isErr()) {
       return err(chainResult.error);
     }
@@ -72,13 +82,15 @@ export class GetArgumentChainHandler implements IQueryHandler<GetArgumentChainQu
     const node: ArgumentNode = {
       argument,
       children: [],
-      ...(includeMetadata ? {
-        metadata: {
-          depth: currentDepth,
-          type: argument.type,
-          agentId: argument.agentId,
-        }
-      } : {})
+      ...(includeMetadata
+        ? {
+            metadata: {
+              depth: currentDepth,
+              type: argument.type,
+              agentId: argument.agentId,
+            },
+          }
+        : {}),
     };
 
     // Stop if max depth reached
@@ -87,7 +99,9 @@ export class GetArgumentChainHandler implements IQueryHandler<GetArgumentChainQu
     }
 
     // Find related arguments
-    const relationshipsResult = await this.argumentRepo.findRelationships(argument.id);
+    const relationshipsResult = await this.argumentRepo.findRelationships(
+      argument.id
+    );
     if (relationshipsResult.isErr()) {
       return ok(node); // Return node without children if relationships can't be found
     }
@@ -113,21 +127,28 @@ export class GetArgumentChainHandler implements IQueryHandler<GetArgumentChainQu
     // Build child nodes in parallel
     const childNodes = await Promise.all(
       childIds
-        .filter(id => childArgs.has(id))
-        .map(id => this.buildChain(
-          childArgs.get(id)!,
-          currentDepth + 1,
-          maxDepth,
-          includeMetadata
-        ))
+        .filter((id) => childArgs.has(id))
+        .map((id) =>
+          this.buildChain(
+            childArgs.get(id)!,
+            currentDepth + 1,
+            maxDepth,
+            includeMetadata
+          )
+        )
     );
 
-    node.children.push(...childNodes.filter(r => r.isOk()).map(r => r.value));
+    node.children.push(
+      ...childNodes.filter((r) => r.isOk()).map((r) => r.value)
+    );
 
     return ok(node);
   }
 
-  private calculateStats(node: ArgumentNode): { total: number; maxDepth: number } {
+  private calculateStats(node: ArgumentNode): {
+    total: number;
+    maxDepth: number;
+  } {
     let total = 1;
     let maxDepth = 0;
 

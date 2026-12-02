@@ -103,7 +103,8 @@ describe('DebateConfig', () => {
       });
 
       it('should fail for non-object config', () => {
-        const result = DebateSimulationTypeConfig.validateConfig('not an object');
+        const result =
+          DebateSimulationTypeConfig.validateConfig('not an object');
 
         expect(result.isErr()).toBe(true);
         if (result.isErr()) {
@@ -135,7 +136,9 @@ describe('DebateConfig', () => {
 
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
-          expect(result.value.minArgumentsBeforeVoting).toBe(DEFAULT_DEBATE_CONFIG.minArgumentsBeforeVoting);
+          expect(result.value.minArgumentsBeforeVoting).toBe(
+            DEFAULT_DEBATE_CONFIG.minArgumentsBeforeVoting
+          );
         }
       });
 
@@ -146,7 +149,9 @@ describe('DebateConfig', () => {
 
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
-          expect(result.value.minArgumentsBeforeVoting).toBe(DEFAULT_DEBATE_CONFIG.minArgumentsBeforeVoting);
+          expect(result.value.minArgumentsBeforeVoting).toBe(
+            DEFAULT_DEBATE_CONFIG.minArgumentsBeforeVoting
+          );
         }
       });
 
@@ -168,7 +173,9 @@ describe('DebateConfig', () => {
 
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
-          expect(result.value.maxArgumentLength).toBe(DEFAULT_DEBATE_CONFIG.maxArgumentLength);
+          expect(result.value.maxArgumentLength).toBe(
+            DEFAULT_DEBATE_CONFIG.maxArgumentLength
+          );
         }
       });
 
@@ -179,7 +186,9 @@ describe('DebateConfig', () => {
 
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
-          expect(result.value.maxArgumentLength).toBe(DEFAULT_DEBATE_CONFIG.maxArgumentLength);
+          expect(result.value.maxArgumentLength).toBe(
+            DEFAULT_DEBATE_CONFIG.maxArgumentLength
+          );
         }
       });
 
@@ -212,7 +221,9 @@ describe('DebateConfig', () => {
 
         expect(result.isOk()).toBe(true);
         if (result.isOk()) {
-          expect(result.value.requireUnanimousClose).toBe(DEFAULT_DEBATE_CONFIG.requireUnanimousClose);
+          expect(result.value.requireUnanimousClose).toBe(
+            DEFAULT_DEBATE_CONFIG.requireUnanimousClose
+          );
         }
       });
 

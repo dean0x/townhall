@@ -18,7 +18,10 @@ describe('ObjectStorage Security Tests', () => {
 
   beforeEach(async () => {
     // Create isolated temp directory for each test
-    testDir = join(tmpdir(), `objectstorage-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `objectstorage-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     await fs.mkdir(testDir, { recursive: true });
     storage = new ObjectStorage(testDir);
     await storage.initialize();
@@ -106,7 +109,9 @@ describe('ObjectStorage Security Tests', () => {
 
   describe('validateType() security', () => {
     it('should reject path traversal attempts with ../', async () => {
-      const result = await storage.store('../../../etc/passwd', { test: 'data' });
+      const result = await storage.store('../../../etc/passwd', {
+        test: 'data',
+      });
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -154,7 +159,7 @@ describe('ObjectStorage Security Tests', () => {
         'arg|uments',
         'arg;uments',
         'arg:uments',
-        'arg\'uments',
+        "arg'uments",
         'arg"uments',
         'arg<uments',
         'arg>uments',
@@ -186,7 +191,10 @@ describe('ObjectStorage Security Tests', () => {
 
       for (const type of validTypes) {
         // Use valid hex ID
-        const result = await storage.store(type, { id: 'abc123def456', data: 'value' });
+        const result = await storage.store(type, {
+          id: 'abc123def456',
+          data: 'value',
+        });
         expect(result.isOk()).toBe(true);
       }
     });
@@ -260,7 +268,7 @@ describe('ObjectStorage Security Tests', () => {
         'arg|ument',
         'arg;ument',
         'arg:ument',
-        'arg\'ument',
+        "arg'ument",
         'arg"ument',
         'arg<ument',
         'arg>ument',
@@ -292,7 +300,10 @@ describe('ObjectStorage Security Tests', () => {
 
       for (const id of validIds) {
         // Store with the specific ID
-        const storeResult = await storage.store('arguments', { id, data: 'test' });
+        const storeResult = await storage.store('arguments', {
+          id,
+          data: 'test',
+        });
         expect(storeResult.isOk()).toBe(true);
 
         // Retrieve should work with valid ID
@@ -326,7 +337,7 @@ describe('ObjectStorage Security Tests', () => {
       // Even if type/id validation somehow fails, path validation should catch it
       const result = await storage.store('arguments', {
         id: 'a'.repeat(100) + '/../../../etc/passwd',
-        data: 'malicious'
+        data: 'malicious',
       });
 
       // Should be caught by ID validation first, but if not, path validation catches it
@@ -350,7 +361,7 @@ describe('ObjectStorage Security Tests', () => {
 
       try {
         // Attempt to trick path validation
-        const result = await storage.retrieve('..', '..', );
+        const result = await storage.retrieve('..', '..');
         expect(result.isErr()).toBe(true);
       } finally {
         await fs.unlink(outsidePath);
@@ -368,7 +379,10 @@ describe('ObjectStorage Security Tests', () => {
         await fs.symlink(outsideDir, symlinkPath);
 
         // Attempt to use the symlink
-        const result = await storage.store('symlink-test', { id: 'test', data: 'value' });
+        const result = await storage.store('symlink-test', {
+          id: 'test',
+          data: 'value',
+        });
 
         // Should be caught by type validation
         expect(result.isErr()).toBe(true);
@@ -381,12 +395,23 @@ describe('ObjectStorage Security Tests', () => {
 
     it('should ensure all paths resolve within basePath', async () => {
       // Store a legitimate object with valid hex ID
-      const result = await storage.store('arguments', { id: 'abc123def456', data: 'value' });
+      const result = await storage.store('arguments', {
+        id: 'abc123def456',
+        data: 'value',
+      });
       expect(result.isOk()).toBe(true);
 
       // Verify the file was created in the correct location
-      const expectedPath = join(testDir, 'objects', 'arguments', 'abc123def456.json');
-      const fileExists = await fs.access(expectedPath).then(() => true).catch(() => false);
+      const expectedPath = join(
+        testDir,
+        'objects',
+        'arguments',
+        'abc123def456.json'
+      );
+      const fileExists = await fs
+        .access(expectedPath)
+        .then(() => true)
+        .catch(() => false);
       expect(fileExists).toBe(true);
 
       // Verify no files created outside basePath
@@ -402,7 +427,10 @@ describe('ObjectStorage Security Tests', () => {
     it('should validate type in all public methods', async () => {
       const invalidType = '../../../etc';
 
-      const storeResult = await storage.store(invalidType, { id: 'test', data: 'value' });
+      const storeResult = await storage.store(invalidType, {
+        id: 'test',
+        data: 'value',
+      });
       expect(storeResult.isErr()).toBe(true);
 
       const retrieveResult = await storage.retrieve(invalidType, 'test');
@@ -436,7 +464,10 @@ describe('ObjectStorage Security Tests', () => {
       const validId = 'abc123def456';
 
       // Store should validate path
-      const storeResult = await storage.store('arguments', { id: validId, data: 'value' });
+      const storeResult = await storage.store('arguments', {
+        id: validId,
+        data: 'value',
+      });
       expect(storeResult.isOk()).toBe(true);
 
       // List should validate path
@@ -457,7 +488,10 @@ describe('ObjectStorage Security Tests', () => {
     it('should handle very long valid IDs', async () => {
       const longId = 'a'.repeat(64); // SHA-256 length is 64 hex chars
 
-      const result = await storage.store('arguments', { id: longId, data: 'test' });
+      const result = await storage.store('arguments', {
+        id: longId,
+        data: 'test',
+      });
       expect(result.isOk()).toBe(true);
 
       const retrieveResult = await storage.retrieve('arguments', longId);
@@ -485,7 +519,10 @@ describe('ObjectStorage Security Tests', () => {
         const oversizedType = 'a'.repeat(10000);
 
         const startTime = performance.now();
-        const result = await storage.store(oversizedType, { id: 'test', data: 'value' });
+        const result = await storage.store(oversizedType, {
+          id: 'test',
+          data: 'value',
+        });
         const duration = performance.now() - startTime;
 
         expect(result.isErr()).toBe(true);
@@ -500,7 +537,10 @@ describe('ObjectStorage Security Tests', () => {
     it('should handle valid IDs with maximum hyphens', async () => {
       const hyphenatedId = 'a-b-c-d-e-f-0-1-2-3-4-5-6-7-8-9';
 
-      const result = await storage.store('arguments', { id: hyphenatedId, data: 'test' });
+      const result = await storage.store('arguments', {
+        id: hyphenatedId,
+        data: 'test',
+      });
       expect(result.isOk()).toBe(true);
     });
 
@@ -536,7 +576,10 @@ describe('ObjectStorage Security Tests', () => {
       const validId = 'abc123def456';
 
       // Create object with lowercase type
-      const storeResult = await storage.store('arguments', { id: validId, data: 'value' });
+      const storeResult = await storage.store('arguments', {
+        id: validId,
+        data: 'value',
+      });
       expect(storeResult.isOk()).toBe(true);
 
       // Try to retrieve with different case (should fail validation)
@@ -548,7 +591,10 @@ describe('ObjectStorage Security Tests', () => {
   describe('File permission security', () => {
     it('should create object files with secure permissions (0o600)', async () => {
       const validId = 'abc123def456';
-      const result = await storage.store('arguments', { id: validId, data: 'secure' });
+      const result = await storage.store('arguments', {
+        id: validId,
+        data: 'secure',
+      });
       expect(result.isOk()).toBe(true);
 
       const filePath = join(testDir, 'objects', 'arguments', `${validId}.json`);
@@ -561,7 +607,10 @@ describe('ObjectStorage Security Tests', () => {
 
     it('should create directories with secure permissions (0o700)', async () => {
       const validId = 'fedcba987654';
-      const result = await storage.store('secure-type', { id: validId, data: 'value' });
+      const result = await storage.store('secure-type', {
+        id: validId,
+        data: 'value',
+      });
       expect(result.isOk()).toBe(true);
 
       const dirPath = join(testDir, 'objects', 'secure-type');
@@ -575,21 +624,36 @@ describe('ObjectStorage Security Tests', () => {
 
   describe('TOCTOU Protection - Exclusive Mode', () => {
     it('should successfully create new object in exclusive mode', async () => {
-      const result = await storage.store('arguments', { id: 'abc123def456', data: 'test' }, { exclusive: true });
+      const result = await storage.store(
+        'arguments',
+        { id: 'abc123def456', data: 'test' },
+        { exclusive: true }
+      );
       expect(result.isOk()).toBe(true);
 
       // Verify the file was created
-      const retrieveResult = await storage.retrieve('arguments', 'abc123def456');
+      const retrieveResult = await storage.retrieve(
+        'arguments',
+        'abc123def456'
+      );
       expect(retrieveResult.isOk()).toBe(true);
     });
 
     it('should fail to overwrite existing object in exclusive mode', async () => {
       // First write succeeds
-      const firstResult = await storage.store('arguments', { id: 'fedcba987654', data: 'first' }, { exclusive: true });
+      const firstResult = await storage.store(
+        'arguments',
+        { id: 'fedcba987654', data: 'first' },
+        { exclusive: true }
+      );
       expect(firstResult.isOk()).toBe(true);
 
       // Second write with same ID should fail
-      const secondResult = await storage.store('arguments', { id: 'fedcba987654', data: 'second' }, { exclusive: true });
+      const secondResult = await storage.store(
+        'arguments',
+        { id: 'fedcba987654', data: 'second' },
+        { exclusive: true }
+      );
       expect(secondResult.isErr()).toBe(true);
       if (secondResult.isErr()) {
         expect(secondResult.error.message).toContain('already exists');
@@ -597,7 +661,10 @@ describe('ObjectStorage Security Tests', () => {
       }
 
       // Verify original data is preserved
-      const retrieveResult = await storage.retrieve('arguments', 'fedcba987654');
+      const retrieveResult = await storage.retrieve(
+        'arguments',
+        'fedcba987654'
+      );
       expect(retrieveResult.isOk()).toBe(true);
       if (retrieveResult.isOk()) {
         expect(retrieveResult.value.data.data).toBe('first');
@@ -606,15 +673,24 @@ describe('ObjectStorage Security Tests', () => {
 
     it('should allow overwrite without exclusive mode', async () => {
       // First write
-      const firstResult = await storage.store('arguments', { id: 'a1b2c3d4e5f6', data: 'first' });
+      const firstResult = await storage.store('arguments', {
+        id: 'a1b2c3d4e5f6',
+        data: 'first',
+      });
       expect(firstResult.isOk()).toBe(true);
 
       // Second write without exclusive mode should succeed
-      const secondResult = await storage.store('arguments', { id: 'a1b2c3d4e5f6', data: 'second' });
+      const secondResult = await storage.store('arguments', {
+        id: 'a1b2c3d4e5f6',
+        data: 'second',
+      });
       expect(secondResult.isOk()).toBe(true);
 
       // Verify data was overwritten
-      const retrieveResult = await storage.retrieve('arguments', 'a1b2c3d4e5f6');
+      const retrieveResult = await storage.retrieve(
+        'arguments',
+        'a1b2c3d4e5f6'
+      );
       expect(retrieveResult.isOk()).toBe(true);
       if (retrieveResult.isOk()) {
         expect(retrieveResult.value.data.data).toBe('second');
@@ -626,15 +702,21 @@ describe('ObjectStorage Security Tests', () => {
       await storage.store('arguments', { id: '0'.repeat(64), data: 'setup' });
 
       // All concurrent writes target the same valid hex ID
-      const concurrentWrites = Array(10).fill(null).map((_, i) =>
-        storage.store('arguments', { id: '1'.repeat(64), data: `write-${i}` }, { exclusive: true })
-      );
+      const concurrentWrites = Array(10)
+        .fill(null)
+        .map((_, i) =>
+          storage.store(
+            'arguments',
+            { id: '1'.repeat(64), data: `write-${i}` },
+            { exclusive: true }
+          )
+        );
 
       const results = await Promise.all(concurrentWrites);
 
       // Exactly one should succeed
-      const successful = results.filter(r => r.isOk());
-      const failed = results.filter(r => r.isErr());
+      const successful = results.filter((r) => r.isOk());
+      const failed = results.filter((r) => r.isErr());
 
       expect(successful.length).toBe(1);
       expect(failed.length).toBe(9);
@@ -657,7 +739,10 @@ describe('ObjectStorage Security Tests', () => {
       ];
 
       for (const attack of nullByteAttacks) {
-        const storeResult = await storage.store(attack, { id: 'test', data: 'value' });
+        const storeResult = await storage.store(attack, {
+          id: 'test',
+          data: 'value',
+        });
         expect(storeResult.isErr()).toBe(true);
 
         const retrieveResult = await storage.retrieve('arguments', attack);
@@ -672,16 +757,16 @@ describe('ObjectStorage Security Tests', () => {
       ];
 
       for (const attack of doubleEncodedAttacks) {
-        const result = await storage.store(attack, { id: 'test', data: 'value' });
+        const result = await storage.store(attack, {
+          id: 'test',
+          data: 'value',
+        });
         expect(result.isErr()).toBe(true);
       }
     });
 
     it('should prevent UNC path injection (Windows)', async () => {
-      const uncPaths = [
-        '\\\\server\\share\\file',
-        '//server/share/file',
-      ];
+      const uncPaths = ['\\\\server\\share\\file', '//server/share/file'];
 
       for (const path of uncPaths) {
         const result = await storage.store(path, { id: 'test', data: 'value' });

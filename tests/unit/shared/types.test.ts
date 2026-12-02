@@ -149,12 +149,15 @@ describe('createUUID', () => {
 
 describe('createSHA256Hash', () => {
   it('should create SHA256 from valid input', () => {
-    const validHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const validHash =
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
     expect(() => createSHA256Hash(validHash)).not.toThrow();
   });
 
   it('should throw for invalid input', () => {
-    expect(() => createSHA256Hash('invalid')).toThrow('Invalid SHA256 hash format');
+    expect(() => createSHA256Hash('invalid')).toThrow(
+      'Invalid SHA256 hash format'
+    );
   });
 });
 
@@ -176,8 +179,14 @@ describe('createPositiveInteger', () => {
   });
 
   it('should throw for invalid input', () => {
-    expect(() => createPositiveInteger(0)).toThrow('Value must be a positive integer');
-    expect(() => createPositiveInteger(-1)).toThrow('Value must be a positive integer');
-    expect(() => createPositiveInteger(1.5)).toThrow('Value must be a positive integer');
+    expect(() => createPositiveInteger(0)).toThrow(
+      'Value must be a positive integer'
+    );
+    expect(() => createPositiveInteger(-1)).toThrow(
+      'Value must be a positive integer'
+    );
+    expect(() => createPositiveInteger(1.5)).toThrow(
+      'Value must be a positive integer'
+    );
   });
 });

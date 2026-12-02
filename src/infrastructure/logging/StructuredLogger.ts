@@ -36,13 +36,25 @@ export class StructuredLogger implements ILogger {
 
     return stack
       .split('\n')
-      .map(line => {
+      .map((line) => {
         // Remove absolute paths, keep only filename and line number
         // Match patterns like: at Function.name (/absolute/path/to/file.ts:123:45)
-        return line.replace(/\(.*?([^/\\]+\.(?:ts|js|mjs)):(\d+):(\d+)\)/g, '($1:$2:$3)')
-                  .replace(/at\s+(.*?)\s+\(.*?([^/\\]+\.(?:ts|js|mjs)):(\d+):(\d+)\)/g, 'at $1 ($2:$3:$4)')
-                  // Also handle lines without function names
-                  .replace(/^\s*at\s+.*?([^/\\]+\.(?:ts|js|mjs)):(\d+):(\d+)/g, '    at $1:$2:$3');
+        return (
+          line
+            .replace(
+              /\(.*?([^/\\]+\.(?:ts|js|mjs)):(\d+):(\d+)\)/g,
+              '($1:$2:$3)'
+            )
+            .replace(
+              /at\s+(.*?)\s+\(.*?([^/\\]+\.(?:ts|js|mjs)):(\d+):(\d+)\)/g,
+              'at $1 ($2:$3:$4)'
+            )
+            // Also handle lines without function names
+            .replace(
+              /^\s*at\s+.*?([^/\\]+\.(?:ts|js|mjs)):(\d+):(\d+)/g,
+              '    at $1:$2:$3'
+            )
+        );
       })
       .join('\n');
   }
@@ -60,13 +72,15 @@ export class StructuredLogger implements ILogger {
   }
 
   public error(message: string, error?: Error, context?: LogContext): void {
-    const errorContext = error ? {
-      error: {
-        name: error.name,
-        message: error.message,
-        stack: this.sanitizeStackTrace(error.stack),
-      }
-    } : {};
+    const errorContext = error
+      ? {
+          error: {
+            name: error.name,
+            message: error.message,
+            stack: this.sanitizeStackTrace(error.stack),
+          },
+        }
+      : {};
 
     this.log('error', message, { ...context, ...errorContext });
   }

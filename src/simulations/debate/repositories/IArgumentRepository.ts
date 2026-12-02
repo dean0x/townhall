@@ -23,7 +23,8 @@ import type { ArgumentId } from '../value-objects/ArgumentId';
  * Extends the generic IActionRepository with debate-specific methods
  * for handling the relationships between arguments.
  */
-export interface IArgumentRepository extends IActionRepository<Argument, ArgumentId> {
+export interface IArgumentRepository
+  extends IActionRepository<Argument, ArgumentId> {
   /**
    * Save a rebuttal to storage.
    * Rebuttals are a type of argument that targets another argument.
@@ -40,20 +41,26 @@ export interface IArgumentRepository extends IActionRepository<Argument, Argumen
    * @param concession - The concession entity to save
    * @returns The saved concession's ArgumentId, or StorageError on failure
    */
-  saveConcession(concession: Concession): Promise<Result<ArgumentId, StorageError>>;
+  saveConcession(
+    concession: Concession
+  ): Promise<Result<ArgumentId, StorageError>>;
 
   /**
    * Find arguments that reference a target argument (rebuttals/concessions).
    * @param targetId - The argument being referenced
    * @returns Arguments that rebut or concede to the target
    */
-  findReferencingArguments(targetId: ArgumentId): Promise<Result<Argument[], StorageError>>;
+  findReferencingArguments(
+    targetId: ArgumentId
+  ): Promise<Result<Argument[], StorageError>>;
 
   /**
    * Find all arguments in a simulation (override with debate-specific return type).
    * @override from IActionRepository
    */
-  findBySimulation(simulationId: SimulationId): Promise<Result<Argument[], StorageError>>;
+  findBySimulation(
+    simulationId: SimulationId
+  ): Promise<Result<Argument[], StorageError>>;
 
   /**
    * Find all arguments by an agent (override with debate-specific return type).
@@ -66,9 +73,14 @@ export interface IArgumentRepository extends IActionRepository<Argument, Argumen
    * @param argumentId - The argument to find relationships for
    * @returns Object containing arrays of IDs for each relationship type
    */
-  findRelationships(argumentId: ArgumentId): Promise<Result<{
-    rebuttals: ArgumentId[];
-    concessions: ArgumentId[];
-    supports: ArgumentId[];
-  }, StorageError>>;
+  findRelationships(argumentId: ArgumentId): Promise<
+    Result<
+      {
+        rebuttals: ArgumentId[];
+        concessions: ArgumentId[];
+        supports: ArgumentId[];
+      },
+      StorageError
+    >
+  >;
 }

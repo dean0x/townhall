@@ -5,7 +5,11 @@
  */
 
 import { Result } from '../../shared/result';
-import { NotFoundError, StorageError, ValidationError } from '../../shared/errors';
+import {
+  NotFoundError,
+  StorageError,
+  ValidationError,
+} from '../../shared/errors';
 import { Agent } from '../entities/Agent';
 import { AgentId } from '../value-objects/AgentId';
 
@@ -25,7 +29,9 @@ export interface IAgentRepository {
   /**
    * Load agent from MD file
    */
-  loadFromFile(filePath: string): Promise<Result<Agent, ValidationError | StorageError>>;
+  loadFromFile(
+    filePath: string
+  ): Promise<Result<Agent, ValidationError | StorageError>>;
 
   /**
    * Save agent to MD file
