@@ -14,8 +14,8 @@ import type { ICryptoService } from '../services/ICryptoService';
 
 export type SimulationId = Brand<string, 'SimulationId'>;
 
-export class SimulationIdGenerator {
-  public static fromTopicAndTimestamp(
+export const SimulationIdGenerator = Object.freeze({
+  fromTopicAndTimestamp(
     topic: string,
     timestamp: string,
     cryptoService: ICryptoService
@@ -32,22 +32,22 @@ export class SimulationIdGenerator {
         )
       );
     }
-  }
+  },
 
-  public static fromHash(hash: string): Result<SimulationId, ValidationError> {
-    if (!SimulationIdGenerator.isValidHash(hash)) {
+  fromHash(hash: string): Result<SimulationId, ValidationError> {
+    if (!isValidHash(hash)) {
       return err(
         new ValidationError('Invalid SHA-256 hash format', 'simulationId')
       );
     }
     return ok(hash as SimulationId);
-  }
+  },
 
-  public static getShortHash(id: SimulationId, length: number = 7): string {
+  getShortHash(id: SimulationId, length: number = 7): string {
     return id.slice(0, length);
-  }
+  },
+});
 
-  private static isValidHash(value: string): boolean {
-    return /^[a-f0-9]{64}$/i.test(value);
-  }
+function isValidHash(value: string): boolean {
+  return /^[a-f0-9]{64}$/i.test(value);
 }

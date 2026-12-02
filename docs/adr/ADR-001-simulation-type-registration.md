@@ -24,16 +24,16 @@ The key architectural question: **How should simulation types be registered, and
 
 **Choice**: Option A (Static Registry) with design patterns that enable future Option C (Hybrid/Plugin)
 
-New simulation types are added to the codebase and registered explicitly at compile-time:
+Each simulation module registers its type at startup. The registry exposes a frozen object.
 
 ```typescript
-// src/core/simulation/SimulationTypeRegistry.ts
-import { DebateConfig } from '../../simulations/debate';
-import { DecisionConfig } from '../../simulations/decision'; // future
+// src/simulations/debate/register.ts
+import { SimulationTypeRegistry } from '../../core/simulation/SimulationTypeRegistry';
+import { DebateTypeInfo } from './DebateConfig';
 
-const registry = new SimulationTypeRegistry();
-registry.register(DebateConfig);
-// registry.register(DecisionConfig); // future
+if (!SimulationTypeRegistry.has(DebateTypeInfo.type)) {
+  SimulationTypeRegistry.register(DebateTypeInfo);
+}
 ```
 
 **Rationale**:
