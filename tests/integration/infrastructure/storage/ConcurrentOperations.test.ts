@@ -348,7 +348,9 @@ description: Test agent ${i}
       );
 
       // All should be saved
-      saved.forEach((result) => expect(result.isOk()).toBe(true));
+      saved.forEach((result) => {
+        expect(result.isOk()).toBe(true);
+      });
 
       // Delete the first 5 concurrently
       const idsToDelete = sims

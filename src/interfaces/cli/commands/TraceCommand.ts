@@ -58,7 +58,7 @@ export class TraceCommand extends BaseCommand {
 
     // Validate depth
     const maxDepth = depth ? parseInt(depth, 10) : 5;
-    if (isNaN(maxDepth) || maxDepth < 1 || maxDepth > 100) {
+    if (Number.isNaN(maxDepth) || maxDepth < 1 || maxDepth > 100) {
       return err(
         new ValidationError('Depth must be a number between 1 and 100', 'depth')
       );

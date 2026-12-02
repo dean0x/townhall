@@ -151,7 +151,7 @@ export class ShowCommand extends BaseCommand {
     }
 
     // Display full text if different from structure
-    if (argument.content.text && argument.content.text.trim()) {
+    if ((argument.content.text || undefined)?.trim()) {
       console.log('');
       console.log('Full text:');
       console.log(`  ${argument.content.text}`);

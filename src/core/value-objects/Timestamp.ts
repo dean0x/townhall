@@ -33,7 +33,7 @@ export class TimestampGenerator {
     try {
       const date = new Date(timestamp);
       // Check if date is valid
-      if (isNaN(date.getTime())) {
+      if (Number.isNaN(date.getTime())) {
         return err(
           new ValidationError(
             'Invalid timestamp: cannot convert to Date',

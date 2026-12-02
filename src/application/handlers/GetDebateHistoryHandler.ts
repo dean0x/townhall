@@ -10,6 +10,7 @@ import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
 import type {
   ArgumentRelationship,
+  DebateSimulation,
   RelationshipBuilder,
 } from '../../simulations/debate';
 import { type Argument, Concession, Rebuttal } from '../../simulations/debate';
@@ -60,7 +61,7 @@ export class GetDebateHistoryHandler
     query: GetDebateHistoryQuery
   ): Promise<Result<DebateHistoryResult, Error>> {
     // Get simulation (active if not specified)
-    let simulation;
+    let simulation: DebateSimulation;
     if (query.simulationId) {
       const simResult = await this.simulationRepo.findById(query.simulationId);
       if (simResult.isErr()) {

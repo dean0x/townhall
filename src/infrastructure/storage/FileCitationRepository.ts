@@ -163,7 +163,7 @@ export class FileCitationRepository implements ICitationRepository {
         const argData = retrieveResult.value.data as Record<string, unknown>;
         const citationRefs = argData.citationIds as string[] | undefined;
 
-        if (citationRefs && citationRefs.includes(idString)) {
+        if ((citationRefs || undefined)?.includes(idString)) {
           usageCount++;
         }
       }

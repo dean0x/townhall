@@ -129,7 +129,7 @@ export class RebuttalCommand extends BaseCommand {
 
     // Validate confidence
     const confidence = parseFloat(options.confidence || '75');
-    if (isNaN(confidence) || confidence < 0 || confidence > 100) {
+    if (Number.isNaN(confidence) || confidence < 0 || confidence > 100) {
       return err(
         new ValidationError(
           'Confidence must be a number between 0 and 100',
@@ -327,7 +327,7 @@ export class RebuttalCommand extends BaseCommand {
     }
 
     const confidence = parseFloat(options.probability || '0.75');
-    if (isNaN(confidence) || confidence < 0 || confidence > 1) {
+    if (Number.isNaN(confidence) || confidence < 0 || confidence > 1) {
       return err(
         new ValidationError(
           'Probability must be between 0 and 1',

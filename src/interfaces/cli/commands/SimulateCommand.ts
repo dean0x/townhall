@@ -81,7 +81,7 @@ export class SimulateCommand extends BaseCommand {
 
     // Validate maxRounds
     const maxRounds = parseInt(options.maxRounds || '10', 10);
-    if (isNaN(maxRounds) || maxRounds < 1 || maxRounds > 100) {
+    if (Number.isNaN(maxRounds) || maxRounds < 1 || maxRounds > 100) {
       return err(
         new ValidationError(
           'Max rounds must be a number between 1 and 100',

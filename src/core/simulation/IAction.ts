@@ -111,7 +111,7 @@ export function isAction(obj: unknown): obj is IAction {
     return false;
   }
   const parsedDate = Date.parse(action.timestamp);
-  if (isNaN(parsedDate)) {
+  if (Number.isNaN(parsedDate)) {
     return false;
   }
 

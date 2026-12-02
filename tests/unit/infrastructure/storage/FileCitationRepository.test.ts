@@ -351,8 +351,22 @@ describe('FileCitationRepository Integration Tests', () => {
       }
     });
 
-    // Note: Testing actual usage count requires arguments to be created
-    // This is better suited for E2E tests where we can create full argument chains
+    it.each(['', 0, false])(
+      'does not count a citation reference from %j',
+      async (citationIds) => {
+        const citation = Citation.create(
+          'Unused Citation',
+          CitationType.PAPER,
+          {},
+          cryptoService
+        );
+        expectOk(await storage.store('arguments', { citationIds }));
+
+        const result = await repository.getUsageCount(citation.id);
+
+        expect(expectOk(result)).toBe(0);
+      }
+    );
   });
 
   describe('resolveShortId()', () => {

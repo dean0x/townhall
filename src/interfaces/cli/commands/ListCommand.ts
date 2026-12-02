@@ -22,13 +22,13 @@ export class ListCommand extends BaseCommand {
     // No options needed for basic list command
   }
 
-  protected validateOptions(_options: any): Result<void, ValidationError> {
+  protected validateOptions(_options: any): Result<undefined, ValidationError> {
     // No validation needed
     return ok(undefined);
   }
 
   protected async execute(
-    _validatedOptions: void
+    _validatedOptions: undefined
   ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Listing all simulations');
 

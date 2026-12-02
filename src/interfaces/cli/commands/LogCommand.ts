@@ -146,7 +146,7 @@ export class LogCommand extends BaseCommand {
 
   private validateLimit(limitStr: string): Result<number, ValidationError> {
     const limit = parseInt(limitStr, 10);
-    if (isNaN(limit) || limit < 1 || limit > 1000) {
+    if (Number.isNaN(limit) || limit < 1 || limit > 1000) {
       return err(
         new ValidationError(
           'Limit must be a number between 1 and 1000',
