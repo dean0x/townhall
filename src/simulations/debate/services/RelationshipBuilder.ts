@@ -11,18 +11,18 @@
  * and delegates graph operations to RelationshipGraph.
  */
 
-import { type Result, ok, err, propagateError } from '../../../shared/result';
-import { BusinessRuleError } from '../../../shared/errors';
 import {
-  type IRelationshipBuilder,
   type IRelationship,
-  type SingleTargetRelationship,
+  type IRelationshipBuilder,
   RelationshipGraph,
+  type SingleTargetRelationship,
 } from '../../../core/relationships';
 import type { ActionId } from '../../../core/simulation/IAction';
+import { BusinessRuleError } from '../../../shared/errors';
+import { err, ok, propagateError, type Result } from '../../../shared/result';
 import type { Argument } from '../entities/Argument';
-import type { Rebuttal } from '../entities/Rebuttal';
 import type { Concession } from '../entities/Concession';
+import type { Rebuttal } from '../entities/Rebuttal';
 import type { ArgumentId } from '../value-objects/ArgumentId';
 
 /**

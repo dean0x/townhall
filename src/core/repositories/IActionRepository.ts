@@ -7,11 +7,11 @@
  * of this interface with simulation-specific action types (Argument, Proposal, Idea, etc.)
  */
 
-import type { Result } from '../../shared/result';
 import type { NotFoundError, StorageError } from '../../shared/errors';
-import type { IAction, ActionId } from '../simulation/IAction';
-import type { SimulationId } from '../value-objects/SimulationId';
+import type { Result } from '../../shared/result';
+import type { ActionId, IAction } from '../simulation/IAction';
 import type { AgentId } from '../value-objects/AgentId';
+import type { SimulationId } from '../value-objects/SimulationId';
 
 /**
  * Generic repository interface for persisting and retrieving actions.

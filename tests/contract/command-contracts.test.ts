@@ -4,21 +4,23 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { container } from 'tsyringe';
-import { configureContainer } from '../../src/interfaces/cli/container-config';
-import { Tokens } from '../../src/interfaces/cli/container-config';
-import { resolve } from '../../src/shared/injection';
-import { ICommandBus } from '../../src/application/handlers/CommandBus';
-import { IQueryBus } from '../../src/application/handlers/QueryBus';
-import { InitializeDebateCommand } from '../../src/application/commands/InitializeDebateCommand';
-import { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
-import { GetDebateHistoryQuery } from '../../src/application/queries/GetDebateHistoryQuery';
-import type { AgentId } from '../../src/core/value-objects/AgentId';
-import { ArgumentType } from '../../src/simulations/debate';
-import type { InitializeDebateResult } from '../../src/application/handlers/InitializeDebateHandler';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
+import type { InitializeDebateCommand } from '../../src/application/commands/InitializeDebateCommand';
+import type { ICommandBus } from '../../src/application/handlers/CommandBus';
 import type { CreateArgumentResult } from '../../src/application/handlers/CreateArgumentHandler';
 import type { DebateHistoryResult } from '../../src/application/handlers/GetDebateHistoryHandler';
+import type { InitializeDebateResult } from '../../src/application/handlers/InitializeDebateHandler';
+import type { IQueryBus } from '../../src/application/handlers/QueryBus';
+import type { GetDebateHistoryQuery } from '../../src/application/queries/GetDebateHistoryQuery';
+import type { AgentId } from '../../src/core/value-objects/AgentId';
+import {
+  configureContainer,
+  Tokens,
+} from '../../src/interfaces/cli/container-config';
+import { resolve } from '../../src/shared/injection';
+import { ArgumentType } from '../../src/simulations/debate';
 
 describe('Command/Query Handler Contracts', () => {
   let commandBus: ICommandBus;

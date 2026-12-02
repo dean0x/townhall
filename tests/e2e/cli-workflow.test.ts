@@ -3,10 +3,10 @@
  * Tests the full debate simulation flow
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execSync } from 'child_process';
 import { existsSync, rmSync } from 'fs';
 import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('Townhall CLI E2E Workflow', () => {
   const testDir = join(process.cwd(), '.townhall-test');

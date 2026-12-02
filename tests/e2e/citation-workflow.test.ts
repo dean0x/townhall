@@ -3,10 +3,10 @@
  * Tests the complete citation lifecycle from creation to usage tracking
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execSync } from 'child_process';
 import { existsSync, rmSync } from 'fs';
 import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // E2E tests require longer timeouts due to CLI execution and file I/O
 describe('Citation Management E2E Workflow', { timeout: 30000 }, () => {

@@ -5,17 +5,17 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  type IQueryHandler,
   QueryBus,
-  IQueryHandler,
 } from '../../../../src/application/handlers/QueryBus';
-import { Result, ok, err } from '../../../../src/shared/result';
 import {
-  ValidationError,
   InternalError,
   NotFoundError,
+  ValidationError,
 } from '../../../../src/shared/errors';
+import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test query types
 interface TestQuery {

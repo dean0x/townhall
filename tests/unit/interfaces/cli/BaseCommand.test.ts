@@ -2,15 +2,15 @@
  * Tests for BaseCommand with Result-based error handling
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { Command } from 'commander';
-import { Result, ok, err } from '../../../../src/shared/result';
-import { ValidationError, DomainError } from '../../../../src/shared/errors';
+import type { Command } from 'commander';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
 import {
   BaseCommand,
-  CommandContext,
+  type CommandContext,
 } from '../../../../src/interfaces/cli/base/BaseCommand';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { DomainError, ValidationError } from '../../../../src/shared/errors';
+import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test implementation of BaseCommand
 class TestCommand extends BaseCommand {

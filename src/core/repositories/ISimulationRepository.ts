@@ -7,12 +7,12 @@
  * of this interface with simulation-specific entity types.
  */
 
-import type { Result } from '../../shared/result';
 import type {
+  ConflictError,
   NotFoundError,
   StorageError,
-  ConflictError,
 } from '../../shared/errors';
+import type { Result } from '../../shared/result';
 import type { ISimulation } from '../simulation/ISimulation';
 import type { SimulationId } from '../value-objects/SimulationId';
 

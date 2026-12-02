@@ -5,12 +5,12 @@
  */
 
 import { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { InitializeDebateCommand } from '../../../application/commands/InitializeDebateCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { InitializeDebateResult } from '../../../application/handlers/InitializeDebateHandler';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface SimulateOptions {
   topic: string;

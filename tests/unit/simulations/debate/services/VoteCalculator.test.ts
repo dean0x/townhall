@@ -4,16 +4,16 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  VoteCalculator,
-  DebateSimulation,
-} from '../../../../../src/simulations/debate';
-import { ICryptoService } from '../../../../../src/core/services/ICryptoService';
-import { MockCryptoService } from '../../../../helpers/MockCryptoService';
-import { expectOk } from '../../../../helpers/result-assertions';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ICryptoService } from '../../../../../src/core/services/ICryptoService';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
+import {
+  DebateSimulation,
+  VoteCalculator,
+} from '../../../../../src/simulations/debate';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('VoteCalculator', () => {
   let calculator: VoteCalculator;

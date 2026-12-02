@@ -5,13 +5,13 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { CheckoutSimulationCommand } from '../../../application/commands/CheckoutSimulationCommand';
 import type { CheckoutSimulationResult } from '../../../application/handlers/CheckoutSimulationHandler';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { SimulationId } from '../../../core/value-objects/SimulationId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface ValidatedCheckoutOptions {
   simulationId: SimulationId;

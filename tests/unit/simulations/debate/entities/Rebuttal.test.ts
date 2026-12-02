@@ -4,19 +4,19 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect } from 'vitest';
-import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
-import {
-  Rebuttal,
-  CreateRebuttalParams,
-  ArgumentType,
-  ArgumentIdGenerator,
-} from '../../../../../src/simulations/debate';
+import { describe, expect, it } from 'vitest';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
-import { expectOk } from '../../../../helpers/result-assertions';
+import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
+import {
+  ArgumentIdGenerator,
+  ArgumentType,
+  type CreateRebuttalParams,
+  Rebuttal,
+} from '../../../../../src/simulations/debate';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('Rebuttal Entity', () => {
   const cryptoService = new MockCryptoService();

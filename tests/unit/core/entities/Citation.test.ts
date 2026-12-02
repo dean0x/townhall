@@ -4,14 +4,14 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect } from 'vitest';
-import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
+import { describe, expect, it } from 'vitest';
 import { Citation } from '../../../../src/core/entities/Citation';
+import { CitationId } from '../../../../src/core/value-objects/CitationId';
 import {
   CitationType,
   getCredibilityScore,
 } from '../../../../src/core/value-objects/CitationType';
-import { CitationId } from '../../../../src/core/value-objects/CitationId';
+import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('Citation Entity', () => {

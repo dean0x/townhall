@@ -6,11 +6,12 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import type { DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { InitializeRepositoryCommand } from '../../../application/commands/InitializeRepositoryCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
+import type { DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+
 // InitializeRepositoryHandler returns void
 
 interface InitOptions {

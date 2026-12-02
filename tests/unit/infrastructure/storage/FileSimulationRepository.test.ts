@@ -4,15 +4,15 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { DebateSimulation } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { expectOk, expectErr } from '../../../helpers/result-assertions';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('FileSimulationRepository Security Tests', () => {
   const cryptoService = new MockCryptoService();

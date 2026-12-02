@@ -6,10 +6,10 @@
 
 import { createHash } from 'crypto';
 import { promises as fs, constants as fsConstants } from 'fs';
-import { join, resolve, relative } from 'path';
+import { join, relative, resolve } from 'path';
 import { injectable } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
 import { StorageError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { hasErrorCode } from './NodeSystemError';
 
 export interface StoreOptions {

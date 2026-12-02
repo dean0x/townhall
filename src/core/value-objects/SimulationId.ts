@@ -7,10 +7,10 @@
  * Rationale: Core layer must remain framework-agnostic and testable
  */
 
+import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import type { Brand } from '../../shared/types';
 import type { ICryptoService } from '../services/ICryptoService';
-import { type Result, ok, err } from '../../shared/result';
-import { ValidationError } from '../../shared/errors';
 
 export type SimulationId = Brand<string, 'SimulationId'>;
 

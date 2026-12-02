@@ -9,12 +9,12 @@
 
 import type { AgentId } from '../value-objects/AgentId';
 import type { BinaryBallot } from './BaseBallot';
-import type { VotingRules } from './VotingRules';
 import type {
   VoteStatus,
-  VotingSummary,
   VotingPatternAnalysis,
+  VotingSummary,
 } from './VoteStatus';
+import type { VotingRules } from './VotingRules';
 import { DEFAULT_VOTING_RULES } from './VotingRules';
 
 /**

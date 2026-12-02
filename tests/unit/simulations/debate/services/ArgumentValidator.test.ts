@@ -3,17 +3,17 @@
  * Following TDD approach - tests written before implementation
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import {
+  ArgumentType,
+  ArgumentValidator,
+} from '../../../../../src/simulations/debate';
 import type {
   DeductiveStructure,
   EmpiricalStructure,
   InductiveStructure,
 } from '../../../../../src/simulations/debate/entities/Argument';
 import { expectErr } from '../../../../helpers/result-assertions';
-import {
-  ArgumentValidator,
-  ArgumentType,
-} from '../../../../../src/simulations/debate';
 
 describe('ArgumentValidator Service', () => {
   const validator = new ArgumentValidator();

@@ -5,16 +5,16 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  RelationshipGraph,
-  MAX_GRAPH_DEPTH,
-} from '../../../../src/core/relationships/RelationshipGraph';
-import {
-  IRelationship,
-  toRelationship,
+  type IRelationship,
   isRelationship,
+  toRelationship,
 } from '../../../../src/core/relationships/IRelationship';
+import {
+  MAX_GRAPH_DEPTH,
+  RelationshipGraph,
+} from '../../../../src/core/relationships/RelationshipGraph';
 import type { ActionId } from '../../../../src/core/simulation/IAction';
 
 describe('RelationshipGraph', () => {

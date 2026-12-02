@@ -4,18 +4,18 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetCitationStatsHandler } from '../../../../src/application/handlers/GetCitationStatsHandler';
-import { GetCitationStatsQuery } from '../../../../src/application/queries/GetCitationStatsQuery';
-import { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
+import type { GetCitationStatsQuery } from '../../../../src/application/queries/GetCitationStatsQuery';
 import { Citation } from '../../../../src/core/entities/Citation';
+import type { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
 import {
+  type SimulationId,
   SimulationIdGenerator,
-  SimulationId,
 } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
-import { ok, err } from '../../../../src/shared/result';
 import { ValidationError } from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('GetCitationStatsHandler', () => {

@@ -4,14 +4,14 @@
  * Rationale: Builds complete argument chains for analysis
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
+import { inject, injectable } from 'tsyringe';
 import { NotFoundError } from '../../shared/errors';
-import type { IQueryHandler } from './QueryBus';
-import type { GetArgumentChainQuery } from '../queries/GetArgumentChainQuery';
-import type { IArgumentRepository } from '../../simulations/debate/repositories';
+import { err, ok, type Result } from '../../shared/result';
 import type { Argument } from '../../simulations/debate';
+import type { IArgumentRepository } from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { GetArgumentChainQuery } from '../queries/GetArgumentChainQuery';
+import type { IQueryHandler } from './QueryBus';
 
 export interface ArgumentNode {
   readonly argument: Argument;

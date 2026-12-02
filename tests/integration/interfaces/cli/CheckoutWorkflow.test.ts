@@ -4,22 +4,22 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
-import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
-import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { ILogger } from '../../../../src/application/ports/ILogger';
-import { CommandBus } from '../../../../src/application/handlers/CommandBus';
-import { QueryBus } from '../../../../src/application/handlers/QueryBus';
-import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
+import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CheckoutSimulationHandler } from '../../../../src/application/handlers/CheckoutSimulationHandler';
+import { CommandBus } from '../../../../src/application/handlers/CommandBus';
+import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
+import { QueryBus } from '../../../../src/application/handlers/QueryBus';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { DebateSimulation } from '../../../../src/simulations/debate';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger
 const mockLogger: ILogger = {

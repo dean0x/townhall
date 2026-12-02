@@ -4,20 +4,22 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
-import { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
-import type { IArgumentRepository } from '../../../../src/simulations/debate/repositories';
-import { Argument } from '../../../../src/simulations/debate';
-import { ArgumentId } from '../../../../src/simulations/debate';
-import { ArgumentType } from '../../../../src/simulations/debate';
+import type { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
-import { ok, err } from '../../../../src/shared/result';
 import { NotFoundError, StorageError } from '../../../../src/shared/errors';
-import { expectOk, expectErr } from '../../../helpers/result-assertions';
+import { err, ok } from '../../../../src/shared/result';
+import {
+  Argument,
+  type ArgumentId,
+  ArgumentType,
+} from '../../../../src/simulations/debate';
+import type { IArgumentRepository } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('GetArgumentHandler', () => {
   let handler: GetArgumentHandler;

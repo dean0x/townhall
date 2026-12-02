@@ -4,35 +4,35 @@
  * Rationale: Orchestrates rebuttal creation with validation
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
+import { inject, injectable } from 'tsyringe';
+import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import type { ICryptoService } from '../../core/services/ICryptoService';
+import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import {
-  ValidationError,
-  NotFoundError,
   ConflictError,
+  NotFoundError,
+  ValidationError,
 } from '../../shared/errors';
-import type { ICommandHandler } from './CommandBus';
-import type { SubmitRebuttalCommand } from '../commands/SubmitRebuttalCommand';
+import { err, ok, type Result } from '../../shared/result';
+import { Tokens } from '../../shared/tokens';
+import {
+  type ArgumentId,
+  type ArgumentValidator,
+  Rebuttal,
+  type RelationshipBuilder,
+} from '../../simulations/debate';
 import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../simulations/debate/repositories';
-import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import {
-  type ArgumentValidator,
-  Rebuttal,
-  type ArgumentId,
-  type RelationshipBuilder,
-} from '../../simulations/debate';
-import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import type { ICryptoService } from '../../core/services/ICryptoService';
-import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { SubmitRebuttalCommand } from '../commands/SubmitRebuttalCommand';
 import {
   isDeductiveStructure,
-  isInductiveStructure,
   isEmpiricalStructure,
+  isInductiveStructure,
 } from '../utils/structure-guards';
+import type { ICommandHandler } from './CommandBus';
 
 export interface SubmitRebuttalResult {
   readonly argumentId: string;

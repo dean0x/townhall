@@ -7,13 +7,13 @@
  * maintaining hexagonal architecture principles by avoiding direct infrastructure dependencies.
  */
 
-import { injectable, inject } from 'tsyringe';
-import type { Result } from '../../shared/result';
+import { inject, injectable } from 'tsyringe';
 import type { StorageError } from '../../shared/errors';
-import type { ICommandHandler } from './CommandBus';
+import type { Result } from '../../shared/result';
+import { Tokens } from '../../shared/tokens';
 import type { InitializeRepositoryCommand } from '../commands/InitializeRepositoryCommand';
 import type { IStorageInitializer } from '../ports/IStorageInitializer';
-import { Tokens } from '../../shared/tokens';
+import type { ICommandHandler } from './CommandBus';
 
 @injectable()
 export class InitializeRepositoryHandler

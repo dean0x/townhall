@@ -4,14 +4,14 @@
  * Rationale: Encapsulates complex validation rules for different argument types
  */
 
-import { type Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
-import { ArgumentType } from '../value-objects/ArgumentType';
+import { err, ok, type Result } from '../../../shared/result';
 import type {
   DeductiveStructure,
-  InductiveStructure,
   EmpiricalStructure,
+  InductiveStructure,
 } from '../entities/Argument';
+import { ArgumentType } from '../value-objects/ArgumentType';
 
 export class ArgumentValidator {
   /**

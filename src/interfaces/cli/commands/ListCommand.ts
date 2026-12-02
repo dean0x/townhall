@@ -5,10 +5,10 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
 import type { DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 export class ListCommand extends BaseCommand {
   constructor(

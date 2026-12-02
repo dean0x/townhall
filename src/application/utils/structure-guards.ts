@@ -6,8 +6,8 @@
 import type {
   ArgumentStructure,
   DeductiveStructure,
-  InductiveStructure,
   EmpiricalStructure,
+  InductiveStructure,
 } from '../../simulations/debate';
 
 /**

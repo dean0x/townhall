@@ -4,28 +4,30 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
-import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
-import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { Argument } from '../../../../src/simulations/debate';
-import { Agent } from '../../../../src/core/entities/Agent';
-import { ILogger } from '../../../../src/application/ports/ILogger';
-import { QueryBus } from '../../../../src/application/handlers/QueryBus';
-import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
+import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetArgumentChainHandler } from '../../../../src/application/handlers/GetArgumentChainHandler';
-import { RelationshipBuilder } from '../../../../src/simulations/debate/services/RelationshipBuilder';
-import { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
-import { GetArgumentChainQuery } from '../../../../src/application/queries/GetArgumentChainQuery';
+import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
+import { QueryBus } from '../../../../src/application/handlers/QueryBus';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
+import type { GetArgumentChainQuery } from '../../../../src/application/queries/GetArgumentChainQuery';
+import type { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
+import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
-import { ArgumentType } from '../../../../src/simulations/debate';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import {
+  Argument,
+  ArgumentType,
+  DebateSimulation,
+} from '../../../../src/simulations/debate';
+import { RelationshipBuilder } from '../../../../src/simulations/debate/services/RelationshipBuilder';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger
 const mockLogger: ILogger = {

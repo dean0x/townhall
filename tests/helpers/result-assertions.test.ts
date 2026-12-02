@@ -2,18 +2,18 @@
  * Tests for Result assertion helper utilities
  */
 
-import { describe, it, expect } from 'vitest';
-import { ok, err } from '../../src/shared/result';
+import { describe, expect, it } from 'vitest';
 import { ValidationError } from '../../src/shared/errors';
+import { err, ok } from '../../src/shared/result';
 import {
-  expectOk,
-  expectErr,
-  assertOk,
   assertErr,
-  expectOkWith,
-  expectErrWith,
-  expectOkProperty,
+  assertOk,
+  expectErr,
   expectErrMessage,
+  expectErrWith,
+  expectOk,
+  expectOkProperty,
+  expectOkWith,
 } from './result-assertions';
 
 describe('Result Assertion Helpers', () => {

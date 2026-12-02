@@ -3,30 +3,28 @@
  */
 
 export {
-  Argument,
   ARGUMENT_ACTION_TYPE,
-  type DeductiveStructure,
-  type InductiveStructure,
-  type Evidence,
-  type EmpiricalStructure,
-  type ArgumentStructure,
+  Argument,
   type ArgumentContent,
   type ArgumentMetadata,
+  type ArgumentStructure,
   type CreateArgumentParams,
+  type DeductiveStructure,
+  type EmpiricalStructure,
+  type Evidence,
+  type InductiveStructure,
 } from './Argument';
-
 export {
-  Rebuttal,
+  CONCESSION_ACTION_TYPE,
+  Concession,
+  type ConcessionType,
+  type CreateConcessionParams,
+  VALID_CONCESSION_TYPES,
+} from './Concession';
+export {
+  type CreateRebuttalParams,
   REBUTTAL_ACTION_TYPE,
+  Rebuttal,
   type RebuttalType,
   VALID_REBUTTAL_TYPES,
-  type CreateRebuttalParams,
 } from './Rebuttal';
-
-export {
-  Concession,
-  CONCESSION_ACTION_TYPE,
-  type ConcessionType,
-  VALID_CONCESSION_TYPES,
-  type CreateConcessionParams,
-} from './Concession';

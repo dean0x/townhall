@@ -4,11 +4,11 @@
  * Rationale: Tracks when agents accept or partially accept other arguments
  */
 
-import { type Result, ok, err } from '../../../shared/result';
-import { ValidationError } from '../../../shared/errors';
-import { Argument, type CreateArgumentParams } from './Argument';
-import type { ArgumentId } from '../value-objects/ArgumentId';
 import type { ICryptoService } from '../../../core/services/ICryptoService';
+import { ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import type { ArgumentId } from '../value-objects/ArgumentId';
+import { Argument, type CreateArgumentParams } from './Argument';
 
 /**
  * Action type constant for type discrimination

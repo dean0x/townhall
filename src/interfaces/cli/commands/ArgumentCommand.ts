@@ -5,18 +5,18 @@
  */
 
 import { type Command, Option } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { CreateArgumentCommand } from '../../../application/commands/CreateArgumentCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { CreateArgumentResult } from '../../../application/handlers/CreateArgumentHandler';
-import type {
-  ArgumentType,
-  ArgumentContent,
-} from '../../../simulations/debate';
 import { AgentIdGenerator } from '../../../core/value-objects/AgentId';
 import { CitationId } from '../../../core/value-objects/CitationId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import type {
+  ArgumentContent,
+  ArgumentType,
+} from '../../../simulations/debate';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface ArgumentOptions {
   agent: string;

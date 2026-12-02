@@ -3,14 +3,14 @@
  * Tests debate type info and simulation type config
  */
 
-import { describe, it, expect } from 'vitest';
-import {
-  DebateTypeInfo,
-  DebateSimulationTypeConfig,
-} from '../../../../src/simulations/debate/DebateConfig';
-import { DEFAULT_DEBATE_CONFIG } from '../../../../src/simulations/debate/DebateSimulation';
+import { describe, expect, it } from 'vitest';
 import { SimulationTypeFactory } from '../../../../src/core/simulation/SimulationType';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import {
+  DebateSimulationTypeConfig,
+  DebateTypeInfo,
+} from '../../../../src/simulations/debate/DebateConfig';
+import { DEFAULT_DEBATE_CONFIG } from '../../../../src/simulations/debate/DebateSimulation';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('DebateConfig', () => {

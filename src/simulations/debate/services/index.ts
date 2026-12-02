@@ -4,10 +4,10 @@
 
 export { ArgumentValidator } from './ArgumentValidator';
 export {
-  RelationshipBuilder,
   type ArgumentRelationship,
-  type RelationType,
+  RelationshipBuilder,
   type RelationshipChain,
+  type RelationType,
 } from './RelationshipBuilder';
 export {
   VoteCalculator,

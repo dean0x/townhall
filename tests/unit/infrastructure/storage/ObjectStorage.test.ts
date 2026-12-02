@@ -6,11 +6,11 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 import { tmpdir } from 'os';
+import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 
 describe('ObjectStorage Security Tests', () => {
   let storage: ObjectStorage;

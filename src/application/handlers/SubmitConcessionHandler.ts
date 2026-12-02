@@ -4,29 +4,29 @@
  * Rationale: Orchestrates concession submission
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
+import { inject, injectable } from 'tsyringe';
+import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import type { ICryptoService } from '../../core/services/ICryptoService';
+import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import {
-  NotFoundError,
   ConflictError,
+  NotFoundError,
   ValidationError,
 } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
+import { Tokens } from '../../shared/tokens';
 import {
+  type ArgumentId,
   ArgumentType,
   Concession,
-  type ArgumentId,
 } from '../../simulations/debate';
-import type { ICommandHandler } from './CommandBus';
-import type { SubmitConcessionCommand } from '../commands/SubmitConcessionCommand';
 import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../simulations/debate/repositories';
-import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import type { ICryptoService } from '../../core/services/ICryptoService';
-import { Tokens } from '../../shared/tokens';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { SubmitConcessionCommand } from '../commands/SubmitConcessionCommand';
+import type { ICommandHandler } from './CommandBus';
 
 export interface SubmitConcessionResult {
   readonly concessionId: ArgumentId;

@@ -6,14 +6,14 @@
  */
 
 import { inject, injectable } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import type { GetCitationQuery } from '../queries/GetCitationQuery';
 import type { Citation } from '../../core/entities/Citation';
-import { CitationId } from '../../core/value-objects/CitationId';
 import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
-import type { IQueryHandler } from './QueryBus';
+import { CitationId } from '../../core/value-objects/CitationId';
 import { NotFoundError, ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type { GetCitationQuery } from '../queries/GetCitationQuery';
+import type { IQueryHandler } from './QueryBus';
 
 @injectable()
 export class GetCitationHandler

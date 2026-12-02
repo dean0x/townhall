@@ -4,23 +4,23 @@
  * Rationale: Maintains argument-to-argument relationships for debate structure
  */
 
-import { type Result, ok, err } from '../../../shared/result';
+import type { ICryptoService } from '../../../core/services/ICryptoService';
+import type { AgentId } from '../../../core/value-objects/AgentId';
+import type { SimulationId } from '../../../core/value-objects/SimulationId';
+import type { Timestamp } from '../../../core/value-objects/Timestamp';
 import { ValidationError } from '../../../shared/errors';
-import {
-  Argument,
-  type CreateArgumentParams,
-  type ArgumentContent,
-  type ArgumentMetadata,
-} from './Argument';
-import type { ArgumentType } from '../value-objects/ArgumentType';
+import { err, ok, type Result } from '../../../shared/result';
 import {
   type ArgumentId,
   ArgumentIdGenerator,
 } from '../value-objects/ArgumentId';
-import type { AgentId } from '../../../core/value-objects/AgentId';
-import type { SimulationId } from '../../../core/value-objects/SimulationId';
-import type { Timestamp } from '../../../core/value-objects/Timestamp';
-import type { ICryptoService } from '../../../core/services/ICryptoService';
+import type { ArgumentType } from '../value-objects/ArgumentType';
+import {
+  Argument,
+  type ArgumentContent,
+  type ArgumentMetadata,
+  type CreateArgumentParams,
+} from './Argument';
 
 /**
  * Action type constant for type discrimination

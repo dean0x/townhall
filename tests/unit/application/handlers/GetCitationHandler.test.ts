@@ -4,19 +4,19 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetCitationHandler } from '../../../../src/application/handlers/GetCitationHandler';
-import { GetCitationQuery } from '../../../../src/application/queries/GetCitationQuery';
-import {
-  ICitationRepository,
-  CitationResolutionError,
-  CitationNotFoundError,
-} from '../../../../src/core/repositories/ICitationRepository';
+import type { GetCitationQuery } from '../../../../src/application/queries/GetCitationQuery';
 import { Citation } from '../../../../src/core/entities/Citation';
-import { CitationId } from '../../../../src/core/value-objects/CitationId';
+import {
+  CitationNotFoundError,
+  CitationResolutionError,
+  type ICitationRepository,
+} from '../../../../src/core/repositories/ICitationRepository';
+import type { CitationId } from '../../../../src/core/value-objects/CitationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
-import { ok, err } from '../../../../src/shared/result';
 import { NotFoundError, ValidationError } from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('GetCitationHandler', () => {

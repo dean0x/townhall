@@ -3,24 +3,24 @@
  * Tests schema validation and parsing utilities
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  ArgumentIdSchema,
-  SimulationIdSchema,
+  AgentDataSchema,
   AgentIdSchema,
-  TimestampSchema,
-  EvidenceSchema,
-  DeductiveStructureSchema,
-  InductiveStructureSchema,
-  EmpiricalStructureSchema,
   ArgumentContentSchema,
   ArgumentDataSchema,
-  SimulationDataSchema,
+  ArgumentIdSchema,
   CitationDataSchema,
-  AgentDataSchema,
-  parseStorageData,
-  parseStorageArray,
+  DeductiveStructureSchema,
+  EmpiricalStructureSchema,
+  EvidenceSchema,
   hasRequiredFields,
+  InductiveStructureSchema,
+  parseStorageArray,
+  parseStorageData,
+  SimulationDataSchema,
+  SimulationIdSchema,
+  TimestampSchema,
 } from '../../../../src/infrastructure/storage/schemas';
 import { StorageError } from '../../../../src/shared/errors';
 

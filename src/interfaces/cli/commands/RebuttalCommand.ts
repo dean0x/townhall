@@ -5,24 +5,24 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
-import type { IArgumentRepository } from '../../../simulations/debate/repositories';
 import type { SubmitRebuttalCommand } from '../../../application/commands/SubmitRebuttalCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { SubmitRebuttalResult } from '../../../application/handlers/SubmitRebuttalHandler';
 import {
-  type RebuttalType,
+  type AgentId,
+  AgentIdGenerator,
+} from '../../../core/value-objects/AgentId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import {
   type ArgumentContent,
-  ArgumentType,
   type ArgumentId,
   ArgumentIdGenerator,
+  ArgumentType,
+  type RebuttalType,
 } from '../../../simulations/debate';
-import {
-  AgentIdGenerator,
-  type AgentId,
-} from '../../../core/value-objects/AgentId';
+import type { IArgumentRepository } from '../../../simulations/debate/repositories';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface RebuttalOptions {
   target: string;

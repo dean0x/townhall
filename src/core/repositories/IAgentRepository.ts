@@ -4,12 +4,12 @@
  * Rationale: Agents defined as markdown files with YAML frontmatter
  */
 
-import type { Result } from '../../shared/result';
 import type {
   NotFoundError,
   StorageError,
   ValidationError,
 } from '../../shared/errors';
+import type { Result } from '../../shared/result';
 import type { Agent } from '../entities/Agent';
 import type { AgentId } from '../value-objects/AgentId';
 

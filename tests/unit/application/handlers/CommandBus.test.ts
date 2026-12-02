@@ -5,13 +5,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CommandBus,
-  ICommandHandler,
+  type ICommandHandler,
 } from '../../../../src/application/handlers/CommandBus';
-import { Result, ok, err } from '../../../../src/shared/result';
-import { ValidationError, InternalError } from '../../../../src/shared/errors';
+import { InternalError, ValidationError } from '../../../../src/shared/errors';
+import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test command types
 interface TestCommand {

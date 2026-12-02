@@ -3,15 +3,15 @@
  * Following TDD approach - these tests will fail until entity is implemented
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import {
-  expectOk,
   expectErr,
   expectErrMessage,
+  expectOk,
 } from '../../../helpers/result-assertions';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('Agent Entity', () => {
   const cryptoService = new MockCryptoService();

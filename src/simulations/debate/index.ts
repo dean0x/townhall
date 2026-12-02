@@ -17,85 +17,77 @@
  * ```
  */
 
+// Voting
+export { type CloseVote, createCloseVote, isCloseVote } from './CloseVote';
+// Configuration and Registration
+export { DebateSimulationTypeConfig, DebateTypeInfo } from './DebateConfig';
+// Phases
+export {
+  canSubmitArguments,
+  canVote,
+  DebatePhase,
+  getNextPhase,
+  isDebatePhase,
+} from './DebatePhase';
+// Simulation
+export {
+  type CreateSimulationParams,
+  DEFAULT_DEBATE_CONFIG,
+  DebateSimulation,
+  type DebateSimulationConfig,
+} from './DebateSimulation';
 // Entities
 export {
-  Argument,
   ARGUMENT_ACTION_TYPE,
-  type DeductiveStructure,
-  type InductiveStructure,
-  type Evidence,
-  type EmpiricalStructure,
-  type ArgumentStructure,
+  Argument,
   type ArgumentContent,
   type ArgumentMetadata,
-  type CreateArgumentParams,
-  Rebuttal,
-  REBUTTAL_ACTION_TYPE,
-  type RebuttalType,
-  VALID_REBUTTAL_TYPES,
-  type CreateRebuttalParams,
-  Concession,
+  type ArgumentStructure,
   CONCESSION_ACTION_TYPE,
+  Concession,
   type ConcessionType,
-  VALID_CONCESSION_TYPES,
+  type CreateArgumentParams,
   type CreateConcessionParams,
+  type CreateRebuttalParams,
+  type DeductiveStructure,
+  type EmpiricalStructure,
+  type Evidence,
+  type InductiveStructure,
+  REBUTTAL_ACTION_TYPE,
+  Rebuttal,
+  type RebuttalType,
+  VALID_CONCESSION_TYPES,
+  VALID_REBUTTAL_TYPES,
 } from './entities';
-
-// Value Objects
-export {
-  type ArgumentId,
-  ArgumentIdGenerator,
-  ArgumentType,
-  ARGUMENT_TYPES,
-  isValidArgumentType,
-  parseArgumentType,
-  getArgumentTypeDescription,
-  DebateStatus,
-  DEBATE_STATUSES,
-  isValidDebateStatus,
-  parseDebateStatus,
-  canTransitionTo,
-  getStatusDescription,
-} from './value-objects';
-
+export { registerDebateSimulationType } from './register';
+// Repositories
+export type { IArgumentRepository, IDebateRepository } from './repositories';
 // Services
 export {
+  type ArgumentRelationship,
   ArgumentValidator,
   RelationshipBuilder,
-  VoteCalculator,
-  type ArgumentRelationship,
-  type RelationType,
   type RelationshipChain,
+  type RelationType,
+  VoteCalculator,
   type VoteStatus,
   type VotingRules,
 } from './services';
-
-// Repositories
-export type { IArgumentRepository, IDebateRepository } from './repositories';
-
-// Simulation
-export {
-  DebateSimulation,
-  type DebateSimulationConfig,
-  DEFAULT_DEBATE_CONFIG,
-  type CreateSimulationParams,
-} from './DebateSimulation';
-
-// Voting
-export { type CloseVote, createCloseVote, isCloseVote } from './CloseVote';
-
-// Phases
-export {
-  DebatePhase,
-  isDebatePhase,
-  getNextPhase,
-  canSubmitArguments,
-  canVote,
-} from './DebatePhase';
-
-// Configuration and Registration
-export { DebateTypeInfo, DebateSimulationTypeConfig } from './DebateConfig';
-export { registerDebateSimulationType } from './register';
-
 // Dependency Injection Tokens
 export { DebateTokens } from './tokens';
+// Value Objects
+export {
+  ARGUMENT_TYPES,
+  type ArgumentId,
+  ArgumentIdGenerator,
+  ArgumentType,
+  canTransitionTo,
+  DEBATE_STATUSES,
+  DebateStatus,
+  getArgumentTypeDescription,
+  getStatusDescription,
+  isValidArgumentType,
+  isValidDebateStatus,
+  parseArgumentType,
+  parseDebateStatus,
+} from './value-objects';

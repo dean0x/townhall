@@ -5,9 +5,9 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DomainEvent } from '../../../../src/application/ports/IEventBus';
 import { InMemoryEventBus } from '../../../../src/infrastructure/events/InMemoryEventBus';
-import { DomainEvent } from '../../../../src/application/ports/IEventBus';
 
 // Helper to create test events
 function createTestEvent(

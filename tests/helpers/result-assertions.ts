@@ -17,7 +17,7 @@
  * expect(value.name).toBe('test');
  */
 
-import { Result } from '../../src/shared/result';
+import type { Result } from '../../src/shared/result';
 
 /**
  * Asserts that a Result is Ok and returns the unwrapped value

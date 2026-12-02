@@ -5,8 +5,8 @@
  */
 
 import type { AgentId } from '../../core/value-objects/AgentId';
-import type { ArgumentType, ArgumentContent } from '../../simulations/debate';
 import type { CitationId } from '../../core/value-objects/CitationId';
+import type { ArgumentContent, ArgumentType } from '../../simulations/debate';
 
 export interface CreateArgumentCommand {
   readonly agentId: AgentId;

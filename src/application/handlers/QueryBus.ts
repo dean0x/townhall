@@ -5,8 +5,8 @@
  */
 
 import { injectable } from 'tsyringe';
-import { type Result, err } from '../../shared/result';
 import { InternalError } from '../../shared/errors';
+import { err, type Result } from '../../shared/result';
 
 export interface IQueryHandler<TQuery, TResult> {
   handle(query: TQuery): Promise<Result<TResult, Error>>;

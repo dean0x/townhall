@@ -4,13 +4,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 
 const mockLogger: ILogger = {
   debug: () => {},

@@ -4,10 +4,10 @@
  * Rationale: Pure domain logic without Node.js dependencies
  */
 
-import type { Brand } from '../../../shared/types';
-import { type Result, ok, err } from '../../../shared/result';
-import { ValidationError } from '../../../shared/errors';
 import type { ICryptoService } from '../../../core/services/ICryptoService';
+import { ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import type { Brand } from '../../../shared/types';
 
 export type ArgumentId = Brand<string, 'ArgumentId'>;
 

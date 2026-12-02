@@ -4,19 +4,19 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect } from 'vitest';
-import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
-import type { ArgumentStructure } from '../../../../../src/simulations/debate/entities/Argument';
-import {
-  Argument,
-  ArgumentType,
-  ArgumentIdGenerator,
-} from '../../../../../src/simulations/debate';
+import { describe, expect, it } from 'vitest';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
-import { expectOk, expectErr } from '../../../../helpers/result-assertions';
+import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
+import {
+  Argument,
+  ArgumentIdGenerator,
+  ArgumentType,
+} from '../../../../../src/simulations/debate';
+import type { ArgumentStructure } from '../../../../../src/simulations/debate/entities/Argument';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 describe('Argument Entity', () => {
   const cryptoService = new MockCryptoService();

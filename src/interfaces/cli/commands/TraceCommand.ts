@@ -5,13 +5,13 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { GetArgumentChainResult } from '../../../application/handlers/GetArgumentChainHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
 import type { GetArgumentChainQuery } from '../../../application/queries/GetArgumentChainQuery';
-import type { GetArgumentChainResult } from '../../../application/handlers/GetArgumentChainHandler';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import type { ArgumentId } from '../../../simulations/debate';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface ValidatedTraceOptions {
   argumentId: ArgumentId;

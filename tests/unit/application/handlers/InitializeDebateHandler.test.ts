@@ -4,13 +4,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InitializeDebateCommand } from '../../../../src/application/commands/InitializeDebateCommand';
 import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
-import { InitializeDebateCommand } from '../../../../src/application/commands/InitializeDebateCommand';
+import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
+import { ConflictError, StorageError } from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
-import { ICryptoService } from '../../../../src/core/services/ICryptoService';
-import { ok, err } from '../../../../src/shared/result';
-import { StorageError, ConflictError } from '../../../../src/shared/errors';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('InitializeDebateHandler', () => {

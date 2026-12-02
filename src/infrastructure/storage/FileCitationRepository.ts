@@ -4,25 +4,25 @@
  * Rationale: Implements core interface with file-based persistence
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
+import { inject, injectable } from 'tsyringe';
+import { Citation } from '../../core/entities/Citation';
 import {
-  type ICitationRepository,
-  CitationStorageError,
   CitationNotFoundError,
   CitationResolutionError,
+  CitationStorageError,
+  type ICitationRepository,
 } from '../../core/repositories/ICitationRepository';
-import { Citation } from '../../core/entities/Citation';
 import { CitationId } from '../../core/value-objects/CitationId';
-import type { SimulationId } from '../../core/value-objects/SimulationId';
 import type { CitationType } from '../../core/value-objects/CitationType';
+import type { SimulationId } from '../../core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import type { ObjectStorage } from './ObjectStorage';
-import type { HashResolver } from './HashResolver';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type { HashResolver } from './HashResolver';
+import type { ObjectStorage } from './ObjectStorage';
 import {
-  CitationDataSchema,
   type CitationData,
+  CitationDataSchema,
   parseStorageData,
 } from './schemas';
 

@@ -4,9 +4,9 @@
  * Rationale: Allows agents to explain their vote to close a debate
  */
 
-import type { BinaryBallot } from '../../core/voting/BaseBallot';
 import type { AgentId } from '../../core/value-objects/AgentId';
 import type { Timestamp } from '../../core/value-objects/Timestamp';
+import type { BinaryBallot } from '../../core/voting/BaseBallot';
 
 /**
  * Vote to close a debate.

@@ -4,11 +4,11 @@
  * Rationale: Enables user-friendly short references
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import { NotFoundError, ConflictError } from '../../shared/errors';
-import type { ObjectStorage } from './ObjectStorage';
+import { inject, injectable } from 'tsyringe';
+import { ConflictError, NotFoundError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type { ObjectStorage } from './ObjectStorage';
 
 export interface IHashResolver {
   resolveShortHash(

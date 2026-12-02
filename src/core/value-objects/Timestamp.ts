@@ -3,9 +3,9 @@
  * Immutable timestamp representation
  */
 
-import type { Brand } from '../../shared/types';
-import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
+import type { Brand } from '../../shared/types';
 
 export type Timestamp = Brand<string, 'Timestamp'>;
 

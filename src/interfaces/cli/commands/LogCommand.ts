@@ -5,17 +5,17 @@
  */
 
 import { type Command, Option } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { DebateHistoryResult } from '../../../application/handlers/GetDebateHistoryHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
 import type { GetDebateHistoryQuery } from '../../../application/queries/GetDebateHistoryQuery';
-import type { DebateHistoryResult } from '../../../application/handlers/GetDebateHistoryHandler';
-import type { ArgumentType } from '../../../simulations/debate';
 import {
-  AgentIdGenerator,
   type AgentId,
+  AgentIdGenerator,
 } from '../../../core/value-objects/AgentId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import type { ArgumentType } from '../../../simulations/debate';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface LogOptions {
   graph?: boolean;

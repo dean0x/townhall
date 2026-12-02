@@ -4,27 +4,29 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VoteToCloseCommand } from '../../../../src/application/commands/VoteToCloseCommand';
 import { VoteToCloseHandler } from '../../../../src/application/handlers/VoteToCloseHandler';
-import { VoteToCloseCommand } from '../../../../src/application/commands/VoteToCloseCommand';
-import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
-import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
-import { VoteCalculator } from '../../../../src/simulations/debate';
-import { ITimestampService } from '../../../../src/core/services/ITimestampService';
-import { ICryptoService } from '../../../../src/core/services/ICryptoService';
-import { ok, err } from '../../../../src/shared/result';
-import {
-  NotFoundError,
-  StorageError,
-  ConflictError,
-} from '../../../../src/shared/errors';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk } from '../../../helpers/result-assertions';
-import { DebateSimulation } from '../../../../src/simulations/debate';
 import { Agent } from '../../../../src/core/entities/Agent';
-import { Argument } from '../../../../src/simulations/debate';
+import type { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
+import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
+import type { ITimestampService } from '../../../../src/core/services/ITimestampService';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import {
+  ConflictError,
+  NotFoundError,
+  StorageError,
+} from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
+import {
+  Argument,
+  DebateSimulation,
+  VoteCalculator,
+} from '../../../../src/simulations/debate';
+import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('VoteToCloseHandler', () => {
   let handler: VoteToCloseHandler;

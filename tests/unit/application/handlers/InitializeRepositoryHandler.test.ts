@@ -4,12 +4,12 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InitializeRepositoryCommand } from '../../../../src/application/commands/InitializeRepositoryCommand';
 import { InitializeRepositoryHandler } from '../../../../src/application/handlers/InitializeRepositoryHandler';
-import { InitializeRepositoryCommand } from '../../../../src/application/commands/InitializeRepositoryCommand';
-import { IStorageInitializer } from '../../../../src/application/ports/IStorageInitializer';
-import { ok, err } from '../../../../src/shared/result';
+import type { IStorageInitializer } from '../../../../src/application/ports/IStorageInitializer';
 import { StorageError } from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
 
 describe('InitializeRepositoryHandler', () => {
   let handler: InitializeRepositoryHandler;

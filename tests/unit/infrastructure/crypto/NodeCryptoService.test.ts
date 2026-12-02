@@ -5,7 +5,7 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
 
 describe('NodeCryptoService', () => {

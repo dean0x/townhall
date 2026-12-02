@@ -4,20 +4,20 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CreateCitationCommand } from '../../../../src/application/commands/CreateCitationCommand';
 import { CreateCitationHandler } from '../../../../src/application/handlers/CreateCitationHandler';
-import { CreateCitationCommand } from '../../../../src/application/commands/CreateCitationCommand';
-import { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
-import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
-import { ICryptoService } from '../../../../src/core/services/ICryptoService';
-import { ok, err } from '../../../../src/shared/result';
-import { ValidationError } from '../../../../src/shared/errors';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { DebateSimulation } from '../../../../src/simulations/debate';
+import { Citation } from '../../../../src/core/entities/Citation';
+import type { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
+import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
+import { CitationType } from '../../../../src/core/value-objects/CitationType';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
-import { CitationType } from '../../../../src/core/value-objects/CitationType';
-import { Citation } from '../../../../src/core/entities/Citation';
+import { ValidationError } from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
+import { DebateSimulation } from '../../../../src/simulations/debate';
+import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('CreateCitationHandler', () => {

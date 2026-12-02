@@ -4,14 +4,14 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 import { tmpdir } from 'os';
-import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { join } from 'path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger for tests
 const mockLogger: ILogger = {

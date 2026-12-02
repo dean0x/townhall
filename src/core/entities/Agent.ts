@@ -4,8 +4,8 @@
  * Rationale: Agents are defined via MD files but cached as domain entities
  */
 
-import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import type { AgentId } from '../value-objects/AgentId';
 
 export type AgentType = 'human' | 'llm' | 'hybrid';

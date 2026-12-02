@@ -4,21 +4,23 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetDebateHistoryHandler } from '../../../../src/application/handlers/GetDebateHistoryHandler';
-import { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
-import type {
-  IDebateRepository,
-  IArgumentRepository,
-} from '../../../../src/simulations/debate/repositories';
-import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
-import { RelationshipBuilder } from '../../../../src/simulations/debate';
-import { ok, err } from '../../../../src/shared/result';
+import type { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
+import type { Agent } from '../../../../src/core/entities/Agent';
+import type { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
 import { NotFoundError, StorageError } from '../../../../src/shared/errors';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { Argument } from '../../../../src/simulations/debate';
-import { Rebuttal } from '../../../../src/simulations/debate';
-import { Agent } from '../../../../src/core/entities/Agent';
+import { err, ok } from '../../../../src/shared/result';
+import {
+  type Argument,
+  type DebateSimulation,
+  Rebuttal,
+  type RelationshipBuilder,
+} from '../../../../src/simulations/debate';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../../../src/simulations/debate/repositories';
 
 describe('GetDebateHistoryHandler', () => {
   let handler: GetDebateHistoryHandler;

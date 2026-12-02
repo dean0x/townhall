@@ -3,18 +3,18 @@
  * Tests error propagation, combination, and type safety utilities
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  ok,
+  combineResults,
   err,
+  isResult,
+  mapError,
+  ok,
   propagateError,
   propagateErrorAsync,
-  mapError,
-  combineResults,
   tryCatch,
   tryCatchAsync,
   unwrapOrThrow,
-  isResult,
 } from '../../../src/shared/result';
 
 describe('Result Utilities', () => {
