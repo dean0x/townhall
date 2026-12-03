@@ -21,7 +21,7 @@
     "lint:fix": "biome lint --write src tests",
     "format": "biome format --write src tests",
     "format:check": "biome format src tests",
-    "check": "biome check src tests",
+    "check": "biome ci --error-on-warnings src tests",
     "typecheck": "tsc --noEmit",
     "typecheck:dev": "tsc --noEmit --project tsconfig.dev.json"
   },
