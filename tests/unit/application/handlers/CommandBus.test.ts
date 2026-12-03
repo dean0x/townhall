@@ -38,7 +38,7 @@ class FailingHandler implements ICommandHandler<TestCommand, string> {
 
 // Mock handler that throws an exception
 class ThrowingHandler implements ICommandHandler<TestCommand, string> {
-  public async handle(command: TestCommand): Promise<Result<string, Error>> {
+  public async handle(): Promise<Result<string, Error>> {
     throw new Error('Unexpected exception');
   }
 }
@@ -232,9 +232,7 @@ describe('CommandBus', () => {
   describe('Command Execution - Edge Cases', () => {
     it('should handle handler that returns rejected promise', async () => {
       class RejectingHandler implements ICommandHandler<TestCommand, string> {
-        public async handle(
-          command: TestCommand
-        ): Promise<Result<string, Error>> {
+        public async handle(): Promise<Result<string, Error>> {
           return Promise.reject(new Error('Promise rejection'));
         }
       }
@@ -338,9 +336,7 @@ describe('CommandBus', () => {
       class StatefulHandler implements ICommandHandler<TestCommand, number> {
         private callCount = 0;
 
-        public async handle(
-          command: TestCommand
-        ): Promise<Result<number, Error>> {
+        public async handle(): Promise<Result<number, Error>> {
           this.callCount++;
           return ok(this.callCount);
         }

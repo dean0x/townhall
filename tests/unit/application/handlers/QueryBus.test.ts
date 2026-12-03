@@ -38,7 +38,7 @@ class FailingHandler implements IQueryHandler<TestQuery, string> {
 
 // Mock handler that throws an exception
 class ThrowingHandler implements IQueryHandler<TestQuery, string> {
-  public async handle(query: TestQuery): Promise<Result<string, Error>> {
+  public async handle(): Promise<Result<string, Error>> {
     throw new Error('Unexpected query exception');
   }
 }
@@ -234,7 +234,7 @@ describe('QueryBus', () => {
   describe('Query Execution - Edge Cases', () => {
     it('should handle handler that returns rejected promise', async () => {
       class RejectingHandler implements IQueryHandler<TestQuery, string> {
-        public async handle(query: TestQuery): Promise<Result<string, Error>> {
+        public async handle(): Promise<Result<string, Error>> {
           return Promise.reject(new Error('Promise rejection in query'));
         }
       }
@@ -323,7 +323,7 @@ describe('QueryBus', () => {
       class StatefulHandler implements IQueryHandler<TestQuery, number> {
         private callCount = 0;
 
-        public async handle(query: TestQuery): Promise<Result<number, Error>> {
+        public async handle(): Promise<Result<number, Error>> {
           this.callCount++;
           return ok(this.callCount);
         }

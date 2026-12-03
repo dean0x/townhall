@@ -27,13 +27,11 @@ class TestCommand extends BaseCommand {
     command.option('--test <value>', 'Test option');
   }
 
-  protected validateOptions(options: any): Result<any, ValidationError> {
+  protected validateOptions(): Result<any, ValidationError> {
     return this.validationResult;
   }
 
-  protected async execute(
-    validatedOptions: any
-  ): Promise<Result<void, DomainError>> {
+  protected async execute(): Promise<Result<void, DomainError>> {
     return this.executionResult;
   }
 }
