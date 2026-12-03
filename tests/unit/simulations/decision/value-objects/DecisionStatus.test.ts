@@ -13,6 +13,7 @@ import {
   isValidDecisionStatus,
   parseDecisionStatus,
 } from '../../../../../src/simulations/decision/value-objects/DecisionStatus';
+import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 describe('DecisionStatus', () => {
   describe('DecisionStatus enum', () => {
@@ -83,11 +84,8 @@ describe('DecisionStatus', () => {
 
   describe('parseDecisionStatus', () => {
     it('should return Ok for valid statuses', () => {
-      const result = parseDecisionStatus('gathering_proposals');
-      expect(result.isOk()).toBe(true);
-      if (result.isOk()) {
-        expect(result.value).toBe(DecisionStatus.GATHERING_PROPOSALS);
-      }
+      const status = expectOk(parseDecisionStatus('gathering_proposals'));
+      expect(status).toBe(DecisionStatus.GATHERING_PROPOSALS);
     });
 
     it('should return Ok for all valid status strings', () => {
@@ -98,13 +96,15 @@ describe('DecisionStatus', () => {
     });
 
     it('should return Err for invalid status', () => {
-      const result = parseDecisionStatus('invalid');
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error.message).toContain('Invalid decision status');
-        expect(result.error.message).toContain('invalid');
-        expect(result.error.field).toBe('decisionStatus');
-      }
+      const error = expectErr(parseDecisionStatus('invalid'));
+      expect(error.message).toContain('Invalid decision status');
+      expect(error.message).toContain('invalid');
+      expect(error.field).toBe('decisionStatus');
+    });
+
+    it('rejects an inherited key as a status', () => {
+      const error = expectErr(parseDecisionStatus('constructor'));
+      expect(error.field).toBe('decisionStatus');
     });
 
     it('should return Err for empty string', () => {
@@ -114,6 +114,16 @@ describe('DecisionStatus', () => {
   });
 
   describe('canTransitionTo', () => {
+    it('returns false for an inherited source key', () => {
+      const transition = () => {
+        // @ts-expect-error A JavaScript caller can pass a string outside the enum.
+        return canTransitionTo('constructor', DecisionStatus.EVALUATING);
+      };
+
+      expect(transition).not.toThrow();
+      expect(transition()).toBe(false);
+    });
+
     it.each([DecisionStatus.EVALUATING, DecisionStatus.VOTING])(
       'rejects a return to the same active status: %s',
       (status) => {

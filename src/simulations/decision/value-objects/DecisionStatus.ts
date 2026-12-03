@@ -65,7 +65,10 @@ export function canTransitionTo(
   from: DecisionStatus,
   to: DecisionStatus
 ): boolean {
-  return VALID_TRANSITIONS[from]?.includes(to) ?? false;
+  return (
+    Object.hasOwn(VALID_TRANSITIONS, from) &&
+    VALID_TRANSITIONS[from].includes(to)
+  );
 }
 
 export function getStatusDescription(status: DecisionStatus): string {
