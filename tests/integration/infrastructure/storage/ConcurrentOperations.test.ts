@@ -607,7 +607,7 @@ description: Test
         await simulationRepo.save(sim);
 
         // Mix of 50 operations: reads, writes, deletes
-        const operations: Promise<any>[] = [];
+        const operations: Promise<unknown>[] = [];
 
         // 20 reads
         for (let i = 0; i < 20; i++) {

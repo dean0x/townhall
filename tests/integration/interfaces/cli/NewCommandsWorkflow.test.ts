@@ -16,7 +16,10 @@ import type { ILogger } from '../../../../src/application/ports/ILogger';
 import type { GetArgumentChainQuery } from '../../../../src/application/queries/GetArgumentChainQuery';
 import type { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
 import { Agent } from '../../../../src/core/entities/Agent';
-import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import {
+  type AgentId,
+  AgentIdGenerator,
+} from '../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
@@ -24,11 +27,13 @@ import { FileSimulationRepository } from '../../../../src/infrastructure/storage
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import {
   Argument,
+  ArgumentIdGenerator,
   ArgumentType,
   DebateSimulation,
 } from '../../../../src/simulations/debate';
 import { RelationshipBuilder } from '../../../../src/simulations/debate/services/RelationshipBuilder';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 // Mock logger
 const mockLogger: ILogger = {
@@ -222,7 +227,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
   });
 
   describe('Show Workflow (GetArgumentQuery via QueryBus)', () => {
-    let testAgentId: any;
+    let testAgentId: AgentId;
 
     beforeEach(async () => {
       // Create test agent file
@@ -298,8 +303,11 @@ describe('New CLI Commands Workflow Integration Tests', () => {
     });
 
     it('should handle non-existent argument', async () => {
-      const fakeId =
-        '0000000000000000000000000000000000000000000000000000000000000000' as any;
+      const fakeId = expectOk(
+        ArgumentIdGenerator.fromHash(
+          '0000000000000000000000000000000000000000000000000000000000000000'
+        )
+      );
 
       const query: GetArgumentQuery = {
         argumentId: fakeId,
@@ -359,7 +367,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
   });
 
   describe('Trace Workflow (GetArgumentChainQuery via QueryBus)', () => {
-    let testAgentId: any;
+    let testAgentId: AgentId;
 
     beforeEach(async () => {
       testAgentId = AgentIdGenerator.generate(cryptoService);
@@ -424,8 +432,11 @@ describe('New CLI Commands Workflow Integration Tests', () => {
     });
 
     it('should handle non-existent argument in trace', async () => {
-      const fakeId =
-        '0000000000000000000000000000000000000000000000000000000000000000' as any;
+      const fakeId = expectOk(
+        ArgumentIdGenerator.fromHash(
+          '0000000000000000000000000000000000000000000000000000000000000000'
+        )
+      );
 
       const query: GetArgumentChainQuery = {
         argumentId: fakeId,

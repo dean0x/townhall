@@ -150,7 +150,14 @@ A test agent for debugging purposes.`;
           encoding: 'utf8',
         });
         expect.fail('Should have thrown error');
-      } catch (error: any) {
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !('stdout' in error) ||
+          !('stderr' in error)
+        ) {
+          throw error;
+        }
         expect(error.stdout || error.stderr).toContain('invalid');
       }
     });
@@ -162,10 +169,19 @@ A test agent for debugging purposes.`;
           { encoding: 'utf8' }
         );
         expect.fail('Should have thrown error');
-      } catch (error: any) {
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !('stdout' in error) ||
+          !('stderr' in error)
+        ) {
+          throw error;
+        }
         // Check both stdout and stderr, as well as the error message
         const output =
-          (error.stdout || '') + (error.stderr || '') + (error.message || '');
+          String(error.stdout || '') +
+          String(error.stderr || '') +
+          (error.message || '');
         expect(output).toContain('No active debate found');
       }
     });

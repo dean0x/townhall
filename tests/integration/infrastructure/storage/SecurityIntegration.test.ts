@@ -14,6 +14,7 @@ import type { SimulationId } from '../../../../src/core/value-objects/Simulation
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import {
   type ArgumentId,
@@ -121,9 +122,9 @@ describe('Security Integration Tests', () => {
 
         // Should reject due to path validation
         expect(loadResult.isErr()).toBe(true);
-      } catch (error: any) {
+      } catch (error) {
         // Symlink creation may fail due to permissions - that's okay
-        if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+        if (!hasErrorCode(error, 'EPERM') && !hasErrorCode(error, 'EACCES')) {
           throw error;
         }
       }
