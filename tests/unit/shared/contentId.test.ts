@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createContentIdFactory } from '../../../src/shared/contentId';
 import {
   ConflictError,
+  InternalError,
   NotFoundError,
   ValidationError,
 } from '../../../src/shared/errors';
@@ -47,12 +48,21 @@ describe('createContentIdFactory', () => {
   });
 
   it('rejects invalid output from the crypto service', () => {
-    const crypto = {
-      randomBytes: () => new Uint8Array(0),
-      hash: () => 'not a hash',
-    };
+    const crypto = { hash: () => 'not a hash' };
 
     expect(ids.fromContent('abc', crypto)).toEqual(fromHashError());
+  });
+
+  it('returns an error Result when the crypto service fails', () => {
+    const result = ids.fromContent('abc', {
+      hash: () => {
+        throw new Error('Digest unavailable');
+      },
+    });
+
+    expect(result).toEqual(
+      err(new InternalError('Could not compute content hash for TestId'))
+    );
   });
 
   it('returns the first seven characters by default', () => {

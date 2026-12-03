@@ -1,6 +1,11 @@
 import type { ICryptoService } from '../core/services/ICryptoService';
-import { ConflictError, NotFoundError, ValidationError } from './errors';
-import { err, ok, type Result } from './result';
+import {
+  ConflictError,
+  InternalError,
+  NotFoundError,
+  ValidationError,
+} from './errors';
+import { err, ok, type Result, tryCatch } from './result';
 import type { Brand } from './types';
 
 /** Create a factory for branded SHA-256 content IDs. */
@@ -20,12 +25,16 @@ export function createContentIdFactory<B extends string>(label: B) {
     fromContent(
       canonical: string,
       crypto: Pick<ICryptoService, 'hash'>
-    ): Result<Id, ValidationError> {
-      return fromHash(crypto.hash(canonical, 'sha256'));
+    ): Result<Id, InternalError | ValidationError> {
+      return tryCatch(
+        () => crypto.hash(canonical, 'sha256'),
+        () => new InternalError(`Could not compute content hash for ${label}`)
+      ).andThen(fromHash);
     },
 
     fromHash,
 
+    /** Return a prefix for display. Use expandShortHash to resolve it. */
     getShortHash(id: Id, length = 7): string {
       return id.slice(0, length);
     },

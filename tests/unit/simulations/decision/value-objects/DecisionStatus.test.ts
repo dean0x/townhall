@@ -43,6 +43,7 @@ describe('DecisionStatus', () => {
 
   describe('DECISION_STATUSES', () => {
     it('should be a readonly array of all statuses', () => {
+      expect(Object.isFrozen(DECISION_STATUSES)).toBe(true);
       expect(DECISION_STATUSES).toContain(DecisionStatus.GATHERING_PROPOSALS);
       expect(DECISION_STATUSES).toContain(DecisionStatus.EVALUATING);
       expect(DECISION_STATUSES).toContain(DecisionStatus.VOTING);
@@ -113,6 +114,13 @@ describe('DecisionStatus', () => {
   });
 
   describe('canTransitionTo', () => {
+    it.each([DecisionStatus.EVALUATING, DecisionStatus.VOTING])(
+      'rejects a return to the same active status: %s',
+      (status) => {
+        expect(canTransitionTo(status, status)).toBe(false);
+      }
+    );
+
     describe('from GATHERING_PROPOSALS', () => {
       it('should allow transition to EVALUATING', () => {
         expect(

@@ -24,8 +24,7 @@ export enum DecisionStatus {
   ABANDONED = 'abandoned',
 }
 
-export const DECISION_STATUSES: readonly DecisionStatus[] =
-  Object.values(DecisionStatus);
+export const DECISION_STATUSES = Object.freeze(Object.values(DecisionStatus));
 
 const VALID_TRANSITIONS: Record<DecisionStatus, readonly DecisionStatus[]> = {
   [DecisionStatus.GATHERING_PROPOSALS]: [
