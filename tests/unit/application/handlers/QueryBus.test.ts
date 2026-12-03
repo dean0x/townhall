@@ -169,6 +169,20 @@ describe('QueryBus', () => {
   });
 
   describe('Query Execution - Error Cases', () => {
+    it('should return a route error for null and undefined queries without a name', async () => {
+      for (const query of [null, undefined]) {
+        const result = await queryBus.execute(query);
+
+        expect(result.isErr()).toBe(true);
+        if (result.isErr()) {
+          expect(result.error).toBeInstanceOf(InternalError);
+          expect(result.error.message).toBe(
+            'No handler registered for query: UnknownQuery'
+          );
+        }
+      }
+    });
+
     it('should return error when no handler is registered', async () => {
       const query: TestQuery = { id: 'unhandled' };
       const result = await queryBus.execute(query, 'UnregisteredQuery');

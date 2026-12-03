@@ -169,6 +169,20 @@ describe('CommandBus', () => {
   });
 
   describe('Command Execution - Error Cases', () => {
+    it('should return a route error for null and undefined commands without a name', async () => {
+      for (const command of [null, undefined]) {
+        const result = await commandBus.execute(command);
+
+        expect(result.isErr()).toBe(true);
+        if (result.isErr()) {
+          expect(result.error).toBeInstanceOf(InternalError);
+          expect(result.error.message).toBe(
+            'No handler registered for command: UnknownCommand'
+          );
+        }
+      }
+    });
+
     it('should return error when no handler is registered', async () => {
       const command: TestCommand = { value: 'unhandled' };
       const result = await commandBus.execute(command, 'UnregisteredCommand');

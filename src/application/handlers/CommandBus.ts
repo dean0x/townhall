@@ -7,6 +7,7 @@
 import { injectable } from 'tsyringe';
 import { InternalError } from '../../shared/errors';
 import { err, type Result } from '../../shared/result';
+import { constructorName } from './routeName';
 
 export interface ICommandHandler<TCommand, TResult> {
   handle(command: TCommand): Promise<Result<TResult, Error>>;
@@ -41,8 +42,7 @@ export class CommandBus implements ICommandBus {
     command: unknown,
     commandName?: string
   ): Promise<Result<unknown, Error>> {
-    const name =
-      commandName || (command as any).constructor?.name || 'UnknownCommand';
+    const name = commandName || constructorName(command) || 'UnknownCommand';
     const handler = this.handlers.get(name);
 
     if (!handler) {

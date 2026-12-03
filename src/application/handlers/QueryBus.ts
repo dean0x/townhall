@@ -7,6 +7,7 @@
 import { injectable } from 'tsyringe';
 import { InternalError } from '../../shared/errors';
 import { err, type Result } from '../../shared/result';
+import { constructorName } from './routeName';
 
 export interface IQueryHandler<TQuery, TResult> {
   handle(query: TQuery): Promise<Result<TResult, Error>>;
@@ -41,8 +42,7 @@ export class QueryBus implements IQueryBus {
     query: unknown,
     queryName?: string
   ): Promise<Result<unknown, Error>> {
-    const name =
-      queryName || (query as any).constructor?.name || 'UnknownQuery';
+    const name = queryName || constructorName(query) || 'UnknownQuery';
     const handler = this.handlers.get(name);
 
     if (!handler) {
