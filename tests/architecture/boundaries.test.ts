@@ -9,21 +9,35 @@ const checkedDirectories = [
   'simulations/decision',
 ];
 
-// Preserve quoted specifiers. Ignore comments and template text between declarations.
-const literalsAndComments =
-  /("(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*')|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g;
+const quotedString = /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'/;
+const commentsAndTemplates =
+  /`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/;
 
-// Match static imports and re-exports, including multiline declarations.
-const moduleReferences =
-  /^[\t ]*(?:import\b(?:[^'"();=]*?\bfrom)?|export\b(?:\s+type)?\s*(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from)\s*(['"])([^'"\r\n]+)\1/gm;
+// Preserve quoted specifiers. Ignore comments and template literals.
+const literalsAndComments = new RegExp(
+  `(${quotedString.source})|${commentsAndTemplates.source}`,
+  'g'
+);
+
+const staticReference =
+  /^[\t ]*(?:import\b(?:[^'"();=]*?\bfrom)?|export\b(?:\s+type)?\s*(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from)\s*/;
+const importCall =
+  /(?<![\w$.])\bimport(?:\s*\(|\s+(?:type\s+)?[\w$]+\s*=\s*require\s*\()\s*/;
+
+// Capture literal specifiers. Skip strings outside module references.
+const moduleReferences = new RegExp(
+  `${staticReference.source}(${quotedString.source})|${importCall.source}(${quotedString.source})(?=\\s*[,)])|${quotedString.source}`,
+  'gm'
+);
 
 function boundaryViolations(file: string, source: string): string[] {
   const importer = relative(src, file);
   const [layer, simulation] = importer.split(sep);
 
-  const declarations = source.replace(literalsAndComments, ' $1 ');
-  return Array.from(declarations.matchAll(moduleReferences)).flatMap(
-    ([, , specifier]) => {
+  const code = source.replace(literalsAndComments, ' $1 ');
+  return Array.from(code.matchAll(moduleReferences)).flatMap(
+    ([, staticSpecifier, callSpecifier]) => {
+      const specifier = (staticSpecifier ?? callSpecifier)?.slice(1, -1);
       if (
         !specifier ||
         (!specifier.startsWith('.') && !isAbsolute(specifier))
@@ -48,40 +62,68 @@ function boundaryViolations(file: string, source: string): string[] {
 describe('Simulation import boundaries', () => {
   it.each([
     {
+      name: 'side-effect import',
       file: ['simulations', 'decision', 'fixture.ts'],
       source: 'import "./nested/../../debate";',
       target: ['simulations', 'debate'],
     },
     {
+      name: 'multiline type re-export',
       file: ['simulations', 'debate', 'fixture.ts'],
       source: "export type {\n  ProposalId,\n} from '../decision';",
       target: ['simulations', 'decision'],
     },
     {
+      name: 'type import',
       file: ['core', 'simulation', 'fixture.ts'],
       source: "import type { OtherConfig } from '../../simulations/other';",
       target: ['simulations', 'other'],
     },
     {
+      name: 'wildcard re-export with a comment',
       file: ['core', 'fixture.ts'],
       source: "export * from /* domain types */ '../simulations/decision';",
       target: ['simulations', 'decision'],
     },
-  ])('reports a forbidden reference from $file', ({ file, source, target }) => {
+    {
+      name: 'dynamic import',
+      file: ['core', 'fixture.ts'],
+      source: "const decision = import('../simulations/decision');",
+      target: ['simulations', 'decision'],
+    },
+    {
+      name: 'import equals',
+      file: ['simulations', 'decision', 'fixture.ts'],
+      source: 'import debate = require("../debate");',
+      target: ['simulations', 'debate'],
+    },
+  ])('reports a forbidden reference: $name', ({ file, source, target }) => {
     expect(boundaryViolations(join(src, ...file), source)).toEqual([
       `${join(...file)} -> ${join(...target)}`,
     ]);
   });
 
-  it('ignores examples in comments and template literals', () => {
+  it('ignores examples in comments and string literals', () => {
     const source = [
       '/*',
       "import '../simulations/decision';",
+      "const decision = import('../simulations/decision');",
       '*/',
       'const example = `',
       "export * from '../simulations/debate';",
+      "import debate = require('../simulations/debate');",
       '`;',
+      `const text = "import('../simulations/decision')";`,
     ].join('\n');
+
+    expect(boundaryViolations(join(src, 'core', 'fixture.ts'), source)).toEqual(
+      []
+    );
+  });
+
+  it('ignores computed module paths', () => {
+    const source =
+      "const decision = import('../simulations/decision' + suffix);";
 
     expect(boundaryViolations(join(src, 'core', 'fixture.ts'), source)).toEqual(
       []
