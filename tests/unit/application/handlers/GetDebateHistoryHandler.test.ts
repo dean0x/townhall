@@ -5,9 +5,6 @@
 
 import 'reflect-metadata';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
-import { expectDefined } from '../../../helpers/expect-defined';
-import { fixtureSimulationId } from '../../../helpers/fixture-ids';
 import { GetDebateHistoryHandler } from '../../../../src/application/handlers/GetDebateHistoryHandler';
 import type { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
 import type { Agent } from '../../../../src/core/entities/Agent';
@@ -24,6 +21,9 @@ import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../../../src/simulations/debate/repositories';
+import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
+import { expectDefined } from '../../../helpers/expect-defined';
+import { fixtureSimulationId } from '../../../helpers/fixture-ids';
 
 describe('GetDebateHistoryHandler', () => {
   let handler: GetDebateHistoryHandler;

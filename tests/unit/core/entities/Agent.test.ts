@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import {
   expectErr,
   expectErrMessage,

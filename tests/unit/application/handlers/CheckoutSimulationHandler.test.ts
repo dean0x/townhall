@@ -15,8 +15,8 @@ import {
   DebateStatus,
 } from '../../../../src/simulations/debate';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { fixtureArgumentId } from '../../../helpers/fixture-ids';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CheckoutSimulationHandler', () => {

@@ -7,11 +7,11 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { Citation } from '../../../../src/core/entities/Citation';
 import { CitationId } from '../../../../src/core/value-objects/CitationId';
-import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import {
   CitationType,
   getCredibilityScore,
 } from '../../../../src/core/value-objects/CitationType';
+import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';

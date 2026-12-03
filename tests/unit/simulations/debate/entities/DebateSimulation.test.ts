@@ -12,8 +12,8 @@ import {
   DebateSimulation,
   DebateStatus,
 } from '../../../../../src/simulations/debate';
-import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 describe('DebateSimulation Entity', () => {

@@ -15,8 +15,8 @@ import {
   Rebuttal,
   RelationshipBuilder,
 } from '../../../../../src/simulations/debate';
-import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { fixtureArgumentId } from '../../../../helpers/fixture-ids';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('RelationshipBuilder', () => {

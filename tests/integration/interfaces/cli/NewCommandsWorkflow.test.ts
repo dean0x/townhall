@@ -8,7 +8,6 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectDefined } from '../../../helpers/expect-defined';
 import { GetArgumentChainHandler } from '../../../../src/application/handlers/GetArgumentChainHandler';
 import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
 import { QueryBus } from '../../../../src/application/handlers/QueryBus';
@@ -32,6 +31,7 @@ import {
   DebateSimulation,
 } from '../../../../src/simulations/debate';
 import { RelationshipBuilder } from '../../../../src/simulations/debate/services/RelationshipBuilder';
+import { expectDefined } from '../../../helpers/expect-defined';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 

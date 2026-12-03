@@ -28,8 +28,8 @@ import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../../../src/simulations/debate/repositories';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectDefined } from '../../../helpers/expect-defined';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CreateArgumentHandler', () => {

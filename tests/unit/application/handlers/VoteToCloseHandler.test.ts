@@ -24,8 +24,8 @@ import {
   VoteCalculator,
 } from '../../../../src/simulations/debate';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectDefined } from '../../../helpers/expect-defined';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('VoteToCloseHandler', () => {

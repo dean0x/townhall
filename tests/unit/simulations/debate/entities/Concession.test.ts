@@ -13,9 +13,9 @@ import {
   Concession,
   type CreateConcessionParams,
 } from '../../../../../src/simulations/debate';
-import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
 import { fixtureArgumentId } from '../../../../helpers/fixture-ids';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
 import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('Concession Entity', () => {

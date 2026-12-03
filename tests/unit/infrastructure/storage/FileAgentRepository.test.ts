@@ -14,8 +14,8 @@ import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger for tests
 const mockLogger: ILogger = {

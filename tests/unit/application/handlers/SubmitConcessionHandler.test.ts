@@ -23,8 +23,8 @@ import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../../../src/simulations/debate/repositories';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { fixtureArgumentId } from '../../../helpers/fixture-ids';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('SubmitConcessionHandler', () => {
