@@ -337,12 +337,45 @@ class VoteCalculator {
 
 ### Before EVERY Commit
 
+Run these commands from the repo root. Each must exit 0:
+
+```bash
+npm run typecheck
+npm run check
+npm test
+```
+
+Then check:
+
 - [ ] No imports from infrastructure in core?
 - [ ] All methods return Result types?
 - [ ] All dependencies injected?
 - [ ] Domain entities immutable?
 - [ ] Business logic in core only?
 - [ ] Tests for business logic?
+
+## Development Commands
+
+Use Node `^24.22.3 || >=26.13.1` (`.nvmrc`: 26.14.0) and npm 11. `.npmrc` sets `engine-strict=true`, so `npm ci` stops on other Node versions.
+
+```bash
+npm ci                # Install the exact versions in package-lock.json
+npm run build         # Build dist/ with tsdown
+npm run typecheck     # Type check src/ with TypeScript 7
+npm run check         # Biome format, lint and import order on src/ and tests/; a warning fails
+npm run format        # Biome format write
+npm test              # Build dist/ (the e2e tests run dist/index.js), then one Vitest run
+npm run test:watch    # Vitest in watch mode (run the build first)
+```
+
+`npm test` removes the `.townhall/` folder in the current folder. Move local data out first.
+
+### CI and Lint Rules
+
+- Workflow `CI` runs on each pull request and push to main, on Node 24 and 26. Keep the gate job name `ci`. CI must pass before a merge.
+- CI fails on any Biome error, warning or info.
+- Fix each Biome finding in the code. Do not turn a rule off, do not add `biome-ignore`, and do not rename to `_` to hide a finding.
+- Do not add `any`. Do not add `as` or `as unknown as` to silence a rule.
 
 ## Common Violations and Fixes
 
