@@ -69,3 +69,5 @@ test_short_hash.sh
 !.devflow/policy.json
 !.devflow/project.json
 .claudeignore
+# Legacy memory folder at the repo root.
+/.memory/
