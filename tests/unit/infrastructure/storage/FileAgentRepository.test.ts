@@ -14,8 +14,10 @@ import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
 import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr } from '../../../helpers/result-assertions';
 
 // Mock logger for tests
 const mockLogger: ILogger = {
@@ -316,17 +318,11 @@ Malicious agent - should not be loaded
       }
     });
 
-    it('should handle symlinks securely', async () => {
-      // Create a directory outside test area
-      const outsideDir = join(tmpdir(), 'outside-agents');
-      await fs.mkdir(outsideDir, { recursive: true });
-
+    it('rejects a symlink and leaves its target unchanged', async () => {
+      const outsideDir = await fs.mkdtemp(join(tmpdir(), 'outside-agents-'));
       try {
-        // Create a file outside
         const outsideFile = join(outsideDir, 'outside-agent.md');
-        await fs.writeFile(
-          outsideFile,
-          `---
+        const outsideContent = `---
 id: outside-agent
 name: Outside Agent
 type: human
@@ -334,24 +330,26 @@ capabilities: [test]
 ---
 
 Outside
-`
-        );
+`;
+        await fs.writeFile(outsideFile, outsideContent);
 
-        // Create symlink in agents directory pointing outside
         const symlinkPath = join(agentsDir, 'symlink-agent.md');
-        await fs.symlink(outsideFile, symlinkPath);
+        try {
+          await fs.symlink(outsideFile, symlinkPath);
+        } catch (error) {
+          if (hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EACCES')) {
+            return;
+          }
+          throw error;
+        }
 
         const refreshResult = await repository.refresh();
         expect(refreshResult.isOk()).toBe(true);
 
-        // If the symlink is followed, loadFromFile should reject it via path validation
         const loadResult = await repository.loadFromFile(symlinkPath);
-        expect(loadResult.isErr()).toBe(true);
-        if (loadResult.isErr()) {
-          expect(result.error.message).toContain('Path traversal detected');
-        }
-      } catch {
-        // Symlink creation might fail on some systems, that's OK
+        expect(expectErr(loadResult).message).toBe('Invalid file type');
+        expect(await fs.readFile(outsideFile, 'utf8')).toBe(outsideContent);
+        expect(await fs.readdir(outsideDir)).toEqual(['outside-agent.md']);
       } finally {
         await fs.rm(outsideDir, { recursive: true, force: true });
       }
