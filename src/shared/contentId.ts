@@ -1,0 +1,60 @@
+import type { ICryptoService } from '../core/services/ICryptoService';
+import { ConflictError, NotFoundError, ValidationError } from './errors';
+import { err, ok, type Result } from './result';
+import type { Brand } from './types';
+
+/** Create a factory for branded SHA-256 content IDs. */
+export function createContentIdFactory<B extends string>(label: B) {
+  type Id = Brand<string, B>;
+
+  function fromHash(hash: unknown): Result<Id, ValidationError> {
+    if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
+      return err(
+        new ValidationError(`Invalid SHA-256 hash format for ${label}`)
+      );
+    }
+    return ok(hash as Brand<string, B>);
+  }
+
+  return Object.freeze({
+    fromContent(
+      canonical: string,
+      crypto: Pick<ICryptoService, 'hash'>
+    ): Result<Id, ValidationError> {
+      return fromHash(crypto.hash(canonical, 'sha256'));
+    },
+
+    fromHash,
+
+    getShortHash(id: Id, length = 7): string {
+      return id.slice(0, length);
+    },
+
+    expandShortHash(
+      prefix: unknown,
+      ids: readonly Id[]
+    ): Result<Id, ValidationError | NotFoundError | ConflictError> {
+      if (typeof prefix !== 'string' || !/^[a-f0-9]{7,64}$/.test(prefix)) {
+        return err(
+          new ValidationError(`Invalid short hash format for ${label}`)
+        );
+      }
+
+      let match: Id | undefined;
+      for (let i = 0, count = ids.length; i < count; i++) {
+        const id = ids[i];
+        if (id === undefined || !id.startsWith(prefix)) continue;
+        if (match !== undefined) {
+          return err(
+            new ConflictError(`Ambiguous ${label} prefix '${prefix}'`)
+          );
+        }
+        match = id;
+      }
+
+      return match === undefined
+        ? err(new NotFoundError(label, prefix))
+        : ok(match);
+    },
+  });
+}
