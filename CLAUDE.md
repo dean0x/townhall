@@ -345,6 +345,8 @@ npm run check
 npm test
 ```
 
+Each Vitest run removes the `.townhall/` folder in the repo root (see Development Commands). `npm run check` does not fail on Biome infos, but CI does. Fix each info before a push.
+
 Then check:
 
 - [ ] No imports from infrastructure in core?
@@ -368,11 +370,11 @@ npm test              # Build dist/ (the e2e tests run dist/index.js), then one 
 npm run test:watch    # Vitest in watch mode (run the build first)
 ```
 
-`npm test` removes the `.townhall/` folder in the current folder. Move local data out first.
+Each Vitest run (`npm test`, `npm run test:watch`, `npm run test:coverage`) removes the `.townhall/` and `.townhall-test/` folders in the repo root. Move local data out first.
 
 ### CI and Lint Rules
 
-- Workflow `CI` runs on each pull request and push to main, on Node 24 and 26. Keep the gate job name `ci`. CI must pass before a merge.
+- Workflow `CI` runs on each pull request to main and on each push to main, on Node 24 and 26. Keep the gate job name `ci`. CI must pass before a merge.
 - CI fails on any Biome error, warning or info.
 - Fix each Biome finding in the code. Do not turn a rule off, do not add `biome-ignore`, and do not rename to `_` to hide a finding.
 - Do not add `any`. Do not add `as` or `as unknown as` to silence a rule.
