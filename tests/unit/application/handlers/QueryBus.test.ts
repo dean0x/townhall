@@ -126,6 +126,16 @@ describe('QueryBus', () => {
       }
     });
 
+    it('routes an unnamed string query to the String handler', async () => {
+      queryBus.register('String', {
+        handle: async (query: string) => ok(`Result for: ${query}`),
+      });
+
+      const result = await queryBus.execute('test-123');
+
+      expect(result).toEqual(ok('Result for: test-123'));
+    });
+
     it('should execute multiple different queries', async () => {
       const handler1 = new SuccessfulHandler();
       const handler2 = new AnotherSuccessfulHandler();

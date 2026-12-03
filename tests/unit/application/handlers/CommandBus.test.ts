@@ -126,6 +126,16 @@ describe('CommandBus', () => {
       }
     });
 
+    it('routes an unnamed string command to the String handler', async () => {
+      commandBus.register('String', {
+        handle: async (command: string) => ok(`Processed: ${command}`),
+      });
+
+      const result = await commandBus.execute('test data');
+
+      expect(result).toEqual(ok('Processed: test data'));
+    });
+
     it('should execute multiple different commands', async () => {
       const handler1 = new SuccessfulHandler();
       const handler2 = new AnotherSuccessfulHandler();
