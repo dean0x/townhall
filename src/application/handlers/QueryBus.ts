@@ -21,7 +21,10 @@ export interface IQueryBus {
 
 @injectable()
 export class QueryBus implements IQueryBus {
-  private readonly handlers = new Map<string, IQueryHandler<any, any>>();
+  private readonly handlers = new Map<
+    string,
+    IQueryHandler<unknown, unknown>
+  >();
 
   public register<TQuery, TResult>(
     queryName: string,
@@ -30,10 +33,14 @@ export class QueryBus implements IQueryBus {
     this.handlers.set(queryName, handler);
   }
 
-  public async execute<TQuery, TResult>(
+  public execute<TQuery, TResult>(
     query: TQuery,
     queryName?: string
-  ): Promise<Result<TResult, Error>> {
+  ): Promise<Result<TResult, Error>>;
+  public async execute(
+    query: unknown,
+    queryName?: string
+  ): Promise<Result<unknown, Error>> {
     const name =
       queryName || (query as any).constructor?.name || 'UnknownQuery';
     const handler = this.handlers.get(name);

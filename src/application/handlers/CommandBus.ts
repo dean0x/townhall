@@ -21,7 +21,10 @@ export interface ICommandBus {
 
 @injectable()
 export class CommandBus implements ICommandBus {
-  private readonly handlers = new Map<string, ICommandHandler<any, any>>();
+  private readonly handlers = new Map<
+    string,
+    ICommandHandler<unknown, unknown>
+  >();
 
   public register<TCommand, TResult>(
     commandName: string,
@@ -30,10 +33,14 @@ export class CommandBus implements ICommandBus {
     this.handlers.set(commandName, handler);
   }
 
-  public async execute<TCommand, TResult>(
+  public execute<TCommand, TResult>(
     command: TCommand,
     commandName?: string
-  ): Promise<Result<TResult, Error>> {
+  ): Promise<Result<TResult, Error>>;
+  public async execute(
+    command: unknown,
+    commandName?: string
+  ): Promise<Result<unknown, Error>> {
     const name =
       commandName || (command as any).constructor?.name || 'UnknownCommand';
     const handler = this.handlers.get(name);
