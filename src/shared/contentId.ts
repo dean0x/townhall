@@ -8,6 +8,9 @@ import {
 import { err, ok, type Result, tryCatch } from './result';
 import type { Brand } from './types';
 
+const SHORT_HASH_LENGTH = 7;
+const SHORT_HASH_PATTERN = new RegExp(`^[a-f0-9]{${SHORT_HASH_LENGTH},64}$`);
+
 /** Create a factory for branded SHA-256 content IDs. */
 export function createContentIdFactory<B extends string>(label: B) {
   type Id = Brand<string, B>;
@@ -28,22 +31,26 @@ export function createContentIdFactory<B extends string>(label: B) {
     ): Result<Id, InternalError | ValidationError> {
       return tryCatch(
         () => crypto.hash(canonical, 'sha256'),
-        () => new InternalError(`Could not compute content hash for ${label}`)
+        (error) =>
+          new InternalError(
+            `Could not compute content hash for ${label}`,
+            error instanceof Error ? error : undefined
+          )
       ).andThen(fromHash);
     },
 
     fromHash,
 
     /** Return a prefix for display. Use expandShortHash to resolve it. */
-    getShortHash(id: Id, length = 7): string {
-      return id.slice(0, length);
+    getShortHash(id: Id): string {
+      return id.slice(0, SHORT_HASH_LENGTH);
     },
 
     expandShortHash(
       prefix: unknown,
       ids: readonly Id[]
     ): Result<Id, ValidationError | NotFoundError | ConflictError> {
-      if (typeof prefix !== 'string' || !/^[a-f0-9]{7,64}$/.test(prefix)) {
+      if (typeof prefix !== 'string' || !SHORT_HASH_PATTERN.test(prefix)) {
         return err(
           new ValidationError(`Invalid short hash format for ${label}`)
         );

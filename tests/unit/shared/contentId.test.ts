@@ -7,8 +7,9 @@ import {
   ValidationError,
 } from '../../../src/shared/errors';
 import { err, ok } from '../../../src/shared/result';
+import { callWithUncheckedArgs } from '../../helpers/call-with-unchecked-args';
 import { MockCryptoService } from '../../helpers/MockCryptoService';
-import { expectOk } from '../../helpers/result-assertions';
+import { expectErr, expectOk } from '../../helpers/result-assertions';
 
 const ids = createContentIdFactory('TestId');
 const validHash = 'a'.repeat(64);
@@ -53,28 +54,38 @@ describe('createContentIdFactory', () => {
     expect(ids.fromContent('abc', crypto)).toEqual(fromHashError());
   });
 
-  it('returns an error Result when the crypto service fails', () => {
+  it('preserves the cause when the crypto service fails', () => {
+    const cause = new Error('Digest unavailable');
     const result = ids.fromContent('abc', {
       hash: () => {
-        throw new Error('Digest unavailable');
+        throw cause;
       },
     });
 
-    expect(result).toEqual(
-      err(new InternalError('Could not compute content hash for TestId'))
-    );
+    const error = expectErr(result);
+    expect(error).toBeInstanceOf(InternalError);
+    expect(error.message).toBe('Could not compute content hash for TestId');
+    expect(error.cause).toBe(cause);
   });
 
-  it('returns the first seven characters by default', () => {
+  it('returns the first seven characters', () => {
     expect(ids.getShortHash(expectOk(ids.fromHash(validHash)))).toBe(
       validPrefix
     );
   });
 
-  it('returns the requested number of characters for display', () => {
+  it('expands the display prefix back to its unique ID', () => {
     const id = expectOk(ids.fromHash(validHash));
+    const prefix = ids.getShortHash(id);
 
-    expect(ids.getShortHash(id, 10)).toBe('a'.repeat(10));
+    expect(ids.expandShortHash(prefix, [id])).toEqual(ok(id));
+  });
+
+  it('returns a resolvable prefix even if a caller supplies a length of zero', () => {
+    const id = expectOk(ids.fromHash(validHash));
+    const prefix = callWithUncheckedArgs(ids.getShortHash, ids, [id, 0]);
+
+    expect(ids.expandShortHash(prefix, [id])).toEqual(ok(id));
   });
 
   it.each([validPrefix, validHash])(
