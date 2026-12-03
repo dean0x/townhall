@@ -4,24 +4,24 @@
  * Rationale: Simple file-based agent definitions for MVP
  */
 
-import { injectable, inject } from 'tsyringe';
-import { promises as fs } from 'fs';
-import { join, basename, resolve, relative } from 'path';
-import { type Result, ok, err, propagateError } from '../../shared/result';
+import { promises as fs } from 'node:fs';
+import { basename, join, relative, resolve } from 'node:path';
+import { inject, injectable } from 'tsyringe';
+import type { ILogger } from '../../application/ports/ILogger';
+import type { Agent } from '../../core/entities/Agent';
+import type {
+  AgentMetadata,
+  IAgentRepository,
+} from '../../core/repositories/IAgentRepository';
+import type { AgentId } from '../../core/value-objects/AgentId';
 import {
   NotFoundError,
   StorageError,
   type ValidationError,
 } from '../../shared/errors';
-import type {
-  IAgentRepository,
-  AgentMetadata,
-} from '../../core/repositories/IAgentRepository';
-import type { ILogger } from '../../application/ports/ILogger';
-import type { Agent } from '../../core/entities/Agent';
-import type { AgentId } from '../../core/value-objects/AgentId';
-import { AgentFileParser } from './AgentFileParser';
+import { err, ok, propagateError, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import { AgentFileParser } from './AgentFileParser';
 import { hasErrorCode, isNodeSystemError } from './NodeSystemError';
 
 @injectable()

@@ -5,20 +5,19 @@
  */
 
 import { type Command, Option } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { CreateCitationCommand } from '../../../application/commands/CreateCitationCommand';
 import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
-import type { CreateCitationCommand } from '../../../application/commands/CreateCitationCommand';
 import type {
-  GetCitationStatsQuery,
   CitationStats,
+  GetCitationStatsQuery,
 } from '../../../application/queries/GetCitationStatsQuery';
 import type { CitationId } from '../../../core/value-objects/CitationId';
 import type { CitationType } from '../../../core/value-objects/CitationType';
-import type { SimulationId as _SimulationId } from '../../../core/value-objects/SimulationId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface CitationOptions {
   source: string;

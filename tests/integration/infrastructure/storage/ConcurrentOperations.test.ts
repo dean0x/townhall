@@ -4,27 +4,23 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
+import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { Argument } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import {
-  ArgumentId,
-  ArgumentIdGenerator,
+  Argument,
+  type ArgumentId,
+  DebateSimulation,
 } from '../../../../src/simulations/debate';
-import {
-  AgentId,
-  AgentIdGenerator,
-} from '../../../../src/core/value-objects/AgentId';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger
 const mockLogger: ILogger = {
@@ -278,7 +274,7 @@ description: Test agent ${i}
       expect(simResult.isOk()).toBe(true);
 
       if (simResult.isOk()) {
-        let sim = simResult.value;
+        const sim = simResult.value;
         await simulationRepo.save(sim);
 
         // Add participants concurrently (simulating race condition)
@@ -348,7 +344,9 @@ description: Test agent ${i}
       );
 
       // All should be saved
-      saved.forEach((result) => expect(result.isOk()).toBe(true));
+      saved.forEach((result) => {
+        expect(result.isOk()).toBe(true);
+      });
 
       // Delete the first 5 concurrently
       const idsToDelete = sims
@@ -609,7 +607,7 @@ description: Test
         await simulationRepo.save(sim);
 
         // Mix of 50 operations: reads, writes, deletes
-        const operations: Promise<any>[] = [];
+        const operations: Promise<unknown>[] = [];
 
         // 20 reads
         for (let i = 0; i < 20; i++) {

@@ -4,28 +4,32 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetDebateHistoryHandler } from '../../../../src/application/handlers/GetDebateHistoryHandler';
-import { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
-import type {
-  IDebateRepository,
-  IArgumentRepository,
-} from '../../../../src/simulations/debate/repositories';
-import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
-import { RelationshipBuilder } from '../../../../src/simulations/debate';
-import { ok, err } from '../../../../src/shared/result';
+import type { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
+import type { Agent } from '../../../../src/core/entities/Agent';
+import type { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
 import { NotFoundError, StorageError } from '../../../../src/shared/errors';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { Argument } from '../../../../src/simulations/debate';
-import { Rebuttal } from '../../../../src/simulations/debate';
-import { Agent } from '../../../../src/core/entities/Agent';
+import { err, ok } from '../../../../src/shared/result';
+import {
+  type Argument,
+  type DebateSimulation,
+  Rebuttal,
+  RelationshipBuilder,
+} from '../../../../src/simulations/debate';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../../../src/simulations/debate/repositories';
+import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
+import { expectDefined } from '../../../helpers/expect-defined';
+import { fixtureSimulationId } from '../../../helpers/fixture-ids';
 
 describe('GetDebateHistoryHandler', () => {
   let handler: GetDebateHistoryHandler;
   let mockSimulationRepo: IDebateRepository;
   let mockArgumentRepo: IArgumentRepository;
   let mockAgentRepo: IAgentRepository;
-  let mockRelationshipBuilder: RelationshipBuilder;
 
   beforeEach(() => {
     mockSimulationRepo = {
@@ -59,9 +63,9 @@ describe('GetDebateHistoryHandler', () => {
       refresh: vi.fn(),
     };
 
-    mockRelationshipBuilder = {
-      buildChain: vi.fn(),
-    } as any;
+    const mockRelationshipBuilder = Object.assign(new RelationshipBuilder(), {
+      buildChain: vi.fn<RelationshipBuilder['buildChain']>(),
+    });
 
     handler = new GetDebateHistoryHandler(
       mockSimulationRepo,
@@ -74,7 +78,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('successful query with active simulation', () => {
     it('should return debate history for active simulation', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test Debate',
         status: 'ACTIVE',
         getParticipantCount: () => 2,
@@ -82,8 +86,8 @@ describe('GetDebateHistoryHandler', () => {
       } as DebateSimulation;
 
       const mockArgument = {
-        id: 'arg-abc' as any,
-        agentId: 'agent-1' as any,
+        id: 'arg-abc',
+        agentId: 'agent-1',
         type: 'DEDUCTIVE',
         content: { text: 'Test argument content' },
         timestamp: '2025-01-01T00:00:00.000Z',
@@ -91,7 +95,7 @@ describe('GetDebateHistoryHandler', () => {
       } as Argument;
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
@@ -121,7 +125,7 @@ describe('GetDebateHistoryHandler', () => {
 
     it('should return debate history for specific simulation by ID', async () => {
       const mockSimulation = {
-        id: 'sim-456' as any,
+        id: 'sim-456',
         topic: 'Specific Debate',
         status: 'CLOSED',
         getParticipantCount: () => 3,
@@ -129,7 +133,7 @@ describe('GetDebateHistoryHandler', () => {
       } as DebateSimulation;
 
       const query: GetDebateHistoryQuery = {
-        simulationId: 'sim-456' as any,
+        simulationId: fixtureSimulationId('sim-456'),
       };
 
       vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
@@ -172,7 +176,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('error handling', () => {
     it('should handle simulation not found error', async () => {
       const query: GetDebateHistoryQuery = {
-        simulationId: 'nonexistent' as any,
+        simulationId: fixtureSimulationId('nonexistent'),
       };
 
       const notFoundError = new NotFoundError('Simulation not found');
@@ -188,7 +192,7 @@ describe('GetDebateHistoryHandler', () => {
 
     it('should handle argument repository error', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 0,
@@ -216,7 +220,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('filtering', () => {
     it('should filter arguments by agent', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 2,
@@ -225,16 +229,16 @@ describe('GetDebateHistoryHandler', () => {
 
       const mockArguments = [
         {
-          id: 'arg-1' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-1',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'Argument from agent 1' },
           timestamp: '2025-01-01T00:00:00.000Z',
           metadata: { sequenceNumber: 1, shortHash: 'arg-1' },
         } as Argument,
         {
-          id: 'arg-2' as any,
-          agentId: 'agent-2' as any,
+          id: 'arg-2',
+          agentId: 'agent-2',
           type: 'INDUCTIVE',
           content: { text: 'Argument from agent 2' },
           timestamp: '2025-01-01T00:01:00.000Z',
@@ -243,12 +247,12 @@ describe('GetDebateHistoryHandler', () => {
       ];
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
-      const query: GetDebateHistoryQuery = {
-        agentFilter: 'agent-1' as any,
+      const query = {
+        agentFilter: 'agent-1',
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
@@ -259,7 +263,9 @@ describe('GetDebateHistoryHandler', () => {
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
-      const result = await handler.handle(query);
+      const result = await callWithUncheckedArgs(handler.handle, handler, [
+        query,
+      ]);
 
       expect(result.isOk()).toBe(true);
       const history = result._unsafeUnwrap();
@@ -280,7 +286,7 @@ describe('GetDebateHistoryHandler', () => {
       },
     ])('$name', async ({ typeFilter, expectedTypes }) => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 1,
@@ -289,16 +295,16 @@ describe('GetDebateHistoryHandler', () => {
 
       const mockArguments = [
         {
-          id: 'arg-1' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-1',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'Deductive argument' },
           timestamp: '2025-01-01T00:00:00.000Z',
           metadata: { sequenceNumber: 1, shortHash: 'arg-1' },
         } as Argument,
         {
-          id: 'arg-2' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-2',
+          agentId: 'agent-1',
           type: 'INDUCTIVE',
           content: { text: 'Inductive argument' },
           timestamp: '2025-01-01T00:01:00.000Z',
@@ -307,7 +313,7 @@ describe('GetDebateHistoryHandler', () => {
       ];
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
@@ -337,7 +343,7 @@ describe('GetDebateHistoryHandler', () => {
 
     it('should apply limit to results', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 1,
@@ -348,8 +354,8 @@ describe('GetDebateHistoryHandler', () => {
         { length: 5 },
         (_, i) =>
           ({
-            id: `arg-${i}` as any,
-            agentId: 'agent-1' as any,
+            id: `arg-${i}`,
+            agentId: 'agent-1',
             type: 'DEDUCTIVE',
             content: { text: `Argument ${i}` },
             timestamp: `2025-01-01T00:0${i}:00.000Z`,
@@ -358,7 +364,7 @@ describe('GetDebateHistoryHandler', () => {
       );
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
@@ -385,7 +391,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('argument summary building', () => {
     it('should truncate long argument previews', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 1,
@@ -394,8 +400,8 @@ describe('GetDebateHistoryHandler', () => {
 
       const longText = 'A'.repeat(150);
       const mockArgument = {
-        id: 'arg-1' as any,
-        agentId: 'agent-1' as any,
+        id: 'arg-1',
+        agentId: 'agent-1',
         type: 'DEDUCTIVE',
         content: { text: longText },
         timestamp: '2025-01-01T00:00:00.000Z',
@@ -403,7 +409,7 @@ describe('GetDebateHistoryHandler', () => {
       } as Argument;
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
@@ -427,7 +433,7 @@ describe('GetDebateHistoryHandler', () => {
 
     it('should handle unknown agents gracefully', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 1,
@@ -435,8 +441,8 @@ describe('GetDebateHistoryHandler', () => {
       } as DebateSimulation;
 
       const mockArgument = {
-        id: 'arg-1' as any,
-        agentId: 'nonexistent-agent' as any,
+        id: 'arg-1',
+        agentId: 'nonexistent-agent',
         type: 'DEDUCTIVE',
         content: { text: 'Test' },
         timestamp: '2025-01-01T00:00:00.000Z',
@@ -464,7 +470,7 @@ describe('GetDebateHistoryHandler', () => {
 
     it('should batch agent lookups for efficiency', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 2,
@@ -473,24 +479,24 @@ describe('GetDebateHistoryHandler', () => {
 
       const mockArguments = [
         {
-          id: 'arg-1' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-1',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'First' },
           timestamp: '2025-01-01T00:00:00.000Z',
           metadata: { sequenceNumber: 1, shortHash: 'arg-1' },
         } as Argument,
         {
-          id: 'arg-2' as any,
-          agentId: 'agent-2' as any,
+          id: 'arg-2',
+          agentId: 'agent-2',
           type: 'INDUCTIVE',
           content: { text: 'Second' },
           timestamp: '2025-01-01T00:01:00.000Z',
           metadata: { sequenceNumber: 2, shortHash: 'arg-2' },
         } as Argument,
         {
-          id: 'arg-3' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-3',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'Third' },
           timestamp: '2025-01-01T00:02:00.000Z',
@@ -498,8 +504,8 @@ describe('GetDebateHistoryHandler', () => {
         } as Argument,
       ];
 
-      const mockAgent1 = { id: 'agent-1' as any, name: 'Alice' } as Agent;
-      const mockAgent2 = { id: 'agent-2' as any, name: 'Bob' } as Agent;
+      const mockAgent1 = { id: 'agent-1', name: 'Alice' } as Agent;
+      const mockAgent2 = { id: 'agent-2', name: 'Bob' } as Agent;
 
       const query: GetDebateHistoryQuery = {};
 
@@ -524,7 +530,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('relationships', () => {
     it('should include relationships when requested', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 2,
@@ -532,8 +538,8 @@ describe('GetDebateHistoryHandler', () => {
       } as DebateSimulation;
 
       const baseArgument = {
-        id: 'arg-base' as any,
-        agentId: 'agent-1' as any,
+        id: 'arg-base',
+        agentId: 'agent-1',
         type: 'DEDUCTIVE',
         content: { text: 'Base argument' },
         timestamp: '2025-01-01T00:00:00.000Z',
@@ -541,9 +547,9 @@ describe('GetDebateHistoryHandler', () => {
       } as Argument;
 
       const mockRebuttal = Object.assign(Object.create(Rebuttal.prototype), {
-        id: 'arg-rebut' as any,
-        agentId: 'agent-2' as any,
-        targetArgumentId: 'arg-base' as any,
+        id: 'arg-rebut',
+        agentId: 'agent-2',
+        targetArgumentId: 'arg-base',
         type: 'REBUTTAL',
         content: { text: 'Rebuttal' },
         timestamp: '2025-01-01T00:01:00.000Z',
@@ -551,7 +557,7 @@ describe('GetDebateHistoryHandler', () => {
       });
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
@@ -573,14 +579,17 @@ describe('GetDebateHistoryHandler', () => {
       const history = result._unsafeUnwrap();
       expect(history.relationships).toBeDefined();
       expect(history.relationships).toHaveLength(1);
-      expect(history.relationships![0].type).toBe('rebuts');
-      expect(history.relationships![0].fromId).toBe('arg-rebut');
-      expect(history.relationships![0].toId).toBe('arg-base');
+      const relationship = expectDefined(
+        expectDefined(history.relationships)[0]
+      );
+      expect(relationship.type).toBe('rebuts');
+      expect(relationship.fromId).toBe('arg-rebut');
+      expect(relationship.toId).toBe('arg-base');
     });
 
     it('should not include relationships when not requested', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 1,
@@ -588,8 +597,8 @@ describe('GetDebateHistoryHandler', () => {
       } as DebateSimulation;
 
       const mockArgument = {
-        id: 'arg-1' as any,
-        agentId: 'agent-1' as any,
+        id: 'arg-1',
+        agentId: 'agent-1',
         type: 'DEDUCTIVE',
         content: { text: 'Test' },
         timestamp: '2025-01-01T00:00:00.000Z',
@@ -597,7 +606,7 @@ describe('GetDebateHistoryHandler', () => {
       } as Argument;
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 
@@ -624,7 +633,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('sorting', () => {
     it('should sort arguments by sequence number', async () => {
       const mockSimulation = {
-        id: 'sim-123' as any,
+        id: 'sim-123',
         topic: 'Test',
         status: 'ACTIVE',
         getParticipantCount: () => 1,
@@ -633,24 +642,24 @@ describe('GetDebateHistoryHandler', () => {
 
       const mockArguments = [
         {
-          id: 'arg-3' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-3',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'Third' },
           timestamp: '2025-01-01T00:02:00.000Z',
           metadata: { sequenceNumber: 3, shortHash: 'arg-3' },
         } as Argument,
         {
-          id: 'arg-1' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-1',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'First' },
           timestamp: '2025-01-01T00:00:00.000Z',
           metadata: { sequenceNumber: 1, shortHash: 'arg-1' },
         } as Argument,
         {
-          id: 'arg-2' as any,
-          agentId: 'agent-1' as any,
+          id: 'arg-2',
+          agentId: 'agent-1',
           type: 'DEDUCTIVE',
           content: { text: 'Second' },
           timestamp: '2025-01-01T00:01:00.000Z',
@@ -659,7 +668,7 @@ describe('GetDebateHistoryHandler', () => {
       ];
 
       const mockAgent = {
-        id: 'agent-1' as any,
+        id: 'agent-1',
         name: 'Alice',
       } as Agent;
 

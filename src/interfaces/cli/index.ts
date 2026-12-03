@@ -7,8 +7,8 @@
  */
 
 import 'reflect-metadata';
-import { TownhallCLI } from './TownhallCLI';
 import { configureContainer } from './container-config';
+import { TownhallCLI } from './TownhallCLI';
 
 async function main(): Promise<void> {
   try {

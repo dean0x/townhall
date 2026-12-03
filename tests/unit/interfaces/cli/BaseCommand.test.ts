@@ -2,19 +2,28 @@
  * Tests for BaseCommand with Result-based error handling
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { Command } from 'commander';
-import { Result, ok, err } from '../../../../src/shared/result';
-import { ValidationError, DomainError } from '../../../../src/shared/errors';
+import type { Command } from 'commander';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
 import {
   BaseCommand,
-  CommandContext,
+  type CommandContext,
 } from '../../../../src/interfaces/cli/base/BaseCommand';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { DomainError, ValidationError } from '../../../../src/shared/errors';
+import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test implementation of BaseCommand
 class TestCommand extends BaseCommand {
-  public validationResult: Result<any, ValidationError> = ok({ test: true });
+  public validationResult: Result<{ test: boolean | string }, ValidationError> =
+    ok({ test: true });
   public executionResult: Promise<Result<void, DomainError>> = Promise.resolve(
     ok(undefined)
   );
@@ -27,13 +36,14 @@ class TestCommand extends BaseCommand {
     command.option('--test <value>', 'Test option');
   }
 
-  protected validateOptions(options: any): Result<any, ValidationError> {
+  protected validateOptions(): Result<
+    { test: boolean | string },
+    ValidationError
+  > {
     return this.validationResult;
   }
 
-  protected async execute(
-    validatedOptions: any
-  ): Promise<Result<void, DomainError>> {
+  protected async execute(): Promise<Result<void, DomainError>> {
     return this.executionResult;
   }
 }
@@ -42,9 +52,9 @@ describe('BaseCommand', () => {
   let mockLogger: ILogger;
   let context: CommandContext;
   let testCommand: TestCommand;
-  let consoleErrorSpy: any;
-  let consoleLogSpy: any;
-  let processExitSpy: any;
+  let consoleErrorSpy: MockInstance<typeof console.error>;
+  let consoleLogSpy: MockInstance<typeof console.log>;
+  let processExitSpy: MockInstance<typeof process.exit>;
 
   beforeEach(() => {
     mockLogger = {
@@ -52,6 +62,7 @@ describe('BaseCommand', () => {
       error: vi.fn(),
       warn: vi.fn(),
       debug: vi.fn(),
+      child: () => mockLogger,
     };
 
     context = {
@@ -144,7 +155,7 @@ describe('BaseCommand', () => {
     });
 
     it('should display success messages properly', () => {
-      const displaySuccess = testCommand['displaySuccess'].bind(testCommand);
+      const displaySuccess = testCommand.displaySuccess.bind(testCommand);
 
       displaySuccess('Operation successful', {
         ID: '12345',
@@ -161,7 +172,7 @@ describe('BaseCommand', () => {
 
   describe('error handling', () => {
     it('should format different error types correctly', () => {
-      const handleError = testCommand['handleError'].bind(testCommand);
+      const handleError = testCommand.handleError.bind(testCommand);
 
       const errors = [
         {
@@ -229,7 +240,7 @@ describe('BaseCommand', () => {
       context.exitOnError = true;
       testCommand = new TestCommand(context);
 
-      const handleError = testCommand['handleError'].bind(testCommand);
+      const handleError = testCommand.handleError.bind(testCommand);
 
       expect(() => handleError(new ValidationError('Test error'))).toThrow(
         'process.exit called'
@@ -241,7 +252,7 @@ describe('BaseCommand', () => {
       context.exitOnError = false;
       testCommand = new TestCommand(context);
 
-      const handleError = testCommand['handleError'].bind(testCommand);
+      const handleError = testCommand.handleError.bind(testCommand);
 
       handleError(new ValidationError('Test error'));
       expect(processExitSpy).not.toHaveBeenCalled();
@@ -250,7 +261,7 @@ describe('BaseCommand', () => {
 
   describe('chainResults helper', () => {
     it('should execute operations in sequence and return all results', async () => {
-      const chainResults = testCommand['chainResults'].bind(testCommand);
+      const chainResults = testCommand.chainResults.bind(testCommand);
 
       const result = await chainResults(
         async () => ok('first'),
@@ -263,7 +274,7 @@ describe('BaseCommand', () => {
     });
 
     it('should stop on first error and return it', async () => {
-      const chainResults = testCommand['chainResults'].bind(testCommand);
+      const chainResults = testCommand.chainResults.bind(testCommand);
 
       const result = await chainResults(
         async () => ok('first'),

@@ -5,6 +5,7 @@
  * They can be referenced by multiple arguments.
  */
 
+import type { ICryptoService } from '../services/ICryptoService';
 import { CitationId } from '../value-objects/CitationId';
 import {
   type CitationType,
@@ -13,7 +14,6 @@ import {
 } from '../value-objects/CitationType';
 import type { Timestamp } from '../value-objects/Timestamp';
 import { TimestampGenerator } from '../value-objects/Timestamp';
-import type { ICryptoService } from '../services/ICryptoService';
 
 export interface CitationMetadata {
   readonly doi?: string; // Digital Object Identifier

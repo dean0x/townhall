@@ -4,19 +4,19 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
-import { FileCitationRepository } from '../../../../src/infrastructure/storage/FileCitationRepository';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { HashResolver } from '../../../../src/infrastructure/storage/HashResolver';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Citation } from '../../../../src/core/entities/Citation';
-import { CitationType } from '../../../../src/core/value-objects/CitationType';
 import { CitationId } from '../../../../src/core/value-objects/CitationId';
+import { CitationType } from '../../../../src/core/value-objects/CitationType';
 import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import { FileCitationRepository } from '../../../../src/infrastructure/storage/FileCitationRepository';
+import { HashResolver } from '../../../../src/infrastructure/storage/HashResolver';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk, expectErr } from '../../../helpers/result-assertions';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('FileCitationRepository Integration Tests', () => {
   const cryptoService = new MockCryptoService();
@@ -47,7 +47,7 @@ describe('FileCitationRepository Integration Tests', () => {
     // Clean up test directory
     try {
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch (error) {
+    } catch {
       // Ignore cleanup errors
     }
   });
@@ -351,8 +351,22 @@ describe('FileCitationRepository Integration Tests', () => {
       }
     });
 
-    // Note: Testing actual usage count requires arguments to be created
-    // This is better suited for E2E tests where we can create full argument chains
+    it.each(['', 0, false])(
+      'does not count a citation reference from %j',
+      async (citationIds) => {
+        const citation = Citation.create(
+          'Unused Citation',
+          CitationType.PAPER,
+          {},
+          cryptoService
+        );
+        expectOk(await storage.store('arguments', { citationIds }));
+
+        const result = await repository.getUsageCount(citation.id);
+
+        expect(expectOk(result)).toBe(0);
+      }
+    );
   });
 
   describe('resolveShortId()', () => {

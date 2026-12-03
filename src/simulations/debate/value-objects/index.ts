@@ -4,17 +4,17 @@
 
 export { type ArgumentId, ArgumentIdGenerator } from './ArgumentId';
 export {
-  ArgumentType,
   ARGUMENT_TYPES,
+  ArgumentType,
+  getArgumentTypeDescription,
   isValidArgumentType,
   parseArgumentType,
-  getArgumentTypeDescription,
 } from './ArgumentType';
 export {
-  DebateStatus,
+  canTransitionTo,
   DEBATE_STATUSES,
+  DebateStatus,
+  getStatusDescription,
   isValidDebateStatus,
   parseDebateStatus,
-  canTransitionTo,
-  getStatusDescription,
 } from './DebateStatus';

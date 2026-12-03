@@ -5,18 +5,18 @@
  */
 
 import { type Command, Option } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { CreateArgumentCommand } from '../../../application/commands/CreateArgumentCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { CreateArgumentResult } from '../../../application/handlers/CreateArgumentHandler';
-import type {
-  ArgumentType,
-  ArgumentContent,
-} from '../../../simulations/debate';
 import { AgentIdGenerator } from '../../../core/value-objects/AgentId';
 import { CitationId } from '../../../core/value-objects/CitationId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import type {
+  ArgumentContent,
+  ArgumentType,
+} from '../../../simulations/debate';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface ArgumentOptions {
   agent: string;
@@ -177,7 +177,7 @@ export class ArgumentCommand extends BaseCommand {
       // Validate format
       AgentIdGenerator.fromString(agentId);
       return ok(agentId);
-    } catch (error) {
+    } catch {
       return err(
         new ValidationError(
           `Invalid agent ID format: ${agentId}. Must be a valid UUID`,
@@ -293,30 +293,32 @@ export class ArgumentCommand extends BaseCommand {
       );
     }
 
-    // Validate relevance is provided for each evidence
-    if (
-      !options.relevance ||
-      options.relevance.length !== options.evidence.length
-    ) {
-      return err(
+    const { evidence: sources, relevance } = options;
+    const invalidRelevance = () =>
+      err(
         new ValidationError(
-          `Empirical arguments require --relevance for each evidence source (expected ${options.evidence.length}, got ${options.relevance?.length || 0})`,
+          `Empirical arguments require --relevance for each evidence source (expected ${sources.length}, got ${relevance?.length || 0})`,
           'relevance'
         )
       );
+    if (!relevance || relevance.length !== sources.length) {
+      return invalidRelevance();
     }
 
-    const evidence = options.evidence.map((source, index) => {
-      const ev: { source: string; relevance: string; citation?: string } = {
-        source,
-        relevance: options.relevance![index]!,
-      };
-      const citation = options.citation?.[index];
-      if (citation) {
-        ev.citation = citation;
+    const evidence: { source: string; relevance: string; citation?: string }[] =
+      [];
+    for (const [index, source] of sources.entries()) {
+      const relevanceForSource = relevance[index];
+      if (relevanceForSource === undefined) {
+        return invalidRelevance();
       }
-      return ev;
-    });
+      const citation = options.citation?.[index];
+      evidence.push({
+        source,
+        relevance: relevanceForSource,
+        ...(citation ? { citation } : {}),
+      });
+    }
 
     return ok({
       text: options.claim,

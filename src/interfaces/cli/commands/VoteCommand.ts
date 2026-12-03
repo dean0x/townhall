@@ -5,16 +5,16 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { VoteToCloseCommand } from '../../../application/commands/VoteToCloseCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { VoteToCloseResult } from '../../../application/handlers/VoteToCloseHandler';
 import {
-  AgentIdGenerator,
   type AgentId,
+  AgentIdGenerator,
 } from '../../../core/value-objects/AgentId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface VoteOptions {
   agent: string;

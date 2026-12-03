@@ -4,27 +4,24 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
+import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { Argument } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import {
-  ArgumentId,
+  type ArgumentId,
   ArgumentIdGenerator,
+  DebateSimulation,
 } from '../../../../src/simulations/debate';
-import {
-  AgentId,
-  AgentIdGenerator,
-} from '../../../../src/core/value-objects/AgentId';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger
 const mockLogger: ILogger = {
@@ -125,9 +122,9 @@ describe('Security Integration Tests', () => {
 
         // Should reject due to path validation
         expect(loadResult.isErr()).toBe(true);
-      } catch (error: any) {
+      } catch (error) {
         // Symlink creation may fail due to permissions - that's okay
-        if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+        if (!hasErrorCode(error, 'EPERM') && !hasErrorCode(error, 'EACCES')) {
           throw error;
         }
       }

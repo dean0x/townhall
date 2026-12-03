@@ -22,8 +22,8 @@
  * ```
  */
 
-import type { Result } from '../../shared/result';
 import type { BusinessRuleError } from '../../shared/errors';
+import type { Result } from '../../shared/result';
 import type { IRelationship, SingleTargetRelationship } from './IRelationship';
 
 /**

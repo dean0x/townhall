@@ -4,22 +4,23 @@
  * Rationale: Provides complex read operations with relationship data
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import type { IQueryHandler } from './QueryBus';
-import type { GetDebateHistoryQuery } from '../queries/GetDebateHistoryQuery';
-import type {
-  IDebateRepository,
-  IArgumentRepository,
-} from '../../simulations/debate/repositories';
+import { inject, injectable } from 'tsyringe';
 import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import type {
-  RelationshipBuilder,
-  ArgumentRelationship,
-} from '../../simulations/debate';
-import { type Argument, Rebuttal, Concession } from '../../simulations/debate';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type {
+  ArgumentRelationship,
+  DebateSimulation,
+  RelationshipBuilder,
+} from '../../simulations/debate';
+import { type Argument, Concession, Rebuttal } from '../../simulations/debate';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { GetDebateHistoryQuery } from '../queries/GetDebateHistoryQuery';
+import type { IQueryHandler } from './QueryBus';
 
 export interface ArgumentSummary {
   readonly id: string;
@@ -60,7 +61,7 @@ export class GetDebateHistoryHandler
     query: GetDebateHistoryQuery
   ): Promise<Result<DebateHistoryResult, Error>> {
     // Get simulation (active if not specified)
-    let simulation;
+    let simulation: DebateSimulation;
     if (query.simulationId) {
       const simResult = await this.simulationRepo.findById(query.simulationId);
       if (simResult.isErr()) {
@@ -161,7 +162,7 @@ export class GetDebateHistoryHandler
       const agentName = agentMap.get(argument.agentId) || 'Unknown Agent';
       const preview =
         argument.content.text.length > 100
-          ? argument.content.text.substring(0, 100) + '...'
+          ? `${argument.content.text.substring(0, 100)}...`
           : argument.content.text;
 
       return {

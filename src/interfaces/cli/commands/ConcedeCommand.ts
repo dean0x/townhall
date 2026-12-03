@@ -5,21 +5,21 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
-import type { IArgumentRepository } from '../../../simulations/debate/repositories';
 import type { SubmitConcessionCommand } from '../../../application/commands/SubmitConcessionCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { SubmitConcessionResult } from '../../../application/handlers/SubmitConcessionHandler';
 import {
-  AgentIdGenerator,
   type AgentId,
+  AgentIdGenerator,
 } from '../../../core/value-objects/AgentId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import {
   type ArgumentId,
   ArgumentIdGenerator,
 } from '../../../simulations/debate';
+import type { IArgumentRepository } from '../../../simulations/debate/repositories';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface ConcedeOptions {
   target: string;
@@ -176,25 +176,22 @@ export class ConcedeCommand extends BaseCommand {
   private validateAndMapReason(
     reason: string
   ): Result<'full' | 'partial' | 'conditional', ValidationError> {
-    const validReasons = ['convinced', 'evidence', 'logic-superior'];
+    const reasons = new Map<string, 'full' | 'partial' | 'conditional'>([
+      ['convinced', 'full'],
+      ['evidence', 'partial'],
+      ['logic-superior', 'conditional'],
+    ]);
 
-    if (!validReasons.includes(reason)) {
+    const type = reasons.get(reason);
+    if (type === undefined) {
       return err(
         new ValidationError(
-          `Invalid reason. Must be one of: ${validReasons.join(', ')}`,
+          `Invalid reason. Must be one of: ${Array.from(reasons.keys()).join(', ')}`,
           'reason'
         )
       );
     }
 
-    // Map user-friendly reasons to concession types
-    const mapping: Record<string, 'full' | 'partial' | 'conditional'> = {
-      convinced: 'full',
-      evidence: 'partial',
-      'logic-superior': 'conditional',
-    };
-
-    // mapping[reason] is guaranteed to exist since we validated reason above
-    return ok(mapping[reason]!);
+    return ok(type);
   }
 }

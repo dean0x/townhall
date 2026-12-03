@@ -7,15 +7,15 @@
  * Rationale: Core layer must remain framework-agnostic and testable
  */
 
+import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import type { Brand } from '../../shared/types';
 import type { ICryptoService } from '../services/ICryptoService';
-import { type Result, ok, err } from '../../shared/result';
-import { ValidationError } from '../../shared/errors';
 
 export type SimulationId = Brand<string, 'SimulationId'>;
 
-export class SimulationIdGenerator {
-  public static fromTopicAndTimestamp(
+export const SimulationIdGenerator = Object.freeze({
+  fromTopicAndTimestamp(
     topic: string,
     timestamp: string,
     cryptoService: ICryptoService
@@ -24,7 +24,7 @@ export class SimulationIdGenerator {
       const content = `${topic}:${timestamp}`;
       const hash = cryptoService.hash(content, 'sha256');
       return ok(hash as SimulationId);
-    } catch (error) {
+    } catch {
       return err(
         new ValidationError(
           'Failed to generate simulation ID hash',
@@ -32,22 +32,22 @@ export class SimulationIdGenerator {
         )
       );
     }
-  }
+  },
 
-  public static fromHash(hash: string): Result<SimulationId, ValidationError> {
-    if (!this.isValidHash(hash)) {
+  fromHash(hash: string): Result<SimulationId, ValidationError> {
+    if (!isValidHash(hash)) {
       return err(
         new ValidationError('Invalid SHA-256 hash format', 'simulationId')
       );
     }
     return ok(hash as SimulationId);
-  }
+  },
 
-  public static getShortHash(id: SimulationId, length: number = 7): string {
+  getShortHash(id: SimulationId, length: number = 7): string {
     return id.slice(0, length);
-  }
+  },
+});
 
-  private static isValidHash(value: string): boolean {
-    return /^[a-f0-9]{64}$/i.test(value);
-  }
+function isValidHash(value: string): boolean {
+  return /^[a-f0-9]{64}$/i.test(value);
 }

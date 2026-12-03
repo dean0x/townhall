@@ -14,29 +14,27 @@
 // Core relationship interface
 export {
   type IRelationship,
+  isRelationship,
   type SingleTargetRelationship,
   toRelationship,
-  isRelationship,
 } from './IRelationship';
-
-// Validation interface
-export {
-  type IRelationshipValidator,
-  type RelationshipValidationContext,
-} from './IRelationshipValidator';
-
 // Builder interface
 export {
+  DEFAULT_RELATIONSHIP_CONFIG,
   type IRelationshipBuilder,
   type RelationshipBuilderConfig,
-  DEFAULT_RELATIONSHIP_CONFIG,
 } from './IRelationshipBuilder';
+// Validation interface
+export type {
+  IRelationshipValidator,
+  RelationshipValidationContext,
+} from './IRelationshipValidator';
 
 // Graph operations
 export {
-  RelationshipGraph,
-  type RelationshipChain,
-  type GraphStats,
   type AdjacencyIndex,
+  type GraphStats,
   MAX_GRAPH_DEPTH,
+  type RelationshipChain,
+  RelationshipGraph,
 } from './RelationshipGraph';

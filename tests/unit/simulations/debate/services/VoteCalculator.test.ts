@@ -4,16 +4,16 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  VoteCalculator,
-  DebateSimulation,
-} from '../../../../../src/simulations/debate';
-import { ICryptoService } from '../../../../../src/core/services/ICryptoService';
-import { MockCryptoService } from '../../../../helpers/MockCryptoService';
-import { expectOk } from '../../../../helpers/result-assertions';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ICryptoService } from '../../../../../src/core/services/ICryptoService';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
+import {
+  DebateSimulation,
+  VoteCalculator,
+} from '../../../../../src/simulations/debate';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('VoteCalculator', () => {
   let calculator: VoteCalculator;
@@ -481,19 +481,25 @@ describe('VoteCalculator', () => {
           agentId: agentId1,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:00Z' as any,
+          timestamp: TimestampGenerator.fromDate(
+            new Date('2025-01-01T10:00:00Z')
+          ),
         },
         {
           agentId: agentId2,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:01:00Z' as any,
+          timestamp: TimestampGenerator.fromDate(
+            new Date('2025-01-01T10:01:00Z')
+          ),
         },
         {
           agentId: agentId3,
           vote: false,
           reason: 'No',
-          timestamp: '2025-01-01T10:02:00Z' as any,
+          timestamp: TimestampGenerator.fromDate(
+            new Date('2025-01-01T10:02:00Z')
+          ),
         },
       ];
 
@@ -517,19 +523,25 @@ describe('VoteCalculator', () => {
           agentId: agentId1,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:00.000Z' as any,
+          timestamp: expectOk(
+            TimestampGenerator.fromString('2025-01-01T10:00:00.000Z')
+          ),
         },
         {
           agentId: agentId2,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:10.000Z' as any,
+          timestamp: expectOk(
+            TimestampGenerator.fromString('2025-01-01T10:00:10.000Z')
+          ),
         },
         {
           agentId: agentId3,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:20.000Z' as any,
+          timestamp: expectOk(
+            TimestampGenerator.fromString('2025-01-01T10:00:20.000Z')
+          ),
         },
       ];
 
@@ -552,19 +564,25 @@ describe('VoteCalculator', () => {
           agentId: agentId1,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:00.000Z' as any,
+          timestamp: expectOk(
+            TimestampGenerator.fromString('2025-01-01T10:00:00.000Z')
+          ),
         },
         {
           agentId: agentId2,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:05.000Z' as any,
+          timestamp: expectOk(
+            TimestampGenerator.fromString('2025-01-01T10:00:05.000Z')
+          ),
         },
         {
           agentId: agentId3,
           vote: true,
           reason: 'Yes',
-          timestamp: '2025-01-01T10:00:15.000Z' as any,
+          timestamp: expectOk(
+            TimestampGenerator.fromString('2025-01-01T10:00:15.000Z')
+          ),
         },
       ];
 

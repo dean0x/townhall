@@ -3,10 +3,10 @@
  * Tests the full debate simulation flow
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { execSync } from 'child_process';
-import { existsSync, rmSync } from 'fs';
-import { join } from 'path';
+import { execSync } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('Townhall CLI E2E Workflow', () => {
   const testDir = join(process.cwd(), '.townhall-test');
@@ -28,7 +28,7 @@ describe('Townhall CLI E2E Workflow', () => {
     // Initialize repository to ensure .townhall directory exists
     try {
       execSync(`node ${cliPath} init`, { encoding: 'utf8', timeout: 5000 });
-    } catch (error) {
+    } catch {
       // Retry once if init fails
       await new Promise((resolve) => setTimeout(resolve, 100));
       execSync(`node ${cliPath} init`, { encoding: 'utf8', timeout: 5000 });
@@ -38,7 +38,7 @@ describe('Townhall CLI E2E Workflow', () => {
     const agentDir = join(process.cwd(), '.townhall', 'agents');
     const agentFile = join(agentDir, 'test-agent.md');
 
-    const fs = await import('fs/promises');
+    const fs = await import('node:fs/promises');
     await fs.mkdir(agentDir, { recursive: true });
 
     // Write exactly the same format that works manually
@@ -115,7 +115,7 @@ A test agent for debugging purposes.`,
       expect(logResult).toContain('[active]');
 
       // Check if agent file still exists before voting
-      const fs = require('fs');
+      const fs = require('node:fs');
       const agentFilePath = join(
         process.cwd(),
         '.townhall',
@@ -150,22 +150,38 @@ A test agent for debugging purposes.`;
           encoding: 'utf8',
         });
         expect.fail('Should have thrown error');
-      } catch (error: any) {
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !('stdout' in error) ||
+          !('stderr' in error)
+        ) {
+          throw error;
+        }
         expect(error.stdout || error.stderr).toContain('invalid');
       }
     });
 
     it('should require active debate for arguments', () => {
       try {
-        const output = execSync(
+        execSync(
           `node ${cliPath} argument --agent f05482e4-324d-4b50-8be3-a49f870cd968 --type deductive --premise "Test premise 1" --premise "Test premise 2" --conclusion "Test conclusion"`,
           { encoding: 'utf8' }
         );
         expect.fail('Should have thrown error');
-      } catch (error: any) {
+      } catch (error) {
+        if (
+          !(error instanceof Error) ||
+          !('stdout' in error) ||
+          !('stderr' in error)
+        ) {
+          throw error;
+        }
         // Check both stdout and stderr, as well as the error message
         const output =
-          (error.stdout || '') + (error.stderr || '') + (error.message || '');
+          String(error.stdout || '') +
+          String(error.stderr || '') +
+          (error.message || '');
         expect(output).toContain('No active debate found');
       }
     });

@@ -5,8 +5,9 @@
  */
 
 import { injectable } from 'tsyringe';
-import { type Result, err } from '../../shared/result';
 import { InternalError } from '../../shared/errors';
+import { err, type Result } from '../../shared/result';
+import { constructorName } from './routeName';
 
 export interface ICommandHandler<TCommand, TResult> {
   handle(command: TCommand): Promise<Result<TResult, Error>>;
@@ -21,7 +22,10 @@ export interface ICommandBus {
 
 @injectable()
 export class CommandBus implements ICommandBus {
-  private readonly handlers = new Map<string, ICommandHandler<any, any>>();
+  private readonly handlers = new Map<
+    string,
+    ICommandHandler<unknown, unknown>
+  >();
 
   public register<TCommand, TResult>(
     commandName: string,
@@ -30,12 +34,15 @@ export class CommandBus implements ICommandBus {
     this.handlers.set(commandName, handler);
   }
 
-  public async execute<TCommand, TResult>(
+  public execute<TCommand, TResult>(
     command: TCommand,
     commandName?: string
-  ): Promise<Result<TResult, Error>> {
-    const name =
-      commandName || (command as any).constructor?.name || 'UnknownCommand';
+  ): Promise<Result<TResult, Error>>;
+  public async execute(
+    command: unknown,
+    commandName?: string
+  ): Promise<Result<unknown, Error>> {
+    const name = commandName || constructorName(command) || 'UnknownCommand';
     const handler = this.handlers.get(name);
 
     if (!handler) {

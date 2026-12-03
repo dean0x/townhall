@@ -4,29 +4,28 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SubmitConcessionCommand } from '../../../../src/application/commands/SubmitConcessionCommand';
 import { SubmitConcessionHandler } from '../../../../src/application/handlers/SubmitConcessionHandler';
-import { SubmitConcessionCommand } from '../../../../src/application/commands/SubmitConcessionCommand';
-import type {
-  IDebateRepository,
-  IArgumentRepository,
-} from '../../../../src/simulations/debate/repositories';
-import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
-import { ICryptoService } from '../../../../src/core/services/ICryptoService';
-import { ok, err } from '../../../../src/shared/result';
-import {
-  ValidationError,
-  NotFoundError,
-  StorageError,
-  ConflictError,
-} from '../../../../src/shared/errors';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk } from '../../../helpers/result-assertions';
-import { DebateSimulation } from '../../../../src/simulations/debate';
 import { Agent } from '../../../../src/core/entities/Agent';
-import { Argument } from '../../../../src/simulations/debate';
+import type { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
+import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import {
+  ConflictError,
+  NotFoundError,
+  StorageError,
+} from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
+import { Argument, DebateSimulation } from '../../../../src/simulations/debate';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../../../src/simulations/debate/repositories';
+import { fixtureArgumentId } from '../../../helpers/fixture-ids';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('SubmitConcessionHandler', () => {
   let handler: SubmitConcessionHandler;
@@ -281,7 +280,7 @@ describe('SubmitConcessionHandler', () => {
   describe('Validation errors', () => {
     it('should fail when no active debate exists', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const targetArgumentId = 'target-arg-id' as any;
+      const targetArgumentId = fixtureArgumentId('target-arg-id');
 
       const command: SubmitConcessionCommand = {
         agentId,
@@ -305,7 +304,7 @@ describe('SubmitConcessionHandler', () => {
 
     it('should fail when target argument not found', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const targetArgumentId = 'non-existent-arg' as any;
+      const targetArgumentId = fixtureArgumentId('non-existent-arg');
 
       const simulation = expectOk(
         DebateSimulation.create({

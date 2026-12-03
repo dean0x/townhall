@@ -73,17 +73,16 @@ export class Argument {
 Immutable, self-validating values:
 
 ```typescript
-// src/core/value-objects/ArgumentId.ts
-export type ArgumentId = String & { readonly __brand: 'ArgumentId' };
+// src/simulations/debate/value-objects/ArgumentId.ts
+export type ArgumentId = Brand<string, 'ArgumentId'>;
 
-export class ArgumentIdGenerator {
-  static fromContent(content: string): ArgumentId {
-    const hash = createHash('sha256')
-      .update(content)
-      .digest('hex');
+export const ArgumentIdGenerator = Object.freeze({
+  fromContent(content: string, cryptoService: ICryptoService): ArgumentId {
+    const hash = cryptoService.hash(content, 'sha256');
     return hash as ArgumentId;
-  }
-}
+  },
+  // Other methods are not shown.
+});
 ```
 
 ### Repository Interfaces

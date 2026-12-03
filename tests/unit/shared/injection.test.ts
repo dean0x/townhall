@@ -4,17 +4,17 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
 import { container } from 'tsyringe';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  InjectionToken,
   createToken,
-  TypedContainer,
-  registerValue,
+  InjectionToken,
   registerClass,
-  registerSingleton,
   registerFactory,
+  registerSingleton,
+  registerValue,
   resolve,
+  TypedContainer,
   typedContainer,
 } from '../../../src/shared/injection';
 

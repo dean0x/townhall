@@ -4,30 +4,33 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CreateArgumentCommand } from '../../../../src/application/commands/CreateArgumentCommand';
 import { CreateArgumentHandler } from '../../../../src/application/handlers/CreateArgumentHandler';
-import { CreateArgumentCommand } from '../../../../src/application/commands/CreateArgumentCommand';
-import type {
-  IDebateRepository,
-  IArgumentRepository,
-} from '../../../../src/simulations/debate/repositories';
-import { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
-import { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
-import { ArgumentValidator } from '../../../../src/simulations/debate';
-import { ICryptoService } from '../../../../src/core/services/ICryptoService';
-import { ok, err } from '../../../../src/shared/result';
-import {
-  ValidationError,
-  NotFoundError,
-  StorageError,
-} from '../../../../src/shared/errors';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk } from '../../../helpers/result-assertions';
-import { DebateSimulation } from '../../../../src/simulations/debate';
 import { Agent } from '../../../../src/core/entities/Agent';
+import type { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
+import type { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
+import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import {
+  NotFoundError,
+  StorageError,
+  ValidationError,
+} from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
+import {
+  ArgumentValidator,
+  DebateSimulation,
+} from '../../../../src/simulations/debate';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../../../src/simulations/debate/repositories';
+import { expectDefined } from '../../../helpers/expect-defined';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CreateArgumentHandler', () => {
   let handler: CreateArgumentHandler;
@@ -98,7 +101,7 @@ describe('CreateArgumentHandler', () => {
   describe('Successful argument creation', () => {
     it('should create deductive argument successfully', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const simulationId = expectOk(
+      expectOk(
         SimulationIdGenerator.fromTopicAndTimestamp(
           'Test',
           TimestampGenerator.now(),
@@ -284,14 +287,15 @@ describe('CreateArgumentHandler', () => {
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
 
-      let savedSimulation: any;
-      vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) => {
-        savedSimulation = sim;
-        return ok(undefined);
-      });
+      vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) =>
+        ok(sim.id)
+      );
 
       await handler.handle(command);
 
+      const savedSimulation = expectDefined(
+        vi.mocked(mockSimulationRepo.save).mock.lastCall?.[0]
+      );
       expect(savedSimulation.participantIds).toContain(agentId);
       expect(savedSimulation.argumentIds.length).toBe(1);
     });

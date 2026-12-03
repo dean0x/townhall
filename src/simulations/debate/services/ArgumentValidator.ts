@@ -4,14 +4,14 @@
  * Rationale: Encapsulates complex validation rules for different argument types
  */
 
-import { type Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
-import { ArgumentType } from '../value-objects/ArgumentType';
+import { err, ok, type Result } from '../../../shared/result';
 import type {
   DeductiveStructure,
-  InductiveStructure,
   EmpiricalStructure,
+  InductiveStructure,
 } from '../entities/Argument';
+import { ArgumentType } from '../value-objects/ArgumentType';
 
 export class ArgumentValidator {
   /**
@@ -38,10 +38,8 @@ export class ArgumentValidator {
 
     // Check for empty premises
     for (let i = 0; i < structure.premises.length; i++) {
-      if (
-        !structure.premises[i] ||
-        structure.premises[i]!.trim().length === 0
-      ) {
+      const premise = structure.premises[i];
+      if (!premise || premise.trim().length === 0) {
         return err(new ValidationError(`Premise ${i + 1} cannot be empty`));
       }
     }
@@ -86,10 +84,8 @@ export class ArgumentValidator {
 
     // Check for empty observations
     for (let i = 0; i < structure.observations.length; i++) {
-      if (
-        !structure.observations[i] ||
-        structure.observations[i]!.trim().length === 0
-      ) {
+      const observation = structure.observations[i];
+      if (!observation || observation.trim().length === 0) {
         return err(new ValidationError(`Observation ${i + 1} cannot be empty`));
       }
     }
@@ -211,12 +207,10 @@ export class ArgumentValidator {
     }
 
     // Very basic check for contradictory premises
-    for (let i = 0; i < normalizedStatements.length - 1; i++) {
-      for (let j = i + 1; j < normalizedStatements.length - 1; j++) {
-        const statement1 = normalizedStatements[i]!;
-        const statement2 = normalizedStatements[j]!;
-
-        if (this.areContradictory(statement1, statement2)) {
+    const normalizedPremises = normalizedStatements.slice(0, -1);
+    for (const [i, statement1] of normalizedPremises.entries()) {
+      for (const [j, statement2] of normalizedPremises.entries()) {
+        if (j > i && this.areContradictory(statement1, statement2)) {
           return err(new ValidationError('Contradictory premises detected'));
         }
       }

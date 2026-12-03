@@ -3,17 +3,17 @@
  * Following TDD approach - tests written before implementation
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import {
+  ArgumentType,
+  ArgumentValidator,
+} from '../../../../../src/simulations/debate';
 import type {
   DeductiveStructure,
   EmpiricalStructure,
   InductiveStructure,
 } from '../../../../../src/simulations/debate/entities/Argument';
 import { expectErr } from '../../../../helpers/result-assertions';
-import {
-  ArgumentValidator,
-  ArgumentType,
-} from '../../../../../src/simulations/debate';
 
 describe('ArgumentValidator Service', () => {
   const validator = new ArgumentValidator();
@@ -188,6 +188,22 @@ describe('ArgumentValidator Service', () => {
   });
 
   describe('Logical consistency checks', () => {
+    it('rejects a contradiction between the last two premises', () => {
+      const structure = {
+        premises: ['The switch is up', ' NOT ON ', 'On'],
+        conclusion: 'The room is dark',
+      };
+
+      const result = validator.checkLogicalConsistency(
+        ArgumentType.DEDUCTIVE,
+        structure
+      );
+
+      expect(result).toMatchObject({
+        error: { message: 'Contradictory premises detected' },
+      });
+    });
+
     it('should pass basic logical consistency for MVP', () => {
       const structure = {
         premises: ['All cats are animals', 'Fluffy is a cat'],

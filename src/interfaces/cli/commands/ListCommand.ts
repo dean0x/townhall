@@ -5,10 +5,10 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
 import type { DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 export class ListCommand extends BaseCommand {
   constructor(
@@ -22,13 +22,13 @@ export class ListCommand extends BaseCommand {
     // No options needed for basic list command
   }
 
-  protected validateOptions(_options: any): Result<void, ValidationError> {
+  protected validateOptions(): Result<undefined, ValidationError> {
     // No validation needed
     return ok(undefined);
   }
 
   protected async execute(
-    _validatedOptions: void
+    _validatedOptions: undefined
   ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Listing all simulations');
 

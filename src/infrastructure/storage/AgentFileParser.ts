@@ -4,11 +4,11 @@
  * Rationale: Extracts agent metadata from YAML frontmatter
  */
 
-import { promises as fs } from 'fs';
-import { type Result, ok, err } from '../../shared/result';
-import { ValidationError, StorageError } from '../../shared/errors';
+import { promises as fs } from 'node:fs';
 import { Agent } from '../../core/entities/Agent';
 import { AgentIdGenerator } from '../../core/value-objects/AgentId';
+import { StorageError, ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { hasErrorCode } from './NodeSystemError';
 
 export interface AgentFileData {

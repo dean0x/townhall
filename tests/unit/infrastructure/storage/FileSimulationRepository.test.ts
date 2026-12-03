@@ -4,18 +4,18 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { promises as fs } from 'fs';
-import { join } from 'path';
+import { promises as fs } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { DebateSimulation } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { expectOk, expectErr } from '../../../helpers/result-assertions';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('FileSimulationRepository Security Tests', () => {
-  const cryptoService = new MockCryptoService();
+  new MockCryptoService();
   let repository: FileSimulationRepository;
   let storage: ObjectStorage;
   let testDir: string;
@@ -113,7 +113,7 @@ describe('FileSimulationRepository Security Tests', () => {
   });
 
   describe('SimulationId validation in findById()', () => {
-    const cryptoService = new MockCryptoService();
+    new MockCryptoService();
     it('should reject path traversal with ../ in simulation ID', async () => {
       const maliciousId = '../../../etc/passwd' as SimulationId;
       const result = await repository.findById(maliciousId);

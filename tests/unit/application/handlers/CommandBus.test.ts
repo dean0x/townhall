@@ -5,13 +5,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CommandBus,
-  ICommandHandler,
+  type ICommandHandler,
 } from '../../../../src/application/handlers/CommandBus';
-import { Result, ok, err } from '../../../../src/shared/result';
-import { ValidationError, InternalError } from '../../../../src/shared/errors';
+import { InternalError, ValidationError } from '../../../../src/shared/errors';
+import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test command types
 interface TestCommand {
@@ -38,7 +38,7 @@ class FailingHandler implements ICommandHandler<TestCommand, string> {
 
 // Mock handler that throws an exception
 class ThrowingHandler implements ICommandHandler<TestCommand, string> {
-  public async handle(command: TestCommand): Promise<Result<string, Error>> {
+  public async handle(): Promise<Result<string, Error>> {
     throw new Error('Unexpected exception');
   }
 }
@@ -126,6 +126,16 @@ describe('CommandBus', () => {
       }
     });
 
+    it('routes an unnamed string command to the String handler', async () => {
+      commandBus.register('String', {
+        handle: async (command: string) => ok(`Processed: ${command}`),
+      });
+
+      const result = await commandBus.execute('test data');
+
+      expect(result).toEqual(ok('Processed: test data'));
+    });
+
     it('should execute multiple different commands', async () => {
       const handler1 = new SuccessfulHandler();
       const handler2 = new AnotherSuccessfulHandler();
@@ -169,6 +179,20 @@ describe('CommandBus', () => {
   });
 
   describe('Command Execution - Error Cases', () => {
+    it('should return a route error for null and undefined commands without a name', async () => {
+      for (const command of [null, undefined]) {
+        const result = await commandBus.execute(command);
+
+        expect(result.isErr()).toBe(true);
+        if (result.isErr()) {
+          expect(result.error).toBeInstanceOf(InternalError);
+          expect(result.error.message).toBe(
+            'No handler registered for command: UnknownCommand'
+          );
+        }
+      }
+    });
+
     it('should return error when no handler is registered', async () => {
       const command: TestCommand = { value: 'unhandled' };
       const result = await commandBus.execute(command, 'UnregisteredCommand');
@@ -232,9 +256,7 @@ describe('CommandBus', () => {
   describe('Command Execution - Edge Cases', () => {
     it('should handle handler that returns rejected promise', async () => {
       class RejectingHandler implements ICommandHandler<TestCommand, string> {
-        public async handle(
-          command: TestCommand
-        ): Promise<Result<string, Error>> {
+        public async handle(): Promise<Result<string, Error>> {
           return Promise.reject(new Error('Promise rejection'));
         }
       }
@@ -338,9 +360,7 @@ describe('CommandBus', () => {
       class StatefulHandler implements ICommandHandler<TestCommand, number> {
         private callCount = 0;
 
-        public async handle(
-          command: TestCommand
-        ): Promise<Result<number, Error>> {
+        public async handle(): Promise<Result<number, Error>> {
           this.callCount++;
           return ok(this.callCount);
         }

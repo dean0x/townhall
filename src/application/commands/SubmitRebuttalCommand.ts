@@ -6,9 +6,9 @@
 
 import type { AgentId } from '../../core/value-objects/AgentId';
 import type {
+  ArgumentContent,
   ArgumentId,
   ArgumentType,
-  ArgumentContent,
   RebuttalType,
 } from '../../simulations/debate';
 

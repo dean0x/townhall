@@ -4,13 +4,13 @@
  * Rationale: Switches active simulation context for multi-simulation workflows
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
+import { inject, injectable } from 'tsyringe';
 import type { NotFoundError, StorageError } from '../../shared/errors';
-import type { ICommandHandler } from './CommandBus';
-import type { CheckoutSimulationCommand } from '../commands/CheckoutSimulationCommand';
+import { err, ok, type Result } from '../../shared/result';
 import type { IDebateRepository } from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { CheckoutSimulationCommand } from '../commands/CheckoutSimulationCommand';
+import type { ICommandHandler } from './CommandBus';
 
 export interface CheckoutSimulationResult {
   readonly simulationId: string;

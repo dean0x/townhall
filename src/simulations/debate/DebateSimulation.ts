@@ -4,23 +4,23 @@
  * Rationale: Single active debate constraint enforced at application layer
  */
 
-import { type Result, ok, err } from '../../shared/result';
-import { ValidationError } from '../../shared/errors';
-import {
-  type SimulationId,
-  SimulationIdGenerator,
-} from '../../core/value-objects/SimulationId';
-import type { Timestamp } from '../../core/value-objects/Timestamp';
-import type { AgentId } from '../../core/value-objects/AgentId';
-import { DebateStatus } from './value-objects/DebateStatus';
-import type { ArgumentId } from './value-objects/ArgumentId';
-import type { CloseVote } from './CloseVote';
 import type { ICryptoService } from '../../core/services/ICryptoService';
 import type { ISimulation } from '../../core/simulation/ISimulation';
 import {
   type SimulationType,
   SimulationTypeFactory,
 } from '../../core/simulation/SimulationType';
+import type { AgentId } from '../../core/value-objects/AgentId';
+import {
+  type SimulationId,
+  SimulationIdGenerator,
+} from '../../core/value-objects/SimulationId';
+import type { Timestamp } from '../../core/value-objects/Timestamp';
+import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
+import type { CloseVote } from './CloseVote';
+import type { ArgumentId } from './value-objects/ArgumentId';
+import { DebateStatus } from './value-objects/DebateStatus';
 
 /**
  * Configuration for debate simulations.
@@ -84,7 +84,7 @@ export class DebateSimulation
   public static create(
     params: CreateSimulationParams
   ): Result<DebateSimulation, ValidationError> {
-    const topicValidation = this.validateTopic(params.topic);
+    const topicValidation = DebateSimulation.validateTopic(params.topic);
     if (topicValidation.isErr()) {
       return err(topicValidation.error);
     }

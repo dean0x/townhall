@@ -4,8 +4,8 @@
  * Rationale: Each simulation type defines its own relationship rules
  */
 
-import type { Result } from '../../shared/result';
 import type { ValidationError } from '../../shared/errors';
+import type { Result } from '../../shared/result';
 import type { IRelationship } from './IRelationship';
 
 /**

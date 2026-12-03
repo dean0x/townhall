@@ -4,18 +4,18 @@
  * Rationale: Content-addressed arguments ensure data integrity
  */
 
-import { type Result, ok, err } from '../../../shared/result';
+import type { ICryptoService } from '../../../core/services/ICryptoService';
+import type { IAction } from '../../../core/simulation/IAction';
+import type { AgentId } from '../../../core/value-objects/AgentId';
+import type { SimulationId } from '../../../core/value-objects/SimulationId';
+import type { Timestamp } from '../../../core/value-objects/Timestamp';
 import { ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import {
   type ArgumentId,
   ArgumentIdGenerator,
 } from '../value-objects/ArgumentId';
-import type { AgentId } from '../../../core/value-objects/AgentId';
-import type { SimulationId } from '../../../core/value-objects/SimulationId';
-import type { Timestamp } from '../../../core/value-objects/Timestamp';
 import { ArgumentType } from '../value-objects/ArgumentType';
-import type { ICryptoService } from '../../../core/services/ICryptoService';
-import type { IAction } from '../../../core/simulation/IAction';
 
 /**
  * Action type constant for type discrimination
@@ -110,7 +110,7 @@ export class Argument implements IAction<ArgumentId> {
     cryptoService: ICryptoService
   ): Result<Argument, ValidationError> {
     // Validate argument structure based on type
-    const validationResult = this.validateStructure(
+    const validationResult = Argument.validateStructure(
       params.type,
       params.content.structure
     );
@@ -156,11 +156,17 @@ export class Argument implements IAction<ArgumentId> {
   ): Result<void, ValidationError> {
     switch (type) {
       case ArgumentType.DEDUCTIVE:
-        return this.validateDeductiveStructure(structure as DeductiveStructure);
+        return Argument.validateDeductiveStructure(
+          structure as DeductiveStructure
+        );
       case ArgumentType.INDUCTIVE:
-        return this.validateInductiveStructure(structure as InductiveStructure);
+        return Argument.validateInductiveStructure(
+          structure as InductiveStructure
+        );
       case ArgumentType.EMPIRICAL:
-        return this.validateEmpiricalStructure(structure as EmpiricalStructure);
+        return Argument.validateEmpiricalStructure(
+          structure as EmpiricalStructure
+        );
       default: {
         // Exhaustive check: will cause compile error if new ArgumentType is added
         const exhaustiveCheck: never = type;
@@ -229,8 +235,8 @@ export class Argument implements IAction<ArgumentId> {
     }
 
     for (let index = 0; index < structure.evidence.length; index++) {
-      const evidence = structure.evidence[index]!;
-      if (!evidence.source || evidence.source.trim().length === 0) {
+      const evidence = structure.evidence[index];
+      if (!evidence?.source || evidence.source.trim().length === 0) {
         return err(
           new ValidationError(`Evidence item ${index + 1} must have a source`)
         );

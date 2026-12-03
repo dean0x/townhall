@@ -4,21 +4,22 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { container } from 'tsyringe';
-import { configureContainer } from '../../src/interfaces/cli/container-config';
-import { Tokens } from '../../src/interfaces/cli/container-config';
-import { resolve } from '../../src/shared/injection';
-import { ICommandBus } from '../../src/application/handlers/CommandBus';
-import { IQueryBus } from '../../src/application/handlers/QueryBus';
-import { InitializeDebateCommand } from '../../src/application/commands/InitializeDebateCommand';
-import { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
-import { GetDebateHistoryQuery } from '../../src/application/queries/GetDebateHistoryQuery';
-import type { AgentId } from '../../src/core/value-objects/AgentId';
-import { ArgumentType } from '../../src/simulations/debate';
-import type { InitializeDebateResult } from '../../src/application/handlers/InitializeDebateHandler';
-import type { CreateArgumentResult } from '../../src/application/handlers/CreateArgumentHandler';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
+import type { InitializeDebateCommand } from '../../src/application/commands/InitializeDebateCommand';
+import type { ICommandBus } from '../../src/application/handlers/CommandBus';
 import type { DebateHistoryResult } from '../../src/application/handlers/GetDebateHistoryHandler';
+import type { InitializeDebateResult } from '../../src/application/handlers/InitializeDebateHandler';
+import type { IQueryBus } from '../../src/application/handlers/QueryBus';
+import type { GetDebateHistoryQuery } from '../../src/application/queries/GetDebateHistoryQuery';
+import type { AgentId } from '../../src/core/value-objects/AgentId';
+import {
+  configureContainer,
+  Tokens,
+} from '../../src/interfaces/cli/container-config';
+import { resolve } from '../../src/shared/injection';
+import { ArgumentType } from '../../src/simulations/debate';
 
 describe('Command/Query Handler Contracts', () => {
   let commandBus: ICommandBus;
@@ -27,7 +28,7 @@ describe('Command/Query Handler Contracts', () => {
   beforeEach(async () => {
     // Clean up any existing .townhall directory
     try {
-      const fs = await import('fs/promises');
+      const fs = await import('node:fs/promises');
       await fs.rm('.townhall', { recursive: true, force: true });
     } catch {
       // Ignore errors if directory doesn't exist
@@ -42,7 +43,7 @@ describe('Command/Query Handler Contracts', () => {
   afterEach(async () => {
     // Clean up after each test to ensure isolation
     try {
-      const fs = await import('fs/promises');
+      const fs = await import('node:fs/promises');
       await fs.rm('.townhall', { recursive: true, force: true });
     } catch {
       // Ignore errors if directory doesn't exist
@@ -102,8 +103,8 @@ describe('Command/Query Handler Contracts', () => {
   describe('CreateArgumentCommand', () => {
     beforeEach(async () => {
       // Ensure agent file exists for this test suite
-      const fs = await import('fs/promises');
-      const path = await import('path');
+      const fs = await import('node:fs/promises');
+      const path = await import('node:path');
 
       // Ensure .townhall/agents directory exists
       await fs.mkdir('.townhall/agents', { recursive: true });

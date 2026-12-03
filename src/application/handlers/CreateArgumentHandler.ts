@@ -4,31 +4,31 @@
  * Rationale: Orchestrates argument creation with validation and relationships
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import { ValidationError, NotFoundError } from '../../shared/errors';
-import type { ICommandHandler } from './CommandBus';
-import type { CreateArgumentCommand } from '../commands/CreateArgumentCommand';
-import type {
-  IDebateRepository,
-  IArgumentRepository,
-} from '../../simulations/debate/repositories';
+import { inject, injectable } from 'tsyringe';
 import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
 import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
+import type { ICryptoService } from '../../core/services/ICryptoService';
+import { TimestampGenerator } from '../../core/value-objects/Timestamp';
+import { NotFoundError, ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
+import { Tokens } from '../../shared/tokens';
 import {
-  type ArgumentValidator,
   Argument,
   type ArgumentId,
+  type ArgumentValidator,
 } from '../../simulations/debate';
-import { TimestampGenerator } from '../../core/value-objects/Timestamp';
-import type { ICryptoService } from '../../core/services/ICryptoService';
-import { Tokens } from '../../shared/tokens';
+import type {
+  IArgumentRepository,
+  IDebateRepository,
+} from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { CreateArgumentCommand } from '../commands/CreateArgumentCommand';
 import {
   isDeductiveStructure,
-  isInductiveStructure,
   isEmpiricalStructure,
+  isInductiveStructure,
 } from '../utils/structure-guards';
+import type { ICommandHandler } from './CommandBus';
 
 export interface CreateArgumentResult {
   readonly argumentId: ArgumentId;

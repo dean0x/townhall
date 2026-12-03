@@ -9,16 +9,15 @@
  */
 
 import { container } from 'tsyringe';
-import { Tokens as FrameworkTokens } from '../../shared/tokens';
-import { DebateTokens } from '../../simulations/debate/tokens';
 import { resolve } from '../../shared/injection';
-
+import { Tokens as FrameworkTokens } from '../../shared/tokens';
 // Debate services
 import {
   ArgumentValidator,
   RelationshipBuilder,
   VoteCalculator,
 } from '../../simulations/debate';
+import { DebateTokens } from '../../simulations/debate/tokens';
 
 /**
  * Merged tokens for CLI use - combines framework and debate tokens.
@@ -29,33 +28,32 @@ export const Tokens = {
   ...DebateTokens,
 } as const;
 
+import { CheckoutSimulationHandler } from '../../application/handlers/CheckoutSimulationHandler';
 // Application layer
 import { CommandBus } from '../../application/handlers/CommandBus';
-import { QueryBus } from '../../application/handlers/QueryBus';
-import { InitializeRepositoryHandler } from '../../application/handlers/InitializeRepositoryHandler';
-import { InitializeDebateHandler } from '../../application/handlers/InitializeDebateHandler';
 import { CreateArgumentHandler } from '../../application/handlers/CreateArgumentHandler';
-import { GetDebateHistoryHandler } from '../../application/handlers/GetDebateHistoryHandler';
-import { SubmitRebuttalHandler } from '../../application/handlers/SubmitRebuttalHandler';
-import { SubmitConcessionHandler } from '../../application/handlers/SubmitConcessionHandler';
-import { VoteToCloseHandler } from '../../application/handlers/VoteToCloseHandler';
-import { CheckoutSimulationHandler } from '../../application/handlers/CheckoutSimulationHandler';
-import { GetArgumentHandler } from '../../application/handlers/GetArgumentHandler';
-import { GetArgumentChainHandler } from '../../application/handlers/GetArgumentChainHandler';
 import { CreateCitationHandler } from '../../application/handlers/CreateCitationHandler';
+import { GetArgumentChainHandler } from '../../application/handlers/GetArgumentChainHandler';
+import { GetArgumentHandler } from '../../application/handlers/GetArgumentHandler';
 import { GetCitationHandler } from '../../application/handlers/GetCitationHandler';
 import { GetCitationStatsHandler } from '../../application/handlers/GetCitationStatsHandler';
-
-// Infrastructure
-import { ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
-import { FileArgumentRepository } from '../../infrastructure/storage/FileArgumentRepository';
-import { FileSimulationRepository } from '../../infrastructure/storage/FileSimulationRepository';
-import { FileAgentRepository } from '../../infrastructure/storage/FileAgentRepository';
-import { FileCitationRepository } from '../../infrastructure/storage/FileCitationRepository';
+import { GetDebateHistoryHandler } from '../../application/handlers/GetDebateHistoryHandler';
+import { InitializeDebateHandler } from '../../application/handlers/InitializeDebateHandler';
+import { InitializeRepositoryHandler } from '../../application/handlers/InitializeRepositoryHandler';
+import { QueryBus } from '../../application/handlers/QueryBus';
+import { SubmitConcessionHandler } from '../../application/handlers/SubmitConcessionHandler';
+import { SubmitRebuttalHandler } from '../../application/handlers/SubmitRebuttalHandler';
+import { VoteToCloseHandler } from '../../application/handlers/VoteToCloseHandler';
+import { NodeCryptoService } from '../../infrastructure/crypto/NodeCryptoService';
 import { InMemoryEventBus } from '../../infrastructure/events/InMemoryEventBus';
 import { StructuredLogger } from '../../infrastructure/logging/StructuredLogger';
+import { FileAgentRepository } from '../../infrastructure/storage/FileAgentRepository';
+import { FileArgumentRepository } from '../../infrastructure/storage/FileArgumentRepository';
+import { FileCitationRepository } from '../../infrastructure/storage/FileCitationRepository';
+import { FileSimulationRepository } from '../../infrastructure/storage/FileSimulationRepository';
 import { HashResolver } from '../../infrastructure/storage/HashResolver';
-import { NodeCryptoService } from '../../infrastructure/crypto/NodeCryptoService';
+// Infrastructure
+import { ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
 import { SystemTimestampService } from '../../infrastructure/time/SystemTimestampService';
 
 export function configureContainer(): typeof container {

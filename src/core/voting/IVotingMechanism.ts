@@ -4,12 +4,12 @@
  * Rationale: Enables different ballot types with same voting logic
  */
 
-import type { Result } from '../../shared/result';
 import type { BusinessRuleError } from '../../shared/errors';
+import type { Result } from '../../shared/result';
 import type { AgentId } from '../value-objects/AgentId';
 import type { BaseBallot } from './BaseBallot';
-import type { VotingRules } from './VotingRules';
 import type { VoteStatus } from './VoteStatus';
+import type { VotingRules } from './VotingRules';
 
 /**
  * Interface for voting mechanisms that can work with any ballot type.

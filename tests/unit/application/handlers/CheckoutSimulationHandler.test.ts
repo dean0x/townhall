@@ -4,20 +4,23 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CheckoutSimulationCommand } from '../../../../src/application/commands/CheckoutSimulationCommand';
 import { CheckoutSimulationHandler } from '../../../../src/application/handlers/CheckoutSimulationHandler';
-import { CheckoutSimulationCommand } from '../../../../src/application/commands/CheckoutSimulationCommand';
-import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { DebateStatus } from '../../../../src/simulations/debate';
-import { ok, err } from '../../../../src/shared/result';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { NotFoundError, StorageError } from '../../../../src/shared/errors';
-import { expectOk, expectErr } from '../../../helpers/result-assertions';
+import { err, ok } from '../../../../src/shared/result';
+import {
+  DebateSimulation,
+  DebateStatus,
+} from '../../../../src/simulations/debate';
+import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
+import { fixtureArgumentId } from '../../../helpers/fixture-ids';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CheckoutSimulationHandler', () => {
-  const cryptoService = new MockCryptoService();
+  new MockCryptoService();
   let handler: CheckoutSimulationHandler;
   let mockSimulationRepo: IDebateRepository;
 
@@ -102,9 +105,9 @@ describe('CheckoutSimulationHandler', () => {
 
       // Add some arguments to test argumentCount
       const withArgs = mockSimulation
-        .addArgument('arg1' as any)
-        .addArgument('arg2' as any)
-        .addArgument('arg3' as any);
+        .addArgument(fixtureArgumentId('arg1'))
+        .addArgument(fixtureArgumentId('arg2'))
+        .addArgument(fixtureArgumentId('arg3'));
 
       const simulationWithId = Object.create(Object.getPrototypeOf(withArgs));
       Object.assign(simulationWithId, {
@@ -129,7 +132,7 @@ describe('CheckoutSimulationHandler', () => {
   });
 
   describe('Error handling', () => {
-    const cryptoService = new MockCryptoService();
+    new MockCryptoService();
     it('should return NotFoundError when simulation does not exist', async () => {
       const simulationId = 'nonexistent' as SimulationId;
       const command: CheckoutSimulationCommand = { simulationId };

@@ -5,17 +5,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  type IQueryHandler,
   QueryBus,
-  IQueryHandler,
 } from '../../../../src/application/handlers/QueryBus';
-import { Result, ok, err } from '../../../../src/shared/result';
-import {
-  ValidationError,
-  InternalError,
-  NotFoundError,
-} from '../../../../src/shared/errors';
+import { InternalError, NotFoundError } from '../../../../src/shared/errors';
+import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test query types
 interface TestQuery {
@@ -42,7 +38,7 @@ class FailingHandler implements IQueryHandler<TestQuery, string> {
 
 // Mock handler that throws an exception
 class ThrowingHandler implements IQueryHandler<TestQuery, string> {
-  public async handle(query: TestQuery): Promise<Result<string, Error>> {
+  public async handle(): Promise<Result<string, Error>> {
     throw new Error('Unexpected query exception');
   }
 }
@@ -130,6 +126,16 @@ describe('QueryBus', () => {
       }
     });
 
+    it('routes an unnamed string query to the String handler', async () => {
+      queryBus.register('String', {
+        handle: async (query: string) => ok(`Result for: ${query}`),
+      });
+
+      const result = await queryBus.execute('test-123');
+
+      expect(result).toEqual(ok('Result for: test-123'));
+    });
+
     it('should execute multiple different queries', async () => {
       const handler1 = new SuccessfulHandler();
       const handler2 = new AnotherSuccessfulHandler();
@@ -173,6 +179,20 @@ describe('QueryBus', () => {
   });
 
   describe('Query Execution - Error Cases', () => {
+    it('should return a route error for null and undefined queries without a name', async () => {
+      for (const query of [null, undefined]) {
+        const result = await queryBus.execute(query);
+
+        expect(result.isErr()).toBe(true);
+        if (result.isErr()) {
+          expect(result.error).toBeInstanceOf(InternalError);
+          expect(result.error.message).toBe(
+            'No handler registered for query: UnknownQuery'
+          );
+        }
+      }
+    });
+
     it('should return error when no handler is registered', async () => {
       const query: TestQuery = { id: 'unhandled' };
       const result = await queryBus.execute(query, 'UnregisteredQuery');
@@ -238,7 +258,7 @@ describe('QueryBus', () => {
   describe('Query Execution - Edge Cases', () => {
     it('should handle handler that returns rejected promise', async () => {
       class RejectingHandler implements IQueryHandler<TestQuery, string> {
-        public async handle(query: TestQuery): Promise<Result<string, Error>> {
+        public async handle(): Promise<Result<string, Error>> {
           return Promise.reject(new Error('Promise rejection in query'));
         }
       }
@@ -327,7 +347,7 @@ describe('QueryBus', () => {
       class StatefulHandler implements IQueryHandler<TestQuery, number> {
         private callCount = 0;
 
-        public async handle(query: TestQuery): Promise<Result<number, Error>> {
+        public async handle(): Promise<Result<number, Error>> {
           this.callCount++;
           return ok(this.callCount);
         }

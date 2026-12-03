@@ -4,19 +4,20 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  RelationshipBuilder,
-  Argument,
-  Rebuttal,
-  Concession,
-} from '../../../../../src/simulations/debate';
-import { ICryptoService } from '../../../../../src/core/services/ICryptoService';
-import { MockCryptoService } from '../../../../helpers/MockCryptoService';
-import { expectOk } from '../../../../helpers/result-assertions';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ICryptoService } from '../../../../../src/core/services/ICryptoService';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
+import {
+  Argument,
+  Concession,
+  Rebuttal,
+  RelationshipBuilder,
+} from '../../../../../src/simulations/debate';
+import { fixtureArgumentId } from '../../../../helpers/fixture-ids';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('RelationshipBuilder', () => {
   let builder: RelationshipBuilder;
@@ -897,9 +898,9 @@ describe('RelationshipBuilder', () => {
 
   describe('findDirectRelationships', () => {
     it('should find all direct relationships for an argument', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
-      const arg3Id = 'arg3' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
+      const arg3Id = fixtureArgumentId('arg3');
 
       const relationships = [
         {
@@ -933,9 +934,9 @@ describe('RelationshipBuilder', () => {
 
   describe('findRebuttalTargets', () => {
     it('should find all rebuttals targeting an argument', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
-      const arg3Id = 'arg3' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
+      const arg3Id = fixtureArgumentId('arg3');
 
       const relationships = [
         {
@@ -968,9 +969,9 @@ describe('RelationshipBuilder', () => {
 
   describe('findConcessionTargets', () => {
     it('should find all concessions targeting an argument', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
-      const arg3Id = 'arg3' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
+      const arg3Id = fixtureArgumentId('arg3');
 
       const relationships = [
         {
@@ -1003,9 +1004,9 @@ describe('RelationshipBuilder', () => {
 
   describe('detectCircularReferences', () => {
     it('should pass when no circular references exist', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
-      const arg3Id = 'arg3' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
+      const arg3Id = fixtureArgumentId('arg3');
 
       // Linear chain: arg1 -> arg2 -> arg3
       const relationships = [
@@ -1029,8 +1030,8 @@ describe('RelationshipBuilder', () => {
     });
 
     it('should detect direct circular reference (A -> B -> A)', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
 
       // Circular: arg1 -> arg2 -> arg1
       const relationships = [
@@ -1057,9 +1058,9 @@ describe('RelationshipBuilder', () => {
     });
 
     it('should detect indirect circular reference (A -> B -> C -> A)', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
-      const arg3Id = 'arg3' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
+      const arg3Id = fixtureArgumentId('arg3');
 
       // Circular: arg1 -> arg2 -> arg3 -> arg1
       const relationships = [
@@ -1092,10 +1093,10 @@ describe('RelationshipBuilder', () => {
     });
 
     it('should allow branching without circular references', () => {
-      const arg1Id = 'arg1' as any;
-      const arg2Id = 'arg2' as any;
-      const arg3Id = 'arg3' as any;
-      const arg4Id = 'arg4' as any;
+      const arg1Id = fixtureArgumentId('arg1');
+      const arg2Id = fixtureArgumentId('arg2');
+      const arg3Id = fixtureArgumentId('arg3');
+      const arg4Id = fixtureArgumentId('arg4');
 
       // Tree structure: arg1 -> arg2, arg1 -> arg3, arg2 -> arg4
       const relationships = [

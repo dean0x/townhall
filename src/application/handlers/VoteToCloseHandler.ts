@@ -4,19 +4,19 @@
  * Rationale: Orchestrates vote submission with threshold checking
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import { NotFoundError, ConflictError } from '../../shared/errors';
-import type { ICommandHandler } from './CommandBus';
-import type { VoteToCloseCommand } from '../commands/VoteToCloseCommand';
-import type { IDebateRepository } from '../../simulations/debate/repositories';
+import { inject, injectable } from 'tsyringe';
 import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
-import type { VoteCalculator } from '../../simulations/debate';
-import { DebateStatus } from '../../simulations/debate';
 import type { ITimestampService } from '../../core/services/ITimestampService';
 import { Vote } from '../../core/value-objects/Vote';
+import { ConflictError, NotFoundError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type { VoteCalculator } from '../../simulations/debate';
+import { DebateStatus } from '../../simulations/debate';
+import type { IDebateRepository } from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { VoteToCloseCommand } from '../commands/VoteToCloseCommand';
+import type { ICommandHandler } from './CommandBus';
 
 export interface VoteToCloseResult {
   readonly voteAccepted: boolean;

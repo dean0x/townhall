@@ -7,10 +7,12 @@
  * All other core/ code works with interfaces, not concrete types.
  */
 
-import { type Result, ok, err } from '../../shared/result';
 import { ValidationError } from '../../shared/errors';
-import type { SimulationType } from './SimulationType';
+import { err, ok, type Result } from '../../shared/result';
 import type { SimulationTypeInfo } from './ISimulationConfig';
+import type { SimulationType } from './SimulationType';
+
+const types = new Map<string, SimulationTypeInfo>();
 
 /**
  * Registry for simulation types.
@@ -36,9 +38,7 @@ import type { SimulationTypeInfo } from './ISimulationConfig';
  * const allTypes = SimulationTypeRegistry.getAll();
  * ```
  */
-export class SimulationTypeRegistry {
-  private static readonly types = new Map<string, SimulationTypeInfo>();
-
+export const SimulationTypeRegistry = Object.freeze({
   /**
    * Register a simulation type.
    * Called during application startup by each simulation module.
@@ -51,63 +51,63 @@ export class SimulationTypeRegistry {
    *
    * @throws Error if type is already registered (prevents double registration)
    */
-  static register(config: SimulationTypeInfo): void {
+  register(config: SimulationTypeInfo): void {
     const typeKey = String(config.type);
-    if (this.types.has(typeKey)) {
+    if (types.has(typeKey)) {
       throw new Error(`Simulation type '${typeKey}' is already registered`);
     }
-    this.types.set(typeKey, config);
-  }
+    types.set(typeKey, config);
+  },
 
   /**
    * Get simulation type info by type identifier.
    *
    * @returns Result with type info or error if not found
    */
-  static get(
+  get(
     type: SimulationType | string
   ): Result<SimulationTypeInfo, ValidationError> {
     const typeKey = String(type);
-    const info = this.types.get(typeKey);
+    const info = types.get(typeKey);
     if (!info) {
       return err(new ValidationError(`Unknown simulation type: '${typeKey}'`));
     }
     return ok(info);
-  }
+  },
 
   /**
    * Check if a simulation type is registered.
    */
-  static has(type: SimulationType | string): boolean {
-    return this.types.has(String(type));
-  }
+  has(type: SimulationType | string): boolean {
+    return types.has(String(type));
+  },
 
   /**
    * Get all registered simulation types.
    */
-  static getAll(): readonly SimulationTypeInfo[] {
-    return Array.from(this.types.values());
-  }
+  getAll(): readonly SimulationTypeInfo[] {
+    return Array.from(types.values());
+  },
 
   /**
    * Get all registered type identifiers.
    */
-  static getTypeNames(): readonly string[] {
-    return Array.from(this.types.keys());
-  }
+  getTypeNames(): readonly string[] {
+    return Array.from(types.keys());
+  },
 
   /**
    * Clear all registrations.
    * Primarily for testing - allows resetting registry state.
    */
-  static clear(): void {
-    this.types.clear();
-  }
+  clear(): void {
+    types.clear();
+  },
 
   /**
    * Get count of registered types.
    */
-  static get count(): number {
-    return this.types.size;
-  }
-}
+  get count(): number {
+    return types.size;
+  },
+});

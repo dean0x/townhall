@@ -17,7 +17,7 @@
  * expect(value.name).toBe('test');
  */
 
-import { Result } from '../../src/shared/result';
+import type { Result } from '../../src/shared/result';
 
 /**
  * Asserts that a Result is Ok and returns the unwrapped value
@@ -149,11 +149,11 @@ export function expectErrWith<T, E>(
  * @param expectedValue - Expected value of the property
  * @returns The unwrapped Ok value
  */
-export function expectOkProperty<
-  T extends Record<string, any>,
-  E,
-  K extends keyof T,
->(result: Result<T, E>, property: K, expectedValue: T[K]): T {
+export function expectOkProperty<T, E, K extends keyof T>(
+  result: Result<T, E>,
+  property: K,
+  expectedValue: T[K]
+): T {
   const value = expectOk(result);
   if (value[property] !== expectedValue) {
     throw new Error(

@@ -20,6 +20,13 @@ import {
   type InjectionToken as TSyringeToken,
 } from 'tsyringe';
 
+type InjectableConstructor<T> = Extract<
+  TSyringeToken<T>,
+  new (
+    ...args: never[]
+  ) => T
+>;
+
 /**
  * Type-safe injection token that preserves the service type at compile time.
  *
@@ -115,10 +122,9 @@ export class TypedContainer {
    */
   public registerClass<T>(
     token: InjectionToken<T>,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    implementation: new (...args: any[]) => T
+    implementation: InjectableConstructor<T>
   ): void {
-    this.container.register(token.symbol, { useClass: implementation as any });
+    this.container.register(token.symbol, { useClass: implementation });
   }
 
   /**
@@ -126,10 +132,9 @@ export class TypedContainer {
    */
   public registerSingleton<T>(
     token: InjectionToken<T>,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    implementation: new (...args: any[]) => T
+    implementation: InjectableConstructor<T>
   ): void {
-    this.container.registerSingleton(token.symbol, implementation as any);
+    this.container.registerSingleton(token.symbol, implementation);
   }
 
   /**
@@ -181,16 +186,14 @@ export const typedContainer = new TypedContainer(container);
  */
 export function registerClass<T>(
   token: InjectionToken<T>,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  implementation: new (...args: any[]) => T
+  implementation: InjectableConstructor<T>
 ): void {
   typedContainer.registerClass(token, implementation);
 }
 
 export function registerSingleton<T>(
   token: InjectionToken<T>,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  implementation: new (...args: any[]) => T
+  implementation: InjectableConstructor<T>
 ): void {
   typedContainer.registerSingleton(token, implementation);
 }

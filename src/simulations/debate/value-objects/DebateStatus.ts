@@ -4,8 +4,8 @@
  * Rationale: Defines the lifecycle states of a debate simulation
  */
 
-import { type Result, ok, err } from '../../../shared/result';
 import { ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 
 export enum DebateStatus {
   ACTIVE = 'active',

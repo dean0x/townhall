@@ -6,15 +6,18 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
-import { ILogger } from '../../../../src/application/ports/ILogger';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
+import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr } from '../../../helpers/result-assertions';
 
 // Mock logger for tests
 const mockLogger: ILogger = {
@@ -46,7 +49,7 @@ describe('FileAgentRepository Security Tests', () => {
     // Clean up test directory
     try {
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch (error) {
+    } catch {
       // Ignore cleanup errors
     }
   });
@@ -143,16 +146,18 @@ This is a test agent.
   describe('saveToFile() security', () => {
     it('should sanitize agent ID to prevent path traversal', async () => {
       // Create agent with malicious ID
-      const maliciousId = '../../../etc/passwd' as any;
+      const maliciousId = '../../../etc/passwd';
       const validFilePath = join(agentsDir, 'test.md');
-      const agentResult = Agent.create({
-        id: maliciousId,
-        name: 'Malicious Agent',
-        type: 'human',
-        capabilities: ['debate'],
-        description: 'Should be sanitized',
-        filePath: validFilePath,
-      });
+      const agentResult = callWithUncheckedArgs(Agent.create, Agent, [
+        {
+          id: maliciousId,
+          name: 'Malicious Agent',
+          type: 'human',
+          capabilities: ['debate'],
+          description: 'Should be sanitized',
+          filePath: validFilePath,
+        },
+      ]);
 
       expect(agentResult.isOk()).toBe(true);
       if (agentResult.isOk()) {
@@ -174,16 +179,18 @@ This is a test agent.
     });
 
     it('should remove special characters from agent ID in filename', async () => {
-      const specialCharsId = 'agent@#$%^&*()[]{}|\\:;"<>?/\x00' as any;
+      const specialCharsId = 'agent@#$%^&*()[]{}|\\:;"<>?/\x00';
       const validFilePath = join(agentsDir, 'special.md');
-      const agentResult = Agent.create({
-        id: specialCharsId,
-        name: 'Special Agent',
-        type: 'human',
-        capabilities: ['debate'],
-        description: 'Testing special chars',
-        filePath: validFilePath,
-      });
+      const agentResult = callWithUncheckedArgs(Agent.create, Agent, [
+        {
+          id: specialCharsId,
+          name: 'Special Agent',
+          type: 'human',
+          capabilities: ['debate'],
+          description: 'Testing special chars',
+          filePath: validFilePath,
+        },
+      ]);
 
       expect(agentResult.isOk()).toBe(true);
       if (agentResult.isOk()) {
@@ -311,17 +318,11 @@ Malicious agent - should not be loaded
       }
     });
 
-    it('should handle symlinks securely', async () => {
-      // Create a directory outside test area
-      const outsideDir = join(tmpdir(), 'outside-agents');
-      await fs.mkdir(outsideDir, { recursive: true });
-
+    it('rejects a symlink and leaves its target unchanged', async () => {
+      const outsideDir = await fs.mkdtemp(join(tmpdir(), 'outside-agents-'));
       try {
-        // Create a file outside
         const outsideFile = join(outsideDir, 'outside-agent.md');
-        await fs.writeFile(
-          outsideFile,
-          `---
+        const outsideContent = `---
 id: outside-agent
 name: Outside Agent
 type: human
@@ -329,24 +330,26 @@ capabilities: [test]
 ---
 
 Outside
-`
-        );
+`;
+        await fs.writeFile(outsideFile, outsideContent);
 
-        // Create symlink in agents directory pointing outside
         const symlinkPath = join(agentsDir, 'symlink-agent.md');
-        await fs.symlink(outsideFile, symlinkPath);
+        try {
+          await fs.symlink(outsideFile, symlinkPath);
+        } catch (error) {
+          if (hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EACCES')) {
+            return;
+          }
+          throw error;
+        }
 
         const refreshResult = await repository.refresh();
         expect(refreshResult.isOk()).toBe(true);
 
-        // If the symlink is followed, loadFromFile should reject it via path validation
         const loadResult = await repository.loadFromFile(symlinkPath);
-        expect(loadResult.isErr()).toBe(true);
-        if (loadResult.isErr()) {
-          expect(result.error.message).toContain('Path traversal detected');
-        }
-      } catch (error) {
-        // Symlink creation might fail on some systems, that's OK
+        expect(expectErr(loadResult).message).toBe('Invalid file type');
+        expect(await fs.readFile(outsideFile, 'utf8')).toBe(outsideContent);
+        expect(await fs.readdir(outsideDir)).toEqual(['outside-agent.md']);
       } finally {
         await fs.rm(outsideDir, { recursive: true, force: true });
       }
@@ -463,7 +466,7 @@ Outside
     });
 
     it('should handle very long file paths', async () => {
-      const longId = 'agent-' + 'a'.repeat(200);
+      const longId = `agent-${'a'.repeat(200)}`;
       const longPath = join(agentsDir, `${longId}.md`);
 
       // Create the file first

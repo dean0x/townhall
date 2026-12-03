@@ -4,22 +4,23 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
-import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
-import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { SimulationId } from '../../../../src/core/value-objects/SimulationId';
-import { ILogger } from '../../../../src/application/ports/ILogger';
-import { CommandBus } from '../../../../src/application/handlers/CommandBus';
-import { QueryBus } from '../../../../src/application/handlers/QueryBus';
-import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CheckoutSimulationHandler } from '../../../../src/application/handlers/CheckoutSimulationHandler';
+import { CommandBus } from '../../../../src/application/handlers/CommandBus';
+import { InitializeDebateHandler } from '../../../../src/application/handlers/InitializeDebateHandler';
+import { QueryBus } from '../../../../src/application/handlers/QueryBus';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
+import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { DebateSimulation } from '../../../../src/simulations/debate';
+import { expectDefined } from '../../../helpers/expect-defined';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 // Mock logger
 const mockLogger: ILogger = {
@@ -35,10 +36,7 @@ describe('Checkout Workflow Integration Tests', () => {
   let testDir: string;
   let storage: ObjectStorage;
   let simulationRepo: FileSimulationRepository;
-  let agentRepo: FileAgentRepository;
-  let argumentRepo: FileArgumentRepository;
   let commandBus: CommandBus;
-  let queryBus: QueryBus;
 
   beforeEach(async () => {
     testDir = join(
@@ -49,11 +47,11 @@ describe('Checkout Workflow Integration Tests', () => {
 
     storage = new ObjectStorage(testDir);
     simulationRepo = new FileSimulationRepository(storage, testDir);
-    agentRepo = new FileAgentRepository(mockLogger, testDir);
-    argumentRepo = new FileArgumentRepository(storage);
+    new FileAgentRepository(mockLogger, testDir);
+    new FileArgumentRepository(storage);
 
     commandBus = new CommandBus();
-    queryBus = new QueryBus();
+    new QueryBus();
 
     // Register handlers
     const initHandler = new InitializeDebateHandler(
@@ -231,7 +229,7 @@ describe('Checkout Workflow Integration Tests', () => {
     it('should list all simulations', async () => {
       // Create three simulations
       const topics = ['Sim A', 'Sim B', 'Sim C'];
-      const simulations = await Promise.all(
+      await Promise.all(
         topics.map(async (topic) => {
           const result = DebateSimulation.create({
             topic,
@@ -303,9 +301,9 @@ describe('Checkout Workflow Integration Tests', () => {
       );
 
       expect(activeSim).toBeDefined();
-      expect(activeSim!.topic).toBe('Active One');
+      expect(expectDefined(activeSim).topic).toBe('Active One');
       expect(inactiveSim).toBeDefined();
-      expect(inactiveSim!.topic).toBe('Not Active');
+      expect(expectDefined(inactiveSim).topic).toBe('Not Active');
     });
   });
 

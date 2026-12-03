@@ -231,7 +231,7 @@ npm run lint
 # Check code format
 npm run format:check
 
-# Run the Biome checks
+# Run the CI Biome check (format, lint and import order; warnings fail)
 npm run check
 ```
 

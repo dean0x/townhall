@@ -5,13 +5,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { SimulationTypeRegistry } from '../../../../src/core/simulation/SimulationTypeRegistry';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { SimulationTypeInfo } from '../../../../src/core/simulation/ISimulationConfig';
 import {
+  type SimulationType,
   SimulationTypeFactory,
-  SimulationType,
 } from '../../../../src/core/simulation/SimulationType';
+import { SimulationTypeRegistry } from '../../../../src/core/simulation/SimulationTypeRegistry';
 
 describe('SimulationTypeRegistry', () => {
   // Create a mock registration for testing

@@ -9,17 +9,17 @@
  */
 
 import { inject, injectable } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import type {
-  GetCitationStatsQuery,
-  CitationStats,
-} from '../queries/GetCitationStatsQuery';
 import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
-import type { SimulationId } from '../../core/value-objects/SimulationId';
 import { isPeerReviewed } from '../../core/value-objects/CitationType';
-import type { IQueryHandler } from './QueryBus';
+import type { SimulationId } from '../../core/value-objects/SimulationId';
 import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type {
+  CitationStats,
+  GetCitationStatsQuery,
+} from '../queries/GetCitationStatsQuery';
+import type { IQueryHandler } from './QueryBus';
 
 @injectable()
 export class GetCitationStatsHandler

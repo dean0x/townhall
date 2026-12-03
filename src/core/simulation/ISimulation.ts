@@ -7,8 +7,8 @@
  * with their own config and status types.
  */
 
-import type { SimulationId } from '../value-objects/SimulationId';
 import type { AgentId } from '../value-objects/AgentId';
+import type { SimulationId } from '../value-objects/SimulationId';
 import type { Timestamp } from '../value-objects/Timestamp';
 import type { SimulationType } from './SimulationType';
 

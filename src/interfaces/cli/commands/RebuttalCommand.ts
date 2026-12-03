@@ -5,24 +5,24 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
-import type { IArgumentRepository } from '../../../simulations/debate/repositories';
 import type { SubmitRebuttalCommand } from '../../../application/commands/SubmitRebuttalCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { SubmitRebuttalResult } from '../../../application/handlers/SubmitRebuttalHandler';
 import {
-  type RebuttalType,
+  type AgentId,
+  AgentIdGenerator,
+} from '../../../core/value-objects/AgentId';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import {
   type ArgumentContent,
-  ArgumentType,
   type ArgumentId,
   ArgumentIdGenerator,
+  ArgumentType,
+  type RebuttalType,
 } from '../../../simulations/debate';
-import {
-  AgentIdGenerator,
-  type AgentId,
-} from '../../../core/value-objects/AgentId';
+import type { IArgumentRepository } from '../../../simulations/debate/repositories';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface RebuttalOptions {
   target: string;
@@ -129,7 +129,7 @@ export class RebuttalCommand extends BaseCommand {
 
     // Validate confidence
     const confidence = parseFloat(options.confidence || '75');
-    if (isNaN(confidence) || confidence < 0 || confidence > 100) {
+    if (Number.isNaN(confidence) || confidence < 0 || confidence > 100) {
       return err(
         new ValidationError(
           'Confidence must be a number between 0 and 100',
@@ -177,7 +177,7 @@ export class RebuttalCommand extends BaseCommand {
     const rebuttal = result.value;
     this.displaySuccess('Rebuttal submitted', {
       ID: `${rebuttal.argumentId.slice(0, 12)}... (short: ${rebuttal.shortHash})`,
-      Target: validatedOptions.targetArgumentId.slice(0, 12) + '...',
+      Target: `${validatedOptions.targetArgumentId.slice(0, 12)}...`,
       Type: validatedOptions.rebuttalType,
       Confidence: `${validatedOptions.confidence}%`,
       Timestamp: new Date(rebuttal.timestamp).toLocaleString(),
@@ -327,7 +327,7 @@ export class RebuttalCommand extends BaseCommand {
     }
 
     const confidence = parseFloat(options.probability || '0.75');
-    if (isNaN(confidence) || confidence < 0 || confidence > 1) {
+    if (Number.isNaN(confidence) || confidence < 0 || confidence > 1) {
       return err(
         new ValidationError(
           'Probability must be between 0 and 1',

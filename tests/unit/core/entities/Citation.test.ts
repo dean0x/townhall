@@ -4,15 +4,17 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect } from 'vitest';
-import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
+import { describe, expect, it } from 'vitest';
 import { Citation } from '../../../../src/core/entities/Citation';
+import { CitationId } from '../../../../src/core/value-objects/CitationId';
 import {
   CitationType,
   getCredibilityScore,
 } from '../../../../src/core/value-objects/CitationType';
-import { CitationId } from '../../../../src/core/value-objects/CitationId';
+import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import { NodeCryptoService } from '../../../../src/infrastructure/crypto/NodeCryptoService';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('Citation Entity', () => {
   const cryptoService = new MockCryptoService();
@@ -195,7 +197,7 @@ describe('Citation Entity', () => {
         'Test Source',
         CitationType.REPORT,
         metadata,
-        '2025-01-26T10:00:00.000Z' as any
+        expectOk(TimestampGenerator.fromString('2025-01-26T10:00:00.000Z'))
       );
 
       expect(citation.id).toBe(originalId);
@@ -213,7 +215,7 @@ describe('Citation Entity', () => {
         'Minimal Source',
         CitationType.WEBSITE,
         {},
-        '2025-01-26T10:00:00.000Z' as any
+        expectOk(TimestampGenerator.fromString('2025-01-26T10:00:00.000Z'))
       );
 
       expect(citation.id).toBe(originalId);
@@ -439,15 +441,15 @@ describe('Citation Entity', () => {
 
       // Attempt to modify should fail (TypeScript compile-time + runtime)
       expect(() => {
-        (citation as any).source = 'Modified Source';
+        Object.assign(citation, { source: 'Modified Source' });
       }).toThrow();
 
       expect(() => {
-        (citation as any).type = CitationType.BOOK;
+        Object.assign(citation, { type: CitationType.BOOK });
       }).toThrow();
 
       expect(() => {
-        (citation as any).id = CitationId.fromString('newid');
+        Object.assign(citation, { id: CitationId.fromString('newid') });
       }).toThrow();
     });
   });

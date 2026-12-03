@@ -3,18 +3,20 @@
  * Tests Result type migration and concession-specific validation
  */
 
-import { describe, it, expect } from 'vitest';
-import {
-  Concession,
-  CreateConcessionParams,
-  ArgumentType,
-  ArgumentIdGenerator,
-} from '../../../../../src/simulations/debate';
+import { describe, expect, it } from 'vitest';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
-import { expectOk } from '../../../../helpers/result-assertions';
+import {
+  ArgumentIdGenerator,
+  ArgumentType,
+  Concession,
+  type CreateConcessionParams,
+} from '../../../../../src/simulations/debate';
+import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
+import { fixtureArgumentId } from '../../../../helpers/fixture-ids';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('Concession Entity', () => {
   const cryptoService = new MockCryptoService();
@@ -127,10 +129,13 @@ describe('Concession Entity', () => {
     it('should return error for invalid concession type', () => {
       const params = {
         ...createBaseConcessionParams('full'),
-        concessionType: 'invalid-type' as any,
+        concessionType: 'invalid-type',
       };
 
-      const result = Concession.create(params, cryptoService);
+      const result = callWithUncheckedArgs(Concession.create, Concession, [
+        params,
+        cryptoService,
+      ]);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -174,10 +179,13 @@ describe('Concession Entity', () => {
     it('should return error for empty target argument ID', () => {
       const params = {
         ...createBaseConcessionParams('full'),
-        targetArgumentId: '' as any,
+        targetArgumentId: '',
       };
 
-      const result = Concession.create(params, cryptoService);
+      const result = callWithUncheckedArgs(Concession.create, Concession, [
+        params,
+        cryptoService,
+      ]);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -190,10 +198,13 @@ describe('Concession Entity', () => {
     it('should return error for missing target argument ID', () => {
       const params = {
         ...createBaseConcessionParams('full'),
-        targetArgumentId: null as any,
+        targetArgumentId: null,
       };
 
-      const result = Concession.create(params, cryptoService);
+      const result = callWithUncheckedArgs(Concession.create, Concession, [
+        params,
+        cryptoService,
+      ]);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -255,15 +266,15 @@ describe('Concession Entity', () => {
 
         // Should not be able to modify concession properties
         expect(() => {
-          (concession as any).concessionType = 'partial';
+          Object.assign(concession, { concessionType: 'partial' });
         }).toThrow();
 
         expect(() => {
-          (concession as any).targetArgumentId = 'new-id';
+          Object.assign(concession, { targetArgumentId: 'new-id' });
         }).toThrow();
 
         expect(() => {
-          (concession as any).conditions = 'new conditions';
+          Object.assign(concession, { conditions: 'new conditions' });
         }).toThrow();
       }
     });
@@ -420,7 +431,7 @@ describe('Concession Entity', () => {
     });
 
     it('should handle special characters in target argument ID', () => {
-      const specialTargetId = 'abc-123-def-456-ghi-789' as any;
+      const specialTargetId = fixtureArgumentId('abc-123-def-456-ghi-789');
       const params = {
         ...createBaseConcessionParams('full'),
         targetArgumentId: specialTargetId,

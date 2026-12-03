@@ -3,17 +3,18 @@
  * Following TDD approach - these tests will fail until entity is implemented
  */
 
-import { describe, it, expect } from 'vitest';
-import {
-  DebateSimulation,
-  DebateStatus,
-  ArgumentIdGenerator,
-} from '../../../../../src/simulations/debate';
+import { describe, expect, it } from 'vitest';
+import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
-import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
-import { expectOk, expectErr } from '../../../../helpers/result-assertions';
+import {
+  ArgumentIdGenerator,
+  DebateSimulation,
+  DebateStatus,
+} from '../../../../../src/simulations/debate';
+import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 describe('DebateSimulation Entity', () => {
   const cryptoService = new MockCryptoService();
@@ -258,11 +259,11 @@ describe('DebateSimulation Entity', () => {
 
       // These should not be modifiable
       expect(() => {
-        (simulation as any).id = 'new-id';
+        Object.assign(simulation, { id: 'new-id' });
       }).toThrow();
 
       expect(() => {
-        (simulation as any).topic = 'New topic';
+        Object.assign(simulation, { topic: 'New topic' });
       }).toThrow();
     });
   });
@@ -337,15 +338,15 @@ describe('DebateSimulation Entity', () => {
 
     it('should return error when ID is missing', () => {
       const error = expectErr(
-        DebateSimulation.reconstitute(
-          '' as any, // Empty ID
+        callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [
+          '', // Empty ID
           'Topic',
           mockTimestamp,
           DebateStatus.ACTIVE,
           [],
           [],
-          []
-        )
+          [],
+        ])
       );
 
       expect(error.message).toContain('Data corruption');
@@ -386,15 +387,15 @@ describe('DebateSimulation Entity', () => {
       );
 
       const error = expectErr(
-        DebateSimulation.reconstitute(
+        callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [
           id,
           'Topic',
-          null as any, // Null timestamp
+          null, // Null timestamp
           DebateStatus.ACTIVE,
           [],
           [],
-          []
-        )
+          [],
+        ])
       );
 
       expect(error.message).toContain('Data corruption');
@@ -410,15 +411,15 @@ describe('DebateSimulation Entity', () => {
       );
 
       const error = expectErr(
-        DebateSimulation.reconstitute(
+        callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [
           id,
           'Topic',
           mockTimestamp,
-          '' as any, // Empty status
+          '', // Empty status
           [],
           [],
-          []
-        )
+          [],
+        ])
       );
 
       expect(error.message).toContain('Data corruption');

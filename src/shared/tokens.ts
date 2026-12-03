@@ -20,41 +20,36 @@
  *   resolve(Tokens.Logger) // returns ILogger
  */
 
-import { createToken } from './injection';
-
+import type { CheckoutSimulationHandler } from '../application/handlers/CheckoutSimulationHandler';
+// Application layer - buses
+import type { ICommandBus } from '../application/handlers/CommandBus';
+import type { CreateArgumentHandler } from '../application/handlers/CreateArgumentHandler';
+import type { CreateCitationHandler } from '../application/handlers/CreateCitationHandler';
+import type { GetArgumentChainHandler } from '../application/handlers/GetArgumentChainHandler';
+import type { GetArgumentHandler } from '../application/handlers/GetArgumentHandler';
+import type { GetCitationHandler } from '../application/handlers/GetCitationHandler';
+import type { GetCitationStatsHandler } from '../application/handlers/GetCitationStatsHandler';
+// Query handlers
+import type { GetDebateHistoryHandler } from '../application/handlers/GetDebateHistoryHandler';
+import type { InitializeDebateHandler } from '../application/handlers/InitializeDebateHandler';
+// Command handlers
+import type { InitializeRepositoryHandler } from '../application/handlers/InitializeRepositoryHandler';
+import type { IQueryBus } from '../application/handlers/QueryBus';
+import type { SubmitConcessionHandler } from '../application/handlers/SubmitConcessionHandler';
+import type { SubmitRebuttalHandler } from '../application/handlers/SubmitRebuttalHandler';
+import type { VoteToCloseHandler } from '../application/handlers/VoteToCloseHandler';
+import type { IEventBus } from '../application/ports/IEventBus';
+import type { ILogger } from '../application/ports/ILogger';
+import type { IStorageInitializer } from '../application/ports/IStorageInitializer';
 // Core interfaces (framework-level, no simulation dependencies)
 import type { IAgentRepository } from '../core/repositories/IAgentRepository';
 import type { ICitationRepository } from '../core/repositories/ICitationRepository';
 import type { ICryptoService } from '../core/services/ICryptoService';
 import type { ITimestampService } from '../core/services/ITimestampService';
-
+import type { HashResolver } from '../infrastructure/storage/HashResolver';
 // Infrastructure
 import type { ObjectStorage } from '../infrastructure/storage/ObjectStorage';
-import type { IEventBus } from '../application/ports/IEventBus';
-import type { ILogger } from '../application/ports/ILogger';
-import type { HashResolver } from '../infrastructure/storage/HashResolver';
-import type { IStorageInitializer } from '../application/ports/IStorageInitializer';
-
-// Application layer - buses
-import type { ICommandBus } from '../application/handlers/CommandBus';
-import type { IQueryBus } from '../application/handlers/QueryBus';
-
-// Command handlers
-import type { InitializeRepositoryHandler } from '../application/handlers/InitializeRepositoryHandler';
-import type { InitializeDebateHandler } from '../application/handlers/InitializeDebateHandler';
-import type { CreateArgumentHandler } from '../application/handlers/CreateArgumentHandler';
-import type { SubmitRebuttalHandler } from '../application/handlers/SubmitRebuttalHandler';
-import type { SubmitConcessionHandler } from '../application/handlers/SubmitConcessionHandler';
-import type { VoteToCloseHandler } from '../application/handlers/VoteToCloseHandler';
-import type { CheckoutSimulationHandler } from '../application/handlers/CheckoutSimulationHandler';
-import type { CreateCitationHandler } from '../application/handlers/CreateCitationHandler';
-
-// Query handlers
-import type { GetDebateHistoryHandler } from '../application/handlers/GetDebateHistoryHandler';
-import type { GetArgumentHandler } from '../application/handlers/GetArgumentHandler';
-import type { GetArgumentChainHandler } from '../application/handlers/GetArgumentChainHandler';
-import type { GetCitationHandler } from '../application/handlers/GetCitationHandler';
-import type { GetCitationStatsHandler } from '../application/handlers/GetCitationStatsHandler';
+import { createToken } from './injection';
 
 /**
  * Framework-level typed injection tokens.

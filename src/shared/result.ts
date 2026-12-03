@@ -14,12 +14,12 @@
  *   if (result.isErr()) return propagateError(result);
  */
 
-import { Result, ok, err, ResultAsync, okAsync, errAsync } from 'neverthrow';
-import type { Ok, Err } from 'neverthrow';
+import type { Err, Ok } from 'neverthrow';
+import { err, errAsync, ok, okAsync, Result, ResultAsync } from 'neverthrow';
 
+export type { Err, Ok };
 // Re-export core types
-export { Result, ok, err, ResultAsync, okAsync, errAsync };
-export type { Ok, Err };
+export { err, errAsync, ok, okAsync, Result, ResultAsync };
 
 /**
  * Propagate an error from one Result type to another.

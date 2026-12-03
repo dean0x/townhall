@@ -4,10 +4,10 @@
  * Rationale: Enables registry to create simulations without knowing concrete types
  */
 
-import type { Result } from '../../shared/result';
 import type { ValidationError } from '../../shared/errors';
-import type { SimulationType } from './SimulationType';
+import type { Result } from '../../shared/result';
 import type { ISimulation } from './ISimulation';
+import type { SimulationType } from './SimulationType';
 
 /**
  * Configuration for registering a simulation type with the registry.

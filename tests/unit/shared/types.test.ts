@@ -3,14 +3,14 @@
  * Including ReDoS protection tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  isValidUUID,
-  isValidSHA256,
-  createUUID,
-  createSHA256Hash,
   createNonEmptyString,
   createPositiveInteger,
+  createSHA256Hash,
+  createUUID,
+  isValidSHA256,
+  isValidUUID,
 } from '../../../src/shared/types';
 
 describe('UUID Validation', () => {

@@ -3,14 +3,13 @@
  * Tests factory function and type guard
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { AgentId } from '../../../../src/core/value-objects/AgentId';
+import type { Timestamp } from '../../../../src/core/value-objects/Timestamp';
 import {
   createCloseVote,
   isCloseVote,
-  CloseVote,
 } from '../../../../src/simulations/debate/CloseVote';
-import { AgentId } from '../../../../src/core/value-objects/AgentId';
-import { Timestamp } from '../../../../src/core/value-objects/Timestamp';
 
 describe('CloseVote', () => {
   const validAgentId = 'agent-123' as AgentId;

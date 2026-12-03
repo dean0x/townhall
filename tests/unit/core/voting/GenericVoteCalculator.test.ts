@@ -5,16 +5,16 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { GenericVoteCalculator } from '../../../../src/core/voting/VoteCalculator';
-import { BinaryBallot } from '../../../../src/core/voting/BaseBallot';
-import {
-  VotingRules,
-  DEFAULT_VOTING_RULES,
-  MAJORITY_VOTING_RULES,
-} from '../../../../src/core/voting/VotingRules';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { AgentId } from '../../../../src/core/value-objects/AgentId';
 import type { Timestamp } from '../../../../src/core/value-objects/Timestamp';
+import type { BinaryBallot } from '../../../../src/core/voting/BaseBallot';
+import { GenericVoteCalculator } from '../../../../src/core/voting/VoteCalculator';
+import {
+  DEFAULT_VOTING_RULES,
+  MAJORITY_VOTING_RULES,
+  type VotingRules,
+} from '../../../../src/core/voting/VotingRules';
 
 describe('GenericVoteCalculator', () => {
   let calculator: GenericVoteCalculator;
@@ -436,8 +436,8 @@ describe('validateVotingRules', () => {
 
 // Import isBinaryBallot for testing
 import {
+  type BaseBallot,
   isBinaryBallot,
-  BaseBallot,
 } from '../../../../src/core/voting/BaseBallot';
 
 describe('isBinaryBallot', () => {

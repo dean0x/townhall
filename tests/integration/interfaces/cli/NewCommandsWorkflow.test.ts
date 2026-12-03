@@ -4,28 +4,36 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
-import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
-import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { DebateSimulation } from '../../../../src/simulations/debate';
-import { Argument } from '../../../../src/simulations/debate';
-import { Agent } from '../../../../src/core/entities/Agent';
-import { ILogger } from '../../../../src/application/ports/ILogger';
-import { QueryBus } from '../../../../src/application/handlers/QueryBus';
-import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GetArgumentChainHandler } from '../../../../src/application/handlers/GetArgumentChainHandler';
-import { RelationshipBuilder } from '../../../../src/simulations/debate/services/RelationshipBuilder';
-import { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
-import { GetArgumentChainQuery } from '../../../../src/application/queries/GetArgumentChainQuery';
-import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
-import { ArgumentType } from '../../../../src/simulations/debate';
+import { GetArgumentHandler } from '../../../../src/application/handlers/GetArgumentHandler';
+import { QueryBus } from '../../../../src/application/handlers/QueryBus';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
+import type { GetArgumentChainQuery } from '../../../../src/application/queries/GetArgumentChainQuery';
+import type { GetArgumentQuery } from '../../../../src/application/queries/GetArgumentQuery';
+import { Agent } from '../../../../src/core/entities/Agent';
+import {
+  type AgentId,
+  AgentIdGenerator,
+} from '../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import {
+  Argument,
+  ArgumentIdGenerator,
+  ArgumentType,
+  DebateSimulation,
+} from '../../../../src/simulations/debate';
+import { RelationshipBuilder } from '../../../../src/simulations/debate/services/RelationshipBuilder';
+import { expectDefined } from '../../../helpers/expect-defined';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 // Mock logger
 const mockLogger: ILogger = {
@@ -135,7 +143,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
         (s) => s.id === activeResult.value.id
       );
       expect(activeSim).toBeDefined();
-      expect(activeSim!.topic).toBe('Active Debate');
+      expect(expectDefined(activeSim).topic).toBe('Active Debate');
     });
 
     it('should support sorting by creation date', async () => {
@@ -219,7 +227,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
   });
 
   describe('Show Workflow (GetArgumentQuery via QueryBus)', () => {
-    let testAgentId: any;
+    let testAgentId: AgentId;
 
     beforeEach(async () => {
       // Create test agent file
@@ -295,8 +303,11 @@ describe('New CLI Commands Workflow Integration Tests', () => {
     });
 
     it('should handle non-existent argument', async () => {
-      const fakeId =
-        '0000000000000000000000000000000000000000000000000000000000000000' as any;
+      const fakeId = expectOk(
+        ArgumentIdGenerator.fromHash(
+          '0000000000000000000000000000000000000000000000000000000000000000'
+        )
+      );
 
       const query: GetArgumentQuery = {
         argumentId: fakeId,
@@ -356,7 +367,7 @@ describe('New CLI Commands Workflow Integration Tests', () => {
   });
 
   describe('Trace Workflow (GetArgumentChainQuery via QueryBus)', () => {
-    let testAgentId: any;
+    let testAgentId: AgentId;
 
     beforeEach(async () => {
       testAgentId = AgentIdGenerator.generate(cryptoService);
@@ -421,8 +432,11 @@ describe('New CLI Commands Workflow Integration Tests', () => {
     });
 
     it('should handle non-existent argument in trace', async () => {
-      const fakeId =
-        '0000000000000000000000000000000000000000000000000000000000000000' as any;
+      const fakeId = expectOk(
+        ArgumentIdGenerator.fromHash(
+          '0000000000000000000000000000000000000000000000000000000000000000'
+        )
+      );
 
       const query: GetArgumentChainQuery = {
         argumentId: fakeId,

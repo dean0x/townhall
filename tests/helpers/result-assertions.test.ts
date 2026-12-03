@@ -2,18 +2,18 @@
  * Tests for Result assertion helper utilities
  */
 
-import { describe, it, expect } from 'vitest';
-import { ok, err } from '../../src/shared/result';
+import { describe, expect, it } from 'vitest';
 import { ValidationError } from '../../src/shared/errors';
+import { err, ok } from '../../src/shared/result';
 import {
-  expectOk,
-  expectErr,
-  assertOk,
   assertErr,
-  expectOkWith,
-  expectErrWith,
-  expectOkProperty,
+  assertOk,
+  expectErr,
   expectErrMessage,
+  expectErrWith,
+  expectOk,
+  expectOkProperty,
+  expectOkWith,
 } from './result-assertions';
 
 describe('Result Assertion Helpers', () => {
@@ -126,7 +126,7 @@ describe('Result Assertion Helpers', () => {
 
     it('should throw when Result is Err', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectOkWith(result, (v) => true)).toThrow(
+      expect(() => expectOkWith(result, () => true)).toThrow(
         'Expected Result to be Ok, but got Err: Error'
       );
     });
@@ -151,7 +151,7 @@ describe('Result Assertion Helpers', () => {
 
     it('should use custom error message', () => {
       const result = err(new ValidationError('Error'));
-      expect(() => expectErrWith(result, (e) => false, 'Custom error')).toThrow(
+      expect(() => expectErrWith(result, () => false, 'Custom error')).toThrow(
         'Custom error'
       );
     });

@@ -17,27 +17,23 @@ export {
   type BinaryBallot,
   isBinaryBallot,
 } from './BaseBallot';
-
-// Rules and status
-export {
-  type VotingRules,
-  DEFAULT_VOTING_RULES,
-  MAJORITY_VOTING_RULES,
-  validateVotingRules,
-} from './VotingRules';
-
-export {
-  type VoteStatus,
-  type VotingSummary,
-  type VotingPatternAnalysis,
-} from './VoteStatus';
-
 // Interfaces
-export {
-  type IVotingMechanism,
-  type IVoteValidator,
-  type VotingContext,
+export type {
+  IVoteValidator,
+  IVotingMechanism,
+  VotingContext,
 } from './IVotingMechanism';
-
 // Calculator
 export { GenericVoteCalculator } from './VoteCalculator';
+export type {
+  VoteStatus,
+  VotingPatternAnalysis,
+  VotingSummary,
+} from './VoteStatus';
+// Rules and status
+export {
+  DEFAULT_VOTING_RULES,
+  MAJORITY_VOTING_RULES,
+  type VotingRules,
+  validateVotingRules,
+} from './VotingRules';

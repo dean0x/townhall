@@ -6,11 +6,13 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
+import { expectErr } from '../../../helpers/result-assertions';
 
 describe('ObjectStorage Security Tests', () => {
   let storage: ObjectStorage;
@@ -31,7 +33,7 @@ describe('ObjectStorage Security Tests', () => {
     // Clean up test directory
     try {
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch (error) {
+    } catch {
       // Ignore cleanup errors
     }
   });
@@ -336,7 +338,7 @@ describe('ObjectStorage Security Tests', () => {
       // This tests the final path validation
       // Even if type/id validation somehow fails, path validation should catch it
       const result = await storage.store('arguments', {
-        id: 'a'.repeat(100) + '/../../../etc/passwd',
+        id: `${'a'.repeat(100)}/../../../etc/passwd`,
         data: 'malicious',
       });
 
@@ -347,7 +349,7 @@ describe('ObjectStorage Security Tests', () => {
     it('should prevent path traversal with multiple ../ in retrieve()', async () => {
       const result = await storage.retrieve(
         'arguments',
-        'a'.repeat(100) + '/../../../etc/passwd'
+        `${'a'.repeat(100)}/../../../etc/passwd`
       );
 
       // Should be caught by ID validation first, but if not, path validation catches it
@@ -368,26 +370,29 @@ describe('ObjectStorage Security Tests', () => {
       }
     });
 
-    it('should prevent symlink attacks (if symlinks created)', async () => {
-      // Create a symlink pointing outside the base directory
-      const outsideDir = join(tmpdir(), 'outside-dir');
+    it('rejects an invalid ID when the object type directory is a symlink', async () => {
+      const outsideDir = await fs.mkdtemp(join(tmpdir(), 'outside-objects-'));
       const symlinkPath = join(testDir, 'objects', 'symlink-test');
 
-      await fs.mkdir(outsideDir, { recursive: true });
-
       try {
-        await fs.symlink(outsideDir, symlinkPath);
+        try {
+          await fs.symlink(outsideDir, symlinkPath);
+        } catch (error) {
+          if (hasErrorCode(error, 'EPERM') || hasErrorCode(error, 'EACCES')) {
+            return;
+          }
+          throw error;
+        }
 
-        // Attempt to use the symlink
         const result = await storage.store('symlink-test', {
           id: 'test',
           data: 'value',
         });
 
-        // Should be caught by type validation
-        expect(result.isErr()).toBe(true);
-      } catch (error) {
-        // Symlink creation might fail on some systems, that's OK
+        expect(expectErr(result).message).toBe(
+          'Invalid ID format: must be lowercase hexadecimal with hyphens'
+        );
+        expect(await fs.readdir(outsideDir)).toEqual([]);
       } finally {
         await fs.rm(outsideDir, { recursive: true, force: true });
       }

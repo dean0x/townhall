@@ -4,19 +4,21 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect } from 'vitest';
-import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
-import {
-  Rebuttal,
-  CreateRebuttalParams,
-  ArgumentType,
-  ArgumentIdGenerator,
-} from '../../../../../src/simulations/debate';
+import { describe, expect, it } from 'vitest';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
-import { expectOk } from '../../../../helpers/result-assertions';
+import { NodeCryptoService } from '../../../../../src/infrastructure/crypto/NodeCryptoService';
+import {
+  ArgumentIdGenerator,
+  ArgumentType,
+  type CreateRebuttalParams,
+  Rebuttal,
+} from '../../../../../src/simulations/debate';
+import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
+import { fixtureArgumentId } from '../../../../helpers/fixture-ids';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 describe('Rebuttal Entity', () => {
   const cryptoService = new MockCryptoService();
@@ -151,10 +153,13 @@ describe('Rebuttal Entity', () => {
     it('should return error for invalid rebuttal type', () => {
       const params = {
         ...createBaseRebuttalParams('logical'),
-        rebuttalType: 'invalid-type' as any,
+        rebuttalType: 'invalid-type',
       };
 
-      const result = Rebuttal.create(params, cryptoService);
+      const result = callWithUncheckedArgs(Rebuttal.create, Rebuttal, [
+        params,
+        cryptoService,
+      ]);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -168,10 +173,13 @@ describe('Rebuttal Entity', () => {
     it('should return error for empty target argument ID', () => {
       const params = {
         ...createBaseRebuttalParams('logical'),
-        targetArgumentId: '' as any,
+        targetArgumentId: '',
       };
 
-      const result = Rebuttal.create(params, cryptoService);
+      const result = callWithUncheckedArgs(Rebuttal.create, Rebuttal, [
+        params,
+        cryptoService,
+      ]);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -184,10 +192,13 @@ describe('Rebuttal Entity', () => {
     it('should return error for missing target argument ID', () => {
       const params = {
         ...createBaseRebuttalParams('logical'),
-        targetArgumentId: null as any,
+        targetArgumentId: null,
       };
 
-      const result = Rebuttal.create(params, cryptoService);
+      const result = callWithUncheckedArgs(Rebuttal.create, Rebuttal, [
+        params,
+        cryptoService,
+      ]);
 
       expect(result.isErr()).toBe(true);
       if (result.isErr()) {
@@ -226,16 +237,16 @@ describe('Rebuttal Entity', () => {
 
         // Should not be able to modify rebuttal properties
         expect(() => {
-          (rebuttal as any).rebuttalType = 'empirical';
+          Object.assign(rebuttal, { rebuttalType: 'empirical' });
         }).toThrow();
 
         expect(() => {
-          (rebuttal as any).targetArgumentId = 'new-id';
+          Object.assign(rebuttal, { targetArgumentId: 'new-id' });
         }).toThrow();
 
         // Should not be able to modify inherited Argument properties
         expect(() => {
-          (rebuttal as any).agentId = 'new-agent';
+          Object.assign(rebuttal, { agentId: 'new-agent' });
         }).toThrow();
       }
     });
@@ -291,10 +302,13 @@ describe('Rebuttal Entity', () => {
       for (const type of invalidTypes) {
         const params = {
           ...createBaseRebuttalParams('logical'),
-          rebuttalType: type as any,
+          rebuttalType: type,
         };
 
-        const result = Rebuttal.create(params, cryptoService);
+        const result = callWithUncheckedArgs(Rebuttal.create, Rebuttal, [
+          params,
+          cryptoService,
+        ]);
         expect(result.isErr()).toBe(true);
         if (result.isErr()) {
           expect(result.error.message).toContain('Invalid rebuttal type');
@@ -469,7 +483,7 @@ describe('Rebuttal Entity', () => {
 
   describe('Edge cases', () => {
     it('should handle very long target argument IDs', () => {
-      const longTargetId = 'a'.repeat(1000) as any;
+      const longTargetId = fixtureArgumentId('a'.repeat(1000));
       const params = {
         ...createBaseRebuttalParams('logical'),
         targetArgumentId: longTargetId,
@@ -484,7 +498,9 @@ describe('Rebuttal Entity', () => {
     });
 
     it('should handle special characters in target argument ID', () => {
-      const specialTargetId = 'abc-123-def-456-ghi-789-jkl-012' as any;
+      const specialTargetId = fixtureArgumentId(
+        'abc-123-def-456-ghi-789-jkl-012'
+      );
       const params = {
         ...createBaseRebuttalParams('logical'),
         targetArgumentId: specialTargetId,

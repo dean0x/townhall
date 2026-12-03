@@ -5,16 +5,16 @@
  */
 
 import { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
-import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { InitializeDebateCommand } from '../../../application/commands/InitializeDebateCommand';
+import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { InitializeDebateResult } from '../../../application/handlers/InitializeDebateHandler';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface SimulateOptions {
   topic: string;
-  maxRounds?: string;
+  maxRounds?: string | undefined;
 }
 
 interface ValidatedSimulateOptions {
@@ -36,15 +36,17 @@ export class SimulateCommand extends BaseCommand {
       .description('Start a new debate simulation')
       .argument('<topic>', 'The debate topic')
       .option('--max-rounds <number>', 'Maximum number of debate rounds', '10')
-      .action(async (topic: string, options: any) => {
-        const result = await this.executeWithOptions({
-          topic,
-          maxRounds: options.maxRounds,
-        });
-        if (result.isErr()) {
-          this.handleError(result.error);
+      .action(
+        async (topic: string, options: Pick<SimulateOptions, 'maxRounds'>) => {
+          const result = await this.executeWithOptions({
+            topic,
+            maxRounds: options.maxRounds,
+          });
+          if (result.isErr()) {
+            this.handleError(result.error);
+          }
         }
-      });
+      );
 
     command.addCommand(debateCmd);
   }
@@ -81,7 +83,7 @@ export class SimulateCommand extends BaseCommand {
 
     // Validate maxRounds
     const maxRounds = parseInt(options.maxRounds || '10', 10);
-    if (isNaN(maxRounds) || maxRounds < 1 || maxRounds > 100) {
+    if (Number.isNaN(maxRounds) || maxRounds < 1 || maxRounds > 100) {
       return err(
         new ValidationError(
           'Max rounds must be a number between 1 and 100',

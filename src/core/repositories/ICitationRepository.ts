@@ -8,8 +8,8 @@
 import type { Result } from '../../shared/result';
 import type { Citation } from '../entities/Citation';
 import type { CitationId } from '../value-objects/CitationId';
-import type { SimulationId } from '../value-objects/SimulationId';
 import type { CitationType } from '../value-objects/CitationType';
+import type { SimulationId } from '../value-objects/SimulationId';
 
 /**
  * Repository interface for Citation entities

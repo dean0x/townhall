@@ -4,11 +4,11 @@
  * Rationale: Enables user-friendly short references
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import { NotFoundError, ConflictError } from '../../shared/errors';
-import type { ObjectStorage } from './ObjectStorage';
+import { inject, injectable } from 'tsyringe';
+import { ConflictError, NotFoundError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import type { ObjectStorage } from './ObjectStorage';
 
 export interface IHashResolver {
   resolveShortHash(
@@ -53,7 +53,8 @@ export class HashResolver implements IHashResolver {
     // Find matching hashes
     const matches = hashes.filter((hash) => hash.startsWith(shortHash));
 
-    if (matches.length === 0) {
+    const [match] = matches;
+    if (match === undefined) {
       return err(new NotFoundError(`${type} object`, shortHash));
     }
 
@@ -65,8 +66,7 @@ export class HashResolver implements IHashResolver {
       );
     }
 
-    // matches[0] is guaranteed to be defined since matches.length === 1
-    return ok(matches[0]!);
+    return ok(match);
   }
 
   /**

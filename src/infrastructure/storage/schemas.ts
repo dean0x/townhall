@@ -9,8 +9,8 @@
  */
 
 import { z } from 'zod';
-import { type Result, ok, err } from '../../shared/result';
 import { StorageError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 
 // =============================================================================
 // Primitive Schemas

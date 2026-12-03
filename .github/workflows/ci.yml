@@ -34,7 +34,10 @@ jobs:
       - run: node --version
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run format:check
+      - run: npm run check
+      - name: Fail on Biome infos
+        shell: bash
+        run: npx biome ci --colors=off --reporter=json src tests 2>/dev/null | jq -e '.summary.infos == 0'
       - run: npm run build
       - run: npm test
 

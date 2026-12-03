@@ -5,18 +5,18 @@
  */
 
 import type { Command } from 'commander';
-import { BaseCommand, type CommandContext } from '../base/BaseCommand';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { GetArgumentResult } from '../../../application/handlers/GetArgumentHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
 import type { GetArgumentQuery } from '../../../application/queries/GetArgumentQuery';
-import type { GetArgumentResult } from '../../../application/handlers/GetArgumentHandler';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import type {
   ArgumentId,
   DeductiveStructure,
-  InductiveStructure,
   EmpiricalStructure,
+  InductiveStructure,
 } from '../../../simulations/debate';
+import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface ValidatedShowOptions {
   argumentId: ArgumentId;
@@ -151,7 +151,7 @@ export class ShowCommand extends BaseCommand {
     }
 
     // Display full text if different from structure
-    if (argument.content.text && argument.content.text.trim()) {
+    if ((argument.content.text || undefined)?.trim()) {
       console.log('');
       console.log('Full text:');
       console.log(`  ${argument.content.text}`);

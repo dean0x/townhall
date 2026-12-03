@@ -4,18 +4,18 @@
  * Rationale: Orchestrates domain entities and repository operations
  */
 
-import { injectable, inject } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import { ValidationError } from '../../shared/errors';
-import type { ICommandHandler } from './CommandBus';
-import type { InitializeDebateCommand } from '../commands/InitializeDebateCommand';
-import type { IDebateRepository } from '../../simulations/debate/repositories';
+import { inject, injectable } from 'tsyringe';
 import type { ICryptoService } from '../../core/services/ICryptoService';
-import { DebateSimulation } from '../../simulations/debate';
-import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import type { SimulationId } from '../../core/value-objects/SimulationId';
+import { TimestampGenerator } from '../../core/value-objects/Timestamp';
+import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
+import { DebateSimulation } from '../../simulations/debate';
+import type { IDebateRepository } from '../../simulations/debate/repositories';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import type { InitializeDebateCommand } from '../commands/InitializeDebateCommand';
+import type { ICommandHandler } from './CommandBus';
 
 export interface InitializeDebateResult {
   readonly simulationId: SimulationId;

@@ -4,13 +4,14 @@
  */
 
 import 'reflect-metadata';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { promises as fs } from 'fs';
-import { join } from 'path';
-import { tmpdir } from 'os';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
-import { ILogger } from '../../../../src/application/ports/ILogger';
+import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 
 const mockLogger: ILogger = {
   debug: () => {},
@@ -41,7 +42,7 @@ describe('AI Agent Safety Tests', () => {
 
   describe('Resource Exhaustion Protection', () => {
     it('should reject deeply nested JSON structures', async () => {
-      let deeplyNested: any = { value: 'leaf' };
+      let deeplyNested: Record<string, unknown> = { value: 'leaf' };
       for (let i = 0; i < 100; i++) {
         deeplyNested = { child: deeplyNested };
       }
@@ -62,7 +63,7 @@ describe('AI Agent Safety Tests', () => {
     });
 
     it('should handle nested structures at safe depth', async () => {
-      let safeNested: any = { value: 'leaf' };
+      let safeNested: Record<string, unknown> = { value: 'leaf' };
       for (let i = 0; i < 30; i++) {
         safeNested = { child: safeNested };
       }
@@ -201,8 +202,8 @@ describe('AI Agent Safety Tests', () => {
         const symlinkPath = join(agentsDir, 'link', 'secret.md');
         const result = await agentRepo.loadFromFile(symlinkPath);
         expect(result.isErr()).toBe(true);
-      } catch (error: any) {
-        if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+      } catch (error) {
+        if (!hasErrorCode(error, 'EPERM') && !hasErrorCode(error, 'EACCES')) {
           throw error;
         }
       }
@@ -224,8 +225,8 @@ describe('AI Agent Safety Tests', () => {
         if (result.isErr()) {
           expect(result.error.message).toContain('Invalid file type');
         }
-      } catch (error: any) {
-        if (error.code !== 'EPERM' && error.code !== 'EACCES') {
+      } catch (error) {
+        if (!hasErrorCode(error, 'EPERM') && !hasErrorCode(error, 'EACCES')) {
           throw error;
         }
       }
@@ -255,7 +256,7 @@ describe('AI Agent Safety Tests', () => {
     });
 
     it('should handle arrays with circular references safely', async () => {
-      const circular: any = { data: 'test' };
+      const circular: { data: string; self?: unknown } = { data: 'test' };
       circular.self = circular;
 
       expect(() => JSON.stringify(circular)).toThrow();
@@ -264,7 +265,7 @@ describe('AI Agent Safety Tests', () => {
 
   describe('Infinite Loop Prevention', () => {
     it('should enforce maximum depth limit', async () => {
-      let deeplyNested: any = { value: 'leaf' };
+      let deeplyNested: Record<string, unknown> = { value: 'leaf' };
       for (let i = 0; i < 100; i++) {
         deeplyNested = { child: deeplyNested };
       }

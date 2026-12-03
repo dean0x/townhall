@@ -9,17 +9,17 @@
  */
 
 import { inject, injectable } from 'tsyringe';
-import { type Result, ok, err } from '../../shared/result';
-import type { CreateCitationCommand } from '../commands/CreateCitationCommand';
 import { Citation } from '../../core/entities/Citation';
-import type { CitationId } from '../../core/value-objects/CitationId';
 import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
 import type { ICryptoService } from '../../core/services/ICryptoService';
-import type { ICommandHandler } from './CommandBus';
+import type { CitationId } from '../../core/value-objects/CitationId';
 import { ValidationError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
-import { DebateTokens } from '../../simulations/debate/tokens';
 import type { IDebateRepository } from '../../simulations/debate/repositories';
+import { DebateTokens } from '../../simulations/debate/tokens';
+import type { CreateCitationCommand } from '../commands/CreateCitationCommand';
+import type { ICommandHandler } from './CommandBus';
 
 @injectable()
 export class CreateCitationHandler
@@ -198,7 +198,7 @@ export class CreateCitationHandler
       }
 
       return ok(undefined);
-    } catch (error) {
+    } catch {
       return err(new ValidationError('Invalid URL format'));
     }
   }

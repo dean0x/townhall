@@ -5,9 +5,9 @@
  */
 
 import { Command } from 'commander';
-import { type Result, ok, err } from '../../../shared/result';
-import { type DomainError, ValidationError } from '../../../shared/errors';
 import type { ILogger } from '../../../application/ports/ILogger';
+import { type DomainError, ValidationError } from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 
 export interface CommandContext {
   logger: ILogger;
@@ -54,22 +54,24 @@ export abstract class BaseCommand {
    * Can be async for commands that need to resolve IDs or fetch data
    */
   protected abstract validateOptions(
-    options: any
-  ): Result<any, ValidationError> | Promise<Result<any, ValidationError>>;
+    options: unknown
+  ):
+    | Result<unknown, ValidationError>
+    | Promise<Result<unknown, ValidationError>>;
 
   /**
    * Template method for executing the command logic
    * Must return a Result type
    */
   protected abstract execute(
-    validatedOptions: any
+    validatedOptions: unknown
   ): Promise<Result<void, DomainError>>;
 
   /**
    * Execute command with full error handling pipeline
    */
   private async executeWithErrorHandling(
-    ...args: any[]
+    ...args: unknown[]
   ): Promise<Result<void, DomainError>> {
     try {
       // Extract options/arguments
@@ -148,7 +150,7 @@ export abstract class BaseCommand {
    */
   protected displaySuccess(
     message: string,
-    details?: Record<string, any>
+    details?: Record<string, unknown>
   ): void {
     console.log(`✓ ${message}`);
     if (details) {

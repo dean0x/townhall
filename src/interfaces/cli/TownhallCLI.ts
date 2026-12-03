@@ -4,35 +4,34 @@
  * Rationale: Thin layer with consistent error handling using Result types
  */
 
-import { injectable, inject } from 'tsyringe';
 import { Command } from 'commander';
-import { type Result, ok, err } from '../../shared/result';
-import { DomainError, InternalError } from '../../shared/errors';
+import { inject, injectable } from 'tsyringe';
 import type { ICommandBus } from '../../application/handlers/CommandBus';
 import type { IQueryBus } from '../../application/handlers/QueryBus';
 import type { ILogger } from '../../application/ports/ILogger';
+import type { ObjectStorage as _ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
+import { DomainError, InternalError } from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
 import type {
   IArgumentRepository,
   IDebateRepository,
 } from '../../simulations/debate/repositories';
-import type { ObjectStorage as _ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
-import { Tokens } from './container-config';
 import type { CommandContext } from './base/BaseCommand';
-
 // All commands with Result types
 import { ArgumentCommand } from './commands/ArgumentCommand';
-import { RebuttalCommand } from './commands/RebuttalCommand';
-import { SimulateCommand } from './commands/SimulateCommand';
-import { InitCommand } from './commands/InitCommand';
-import { LogCommand } from './commands/LogCommand';
-import { ConcedeCommand } from './commands/ConcedeCommand';
-import { VoteCommand } from './commands/VoteCommand';
 import { CheckoutCommand } from './commands/CheckoutCommand';
-import { StatusCommand } from './commands/StatusCommand';
-import { ListCommand } from './commands/ListCommand';
-import { ShowCommand } from './commands/ShowCommand';
-import { TraceCommand } from './commands/TraceCommand';
 import { CitationCommand } from './commands/CitationCommand';
+import { ConcedeCommand } from './commands/ConcedeCommand';
+import { InitCommand } from './commands/InitCommand';
+import { ListCommand } from './commands/ListCommand';
+import { LogCommand } from './commands/LogCommand';
+import { RebuttalCommand } from './commands/RebuttalCommand';
+import { ShowCommand } from './commands/ShowCommand';
+import { SimulateCommand } from './commands/SimulateCommand';
+import { StatusCommand } from './commands/StatusCommand';
+import { TraceCommand } from './commands/TraceCommand';
+import { VoteCommand } from './commands/VoteCommand';
+import { Tokens } from './container-config';
 
 @injectable()
 export class TownhallCLI {
@@ -190,7 +189,7 @@ export class TownhallCLI {
     );
   }
 
-  private convertToDomainError(error: any): DomainError {
+  private convertToDomainError(error: unknown): DomainError {
     if (error instanceof DomainError) {
       return error;
     }
