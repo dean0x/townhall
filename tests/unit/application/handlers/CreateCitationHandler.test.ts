@@ -10,6 +10,7 @@ import { CreateCitationHandler } from '../../../../src/application/handlers/Crea
 import { Citation } from '../../../../src/core/entities/Citation';
 import type { ICitationRepository } from '../../../../src/core/repositories/ICitationRepository';
 import type { ICryptoService } from '../../../../src/core/services/ICryptoService';
+import { CitationId } from '../../../../src/core/value-objects/CitationId';
 import { CitationType } from '../../../../src/core/value-objects/CitationType';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
@@ -303,7 +304,7 @@ describe('CreateCitationHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockCitationRepo.save).mockResolvedValue(
-        ok('citation-id' as any)
+        ok(CitationId.fromString('citation-id'))
       );
 
       const command: CreateCitationCommand = {
@@ -334,7 +335,7 @@ describe('CreateCitationHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockCitationRepo.save).mockResolvedValue(
-        ok('citation-id' as any)
+        ok(CitationId.fromString('citation-id'))
       );
 
       const command: CreateCitationCommand = {
@@ -408,7 +409,7 @@ describe('CreateCitationHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockCitationRepo.save).mockResolvedValue(
-        ok('citation-id' as any)
+        ok(CitationId.fromString('citation-id'))
       );
 
       const command: CreateCitationCommand = {
@@ -439,7 +440,7 @@ describe('CreateCitationHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockCitationRepo.save).mockResolvedValue(
-        ok('citation-id' as any)
+        ok(CitationId.fromString('citation-id'))
       );
 
       const command: CreateCitationCommand = {

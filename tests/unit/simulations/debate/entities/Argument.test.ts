@@ -285,11 +285,11 @@ describe('Argument Entity', () => {
 
       // These should not be modifiable
       expect(() => {
-        (argument as any).id = 'new-id';
+        Object.assign(argument, { id: 'new-id' });
       }).toThrow();
 
       expect(() => {
-        (argument as any).agentId = 'new-agent';
+        Object.assign(argument, { agentId: 'new-agent' });
       }).toThrow();
     });
   });

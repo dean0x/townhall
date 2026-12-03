@@ -5,7 +5,9 @@
 
 import 'reflect-metadata';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
 import { expectDefined } from '../../../helpers/expect-defined';
+import { fixtureSimulationId } from '../../../helpers/fixture-ids';
 import { GetDebateHistoryHandler } from '../../../../src/application/handlers/GetDebateHistoryHandler';
 import type { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
 import type { Agent } from '../../../../src/core/entities/Agent';
@@ -16,7 +18,7 @@ import {
   type Argument,
   type DebateSimulation,
   Rebuttal,
-  type RelationshipBuilder,
+  RelationshipBuilder,
 } from '../../../../src/simulations/debate';
 import type {
   IArgumentRepository,
@@ -28,7 +30,6 @@ describe('GetDebateHistoryHandler', () => {
   let mockSimulationRepo: IDebateRepository;
   let mockArgumentRepo: IArgumentRepository;
   let mockAgentRepo: IAgentRepository;
-  let mockRelationshipBuilder: RelationshipBuilder;
 
   beforeEach(() => {
     mockSimulationRepo = {
@@ -62,9 +63,9 @@ describe('GetDebateHistoryHandler', () => {
       refresh: vi.fn(),
     };
 
-    mockRelationshipBuilder = {
-      buildChain: vi.fn(),
-    } as any;
+    const mockRelationshipBuilder = Object.assign(new RelationshipBuilder(), {
+      buildChain: vi.fn<RelationshipBuilder['buildChain']>(),
+    });
 
     handler = new GetDebateHistoryHandler(
       mockSimulationRepo,
@@ -132,7 +133,7 @@ describe('GetDebateHistoryHandler', () => {
       } as DebateSimulation;
 
       const query: GetDebateHistoryQuery = {
-        simulationId: 'sim-456' as any,
+        simulationId: fixtureSimulationId('sim-456'),
       };
 
       vi.mocked(mockSimulationRepo.findById).mockResolvedValue(
@@ -175,7 +176,7 @@ describe('GetDebateHistoryHandler', () => {
   describe('error handling', () => {
     it('should handle simulation not found error', async () => {
       const query: GetDebateHistoryQuery = {
-        simulationId: 'nonexistent' as any,
+        simulationId: fixtureSimulationId('nonexistent'),
       };
 
       const notFoundError = new NotFoundError('Simulation not found');
@@ -250,8 +251,8 @@ describe('GetDebateHistoryHandler', () => {
         name: 'Alice',
       } as Agent;
 
-      const query: GetDebateHistoryQuery = {
-        agentFilter: 'agent-1' as any,
+      const query = {
+        agentFilter: 'agent-1',
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
@@ -262,7 +263,9 @@ describe('GetDebateHistoryHandler', () => {
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(mockAgent));
 
-      const result = await handler.handle(query);
+      const result = await callWithUncheckedArgs(handler.handle, handler, [
+        query,
+      ]);
 
       expect(result.isOk()).toBe(true);
       const history = result._unsafeUnwrap();
