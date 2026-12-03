@@ -207,19 +207,10 @@ export class ArgumentValidator {
     }
 
     // Very basic check for contradictory premises
-    for (let i = 0; i < normalizedStatements.length - 1; i++) {
-      const statement1 = normalizedStatements[i];
-      if (statement1 === undefined) {
-        return err(new ValidationError(`Premise ${i + 1} cannot be empty`));
-      }
-
-      for (let j = i + 1; j < normalizedStatements.length - 1; j++) {
-        const statement2 = normalizedStatements[j];
-        if (statement2 === undefined) {
-          return err(new ValidationError(`Premise ${j + 1} cannot be empty`));
-        }
-
-        if (this.areContradictory(statement1, statement2)) {
+    const normalizedPremises = normalizedStatements.slice(0, -1);
+    for (const [i, statement1] of normalizedPremises.entries()) {
+      for (const [j, statement2] of normalizedPremises.entries()) {
+        if (j > i && this.areContradictory(statement1, statement2)) {
           return err(new ValidationError('Contradictory premises detected'));
         }
       }
