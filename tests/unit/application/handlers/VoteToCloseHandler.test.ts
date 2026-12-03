@@ -25,6 +25,7 @@ import {
 } from '../../../../src/simulations/debate';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectDefined } from '../../../helpers/expect-defined';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('VoteToCloseHandler', () => {
@@ -210,20 +211,21 @@ describe('VoteToCloseHandler', () => {
         vote: true,
       };
 
-      let savedSimulation: any;
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(
         ok(undefined)
       ); // Single participant reaches consensus
-      vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) => {
-        savedSimulation = sim;
-        return ok(undefined);
-      });
+      vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) =>
+        ok(sim.id)
+      );
 
       await handler.handle(command);
 
       // Verify simulation was transitioned to closed (single participant = unanimous)
+      const savedSimulation = expectDefined(
+        vi.mocked(mockSimulationRepo.save).mock.lastCall?.[0]
+      );
       expect(savedSimulation.status).toBe('closed');
     });
   });

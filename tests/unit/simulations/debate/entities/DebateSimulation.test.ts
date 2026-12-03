@@ -13,6 +13,7 @@ import {
   DebateStatus,
 } from '../../../../../src/simulations/debate';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
 import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 describe('DebateSimulation Entity', () => {
@@ -258,11 +259,11 @@ describe('DebateSimulation Entity', () => {
 
       // These should not be modifiable
       expect(() => {
-        (simulation as any).id = 'new-id';
+        Object.assign(simulation, { id: 'new-id' });
       }).toThrow();
 
       expect(() => {
-        (simulation as any).topic = 'New topic';
+        Object.assign(simulation, { topic: 'New topic' });
       }).toThrow();
     });
   });
@@ -337,15 +338,15 @@ describe('DebateSimulation Entity', () => {
 
     it('should return error when ID is missing', () => {
       const error = expectErr(
-        DebateSimulation.reconstitute(
-          '' as any, // Empty ID
+        callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [
+          '', // Empty ID
           'Topic',
           mockTimestamp,
           DebateStatus.ACTIVE,
           [],
           [],
-          []
-        )
+          [],
+        ])
       );
 
       expect(error.message).toContain('Data corruption');
@@ -386,15 +387,15 @@ describe('DebateSimulation Entity', () => {
       );
 
       const error = expectErr(
-        DebateSimulation.reconstitute(
+        callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [
           id,
           'Topic',
-          null as any, // Null timestamp
+          null, // Null timestamp
           DebateStatus.ACTIVE,
           [],
           [],
-          []
-        )
+          [],
+        ])
       );
 
       expect(error.message).toContain('Data corruption');
@@ -410,15 +411,15 @@ describe('DebateSimulation Entity', () => {
       );
 
       const error = expectErr(
-        DebateSimulation.reconstitute(
+        callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [
           id,
           'Topic',
           mockTimestamp,
-          '' as any, // Empty status
+          '', // Empty status
           [],
           [],
-          []
-        )
+          [],
+        ])
       );
 
       expect(error.message).toContain('Data corruption');

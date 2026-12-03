@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
 import {
   expectErr,
   expectErrMessage,
@@ -63,14 +64,16 @@ describe('Agent Entity', () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
       expectErrMessage(
-        Agent.create({
-          id: agentId,
-          name: 'TestAgent',
-          type: 'invalid' as any, // Invalid type should fail
-          capabilities: ['debate'],
-          description: 'A test agent',
-          filePath: '.townhall/agents/test.md',
-        }),
+        callWithUncheckedArgs(Agent.create, Agent, [
+          {
+            id: agentId,
+            name: 'TestAgent',
+            type: 'invalid',
+            capabilities: ['debate'],
+            description: 'A test agent',
+            filePath: '.townhall/agents/test.md',
+          },
+        ]),
         'Invalid agent type'
       );
     });
@@ -110,11 +113,11 @@ describe('Agent Entity', () => {
 
       // These should not be modifiable
       expect(() => {
-        (agent as any).id = 'new-id';
+        Object.assign(agent, { id: 'new-id' });
       }).toThrow();
 
       expect(() => {
-        (agent as any).name = 'NewName';
+        Object.assign(agent, { name: 'NewName' });
       }).toThrow();
     });
   });

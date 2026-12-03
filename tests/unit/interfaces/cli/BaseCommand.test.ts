@@ -3,7 +3,15 @@
  */
 
 import type { Command } from 'commander';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
 import {
   BaseCommand,
@@ -14,7 +22,8 @@ import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test implementation of BaseCommand
 class TestCommand extends BaseCommand {
-  public validationResult: Result<any, ValidationError> = ok({ test: true });
+  public validationResult: Result<{ test: boolean | string }, ValidationError> =
+    ok({ test: true });
   public executionResult: Promise<Result<void, DomainError>> = Promise.resolve(
     ok(undefined)
   );
@@ -27,7 +36,10 @@ class TestCommand extends BaseCommand {
     command.option('--test <value>', 'Test option');
   }
 
-  protected validateOptions(): Result<any, ValidationError> {
+  protected validateOptions(): Result<
+    { test: boolean | string },
+    ValidationError
+  > {
     return this.validationResult;
   }
 
@@ -40,9 +52,9 @@ describe('BaseCommand', () => {
   let mockLogger: ILogger;
   let context: CommandContext;
   let testCommand: TestCommand;
-  let consoleErrorSpy: any;
-  let consoleLogSpy: any;
-  let processExitSpy: any;
+  let consoleErrorSpy: MockInstance<typeof console.error>;
+  let consoleLogSpy: MockInstance<typeof console.log>;
+  let processExitSpy: MockInstance<typeof process.exit>;
 
   beforeEach(() => {
     mockLogger = {
@@ -50,6 +62,7 @@ describe('BaseCommand', () => {
       error: vi.fn(),
       warn: vi.fn(),
       debug: vi.fn(),
+      child: () => mockLogger,
     };
 
     context = {

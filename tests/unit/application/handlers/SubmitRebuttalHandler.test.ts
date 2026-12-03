@@ -30,6 +30,7 @@ import type {
   IDebateRepository,
 } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { fixtureArgumentId } from '../../../helpers/fixture-ids';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('SubmitRebuttalHandler', () => {
@@ -325,7 +326,7 @@ describe('SubmitRebuttalHandler', () => {
   describe('Validation errors', () => {
     it('should fail when no active debate exists', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const targetArgumentId = 'target-arg-id' as any;
+      const targetArgumentId = fixtureArgumentId('target-arg-id');
 
       const command: SubmitRebuttalCommand = {
         agentId,
@@ -356,7 +357,7 @@ describe('SubmitRebuttalHandler', () => {
 
     it('should fail when target argument not found', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);
-      const targetArgumentId = 'non-existent-arg' as any;
+      const targetArgumentId = fixtureArgumentId('non-existent-arg');
 
       const simulation = expectOk(
         DebateSimulation.create({

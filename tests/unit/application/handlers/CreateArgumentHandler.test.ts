@@ -29,6 +29,7 @@ import type {
   IDebateRepository,
 } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectDefined } from '../../../helpers/expect-defined';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CreateArgumentHandler', () => {
@@ -286,14 +287,15 @@ describe('CreateArgumentHandler', () => {
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
 
-      let savedSimulation: any;
-      vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) => {
-        savedSimulation = sim;
-        return ok(undefined);
-      });
+      vi.mocked(mockSimulationRepo.save).mockImplementation(async (sim) =>
+        ok(sim.id)
+      );
 
       await handler.handle(command);
 
+      const savedSimulation = expectDefined(
+        vi.mocked(mockSimulationRepo.save).mock.lastCall?.[0]
+      );
       expect(savedSimulation.participantIds).toContain(agentId);
       expect(savedSimulation.argumentIds.length).toBe(1);
     });

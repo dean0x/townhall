@@ -16,6 +16,7 @@ import {
 } from '../../../../src/simulations/debate';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { fixtureArgumentId } from '../../../helpers/fixture-ids';
 import { expectOk } from '../../../helpers/result-assertions';
 
 describe('CheckoutSimulationHandler', () => {
@@ -104,9 +105,9 @@ describe('CheckoutSimulationHandler', () => {
 
       // Add some arguments to test argumentCount
       const withArgs = mockSimulation
-        .addArgument('arg1' as any)
-        .addArgument('arg2' as any)
-        .addArgument('arg3' as any);
+        .addArgument(fixtureArgumentId('arg1'))
+        .addArgument(fixtureArgumentId('arg2'))
+        .addArgument(fixtureArgumentId('arg3'));
 
       const simulationWithId = Object.create(Object.getPrototypeOf(withArgs));
       Object.assign(simulationWithId, {

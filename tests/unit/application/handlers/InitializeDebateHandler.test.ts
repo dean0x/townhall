@@ -11,6 +11,7 @@ import type { ICryptoService } from '../../../../src/core/services/ICryptoServic
 import { StorageError } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
+import { fixtureSimulationId } from '../../../helpers/fixture-ids';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 
 describe('InitializeDebateHandler', () => {
@@ -43,7 +44,7 @@ describe('InitializeDebateHandler', () => {
     };
 
     vi.mocked(mockSimulationRepo.save).mockResolvedValue(
-      ok('simulation-id' as any)
+      ok(fixtureSimulationId('simulation-id'))
     );
     vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
 
@@ -60,7 +61,7 @@ describe('InitializeDebateHandler', () => {
     };
 
     vi.mocked(mockSimulationRepo.save).mockResolvedValue(
-      ok('simulation-id-2' as any)
+      ok(fixtureSimulationId('simulation-id-2'))
     );
     vi.mocked(mockSimulationRepo.switchActive).mockResolvedValue(ok(undefined));
 

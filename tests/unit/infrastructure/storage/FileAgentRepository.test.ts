@@ -15,6 +15,7 @@ import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { callWithUncheckedArgs } from '../../../helpers/call-with-unchecked-args';
 
 // Mock logger for tests
 const mockLogger: ILogger = {
@@ -143,16 +144,18 @@ This is a test agent.
   describe('saveToFile() security', () => {
     it('should sanitize agent ID to prevent path traversal', async () => {
       // Create agent with malicious ID
-      const maliciousId = '../../../etc/passwd' as any;
+      const maliciousId = '../../../etc/passwd';
       const validFilePath = join(agentsDir, 'test.md');
-      const agentResult = Agent.create({
-        id: maliciousId,
-        name: 'Malicious Agent',
-        type: 'human',
-        capabilities: ['debate'],
-        description: 'Should be sanitized',
-        filePath: validFilePath,
-      });
+      const agentResult = callWithUncheckedArgs(Agent.create, Agent, [
+        {
+          id: maliciousId,
+          name: 'Malicious Agent',
+          type: 'human',
+          capabilities: ['debate'],
+          description: 'Should be sanitized',
+          filePath: validFilePath,
+        },
+      ]);
 
       expect(agentResult.isOk()).toBe(true);
       if (agentResult.isOk()) {
@@ -174,16 +177,18 @@ This is a test agent.
     });
 
     it('should remove special characters from agent ID in filename', async () => {
-      const specialCharsId = 'agent@#$%^&*()[]{}|\\:;"<>?/\x00' as any;
+      const specialCharsId = 'agent@#$%^&*()[]{}|\\:;"<>?/\x00';
       const validFilePath = join(agentsDir, 'special.md');
-      const agentResult = Agent.create({
-        id: specialCharsId,
-        name: 'Special Agent',
-        type: 'human',
-        capabilities: ['debate'],
-        description: 'Testing special chars',
-        filePath: validFilePath,
-      });
+      const agentResult = callWithUncheckedArgs(Agent.create, Agent, [
+        {
+          id: specialCharsId,
+          name: 'Special Agent',
+          type: 'human',
+          capabilities: ['debate'],
+          description: 'Testing special chars',
+          filePath: validFilePath,
+        },
+      ]);
 
       expect(agentResult.isOk()).toBe(true);
       if (agentResult.isOk()) {
