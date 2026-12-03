@@ -27,8 +27,22 @@ export enum DecisionStatus {
 export const DECISION_STATUSES: readonly DecisionStatus[] =
   Object.values(DecisionStatus);
 
+const VALID_TRANSITIONS: Record<DecisionStatus, readonly DecisionStatus[]> = {
+  [DecisionStatus.GATHERING_PROPOSALS]: [
+    DecisionStatus.EVALUATING,
+    DecisionStatus.ABANDONED,
+  ],
+  [DecisionStatus.EVALUATING]: [
+    DecisionStatus.VOTING,
+    DecisionStatus.ABANDONED,
+  ],
+  [DecisionStatus.VOTING]: [DecisionStatus.DECIDED, DecisionStatus.ABANDONED],
+  [DecisionStatus.DECIDED]: [],
+  [DecisionStatus.ABANDONED]: [],
+};
+
 export function isValidDecisionStatus(value: string): value is DecisionStatus {
-  return DECISION_STATUSES.includes(value as DecisionStatus);
+  return DECISION_STATUSES.some((status) => status === value);
 }
 
 export function parseDecisionStatus(
@@ -52,26 +66,7 @@ export function canTransitionTo(
   from: DecisionStatus,
   to: DecisionStatus
 ): boolean {
-  const validTransitions: Record<DecisionStatus, DecisionStatus[]> = {
-    [DecisionStatus.GATHERING_PROPOSALS]: [
-      DecisionStatus.EVALUATING,
-      DecisionStatus.ABANDONED,
-    ],
-    [DecisionStatus.EVALUATING]: [
-      DecisionStatus.VOTING,
-      DecisionStatus.GATHERING_PROPOSALS,
-      DecisionStatus.ABANDONED,
-    ],
-    [DecisionStatus.VOTING]: [
-      DecisionStatus.DECIDED,
-      DecisionStatus.EVALUATING,
-      DecisionStatus.ABANDONED,
-    ],
-    [DecisionStatus.DECIDED]: [], // Terminal state - no transitions
-    [DecisionStatus.ABANDONED]: [], // Terminal state - no transitions
-  };
-
-  return validTransitions[from]?.includes(to) ?? false;
+  return VALID_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
 export function getStatusDescription(status: DecisionStatus): string {
@@ -86,6 +81,10 @@ export function getStatusDescription(status: DecisionStatus): string {
       return 'A decision has been reached';
     case DecisionStatus.ABANDONED:
       return 'Decision process was abandoned without resolution';
+    default: {
+      const exhaustiveCheck: never = status;
+      return exhaustiveCheck;
+    }
   }
 }
 

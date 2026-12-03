@@ -167,13 +167,13 @@ describe('DecisionStatus', () => {
         ).toBe(true);
       });
 
-      it('should allow transition back to GATHERING_PROPOSALS', () => {
+      it('rejects a return to GATHERING_PROPOSALS', () => {
         expect(
           canTransitionTo(
             DecisionStatus.EVALUATING,
             DecisionStatus.GATHERING_PROPOSALS
           )
-        ).toBe(true);
+        ).toBe(false);
       });
 
       it('should allow transition to ABANDONED', () => {
@@ -196,10 +196,10 @@ describe('DecisionStatus', () => {
         ).toBe(true);
       });
 
-      it('should allow transition back to EVALUATING', () => {
+      it('rejects a return to EVALUATING', () => {
         expect(
           canTransitionTo(DecisionStatus.VOTING, DecisionStatus.EVALUATING)
-        ).toBe(true);
+        ).toBe(false);
       });
 
       it('should allow transition to ABANDONED', () => {
