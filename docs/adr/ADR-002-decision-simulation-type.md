@@ -59,6 +59,8 @@ Use an explicit `type` field in stored simulation records. The debate writer set
 
 Store decision records through `ObjectStorage` in `proposals`, `evaluations`, and `objections`. Use exclusive writes for these records. Recompute each record ID on load and reject a mismatch. Read records in batches of 32. A save does not replace a stored decision with status `decided` or `abandoned`.
 
+Domain caps permit records above the 10,000,000-byte storage limit; near it, saves can fail, so decisions stay readable but cannot accept ballots or reach `decided`. PR-11 adds the first command that creates decisions and a domain byte budget that reserves space to finish a decision.
+
 ### 4. Decision Use Cases
 
 Put decision commands, queries, and handlers in `decision/` subfolders in `src/application/`. Keep other use cases in their current locations.
