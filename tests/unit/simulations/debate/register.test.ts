@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSimulationTypeRegistry,
   SimulationTypeFactory,
@@ -7,9 +7,17 @@ import { ConflictError } from '../../../../src/shared/errors';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('debate registration', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('does not register debate on import', async () => {
     vi.resetModules();
-    const registry = createSimulationTypeRegistry();
+    const registryModule = await import(
+      '../../../../src/core/simulation/SimulationTypeRegistry'
+    );
+    const registry = registryModule.createSimulationTypeRegistry();
+    vi.spyOn(registryModule, 'createSimulationTypeRegistry').mockReturnValue(
+      registry
+    );
 
     await import('../../../../src/simulations/debate/register');
     await import('../../../../src/simulations/debate');
