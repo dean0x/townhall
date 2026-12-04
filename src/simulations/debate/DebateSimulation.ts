@@ -18,6 +18,7 @@ import {
 import type { Timestamp } from '../../core/value-objects/Timestamp';
 import { ValidationError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
+import { hasControlChars } from '../../shared/text';
 import type { CloseVote } from './CloseVote';
 import type { ArgumentId } from './value-objects/ArgumentId';
 import { DebateStatus } from './value-objects/DebateStatus';
@@ -324,6 +325,11 @@ export class DebateSimulation
     if (topic.length === 0 || topic.length > 500) {
       return err(
         new ValidationError('Topic must be between 1 and 500 characters')
+      );
+    }
+    if (hasControlChars(topic)) {
+      return err(
+        new ValidationError('Topic must not contain control characters')
       );
     }
     return ok(undefined);

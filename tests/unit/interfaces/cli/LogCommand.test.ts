@@ -16,17 +16,17 @@ import { expectOk } from '../../../helpers/result-assertions';
 const timestamp = '2025-01-26T10:00:00.000Z';
 const history: DebateHistoryResult = {
   simulationId: 'sim-1',
-  topic: 'Lamp tests',
+  topic: 'Lamp\n tests',
   status: 'active',
   participantCount: 2,
   argumentCount: 2,
   arguments: [
     {
       id: '1111111a',
-      shortHash: '1111111',
-      agentName: 'Alice',
+      shortHash: '111\n111',
+      agentName: 'Alice\n Lee',
       type: 'deductive',
-      preview: 'The lamp is on.',
+      preview: 'The lamp\n is on.',
       timestamp,
       sequenceNumber: 1,
     },
@@ -82,11 +82,11 @@ function setup(result: unknown = history, type: SimulationTypeName = 'debate') {
 function expectedListOutput() {
   const date = new Date(timestamp).toLocaleString();
   return [
-    ['Debate: Lamp tests [active]'],
+    ['Debate: Lamp\\u000a\\u2028tests [active]'],
     ['Participants: 2 | Arguments: 2'],
     [''],
-    [`1. [1111111] Alice (deductive) - ${date}`],
-    ['   "The lamp is on."'],
+    [`1. [111\\u000a111] Alice\\u000a\\u2028Lee (deductive) - ${date}`],
+    ['   "The lamp\\u000a\\u2028is on."'],
     [''],
     [`2. [2222222] Bob (inductive) - ${date}`],
     ['   "Both lamps use the same switch."'],
@@ -126,12 +126,20 @@ describe('LogCommand', () => {
       ],
     ]);
     expect(consoleLog.mock.calls).toEqual([
-      ['Debate: Lamp tests [active]'],
+      ['Debate: Lamp\\u000a\\u2028tests [active]'],
       ['Participants: 2 | Arguments: 2'],
       [''],
-      ['1111111 (Alice: deductive)'],
+      ['111\\u000a111 (Alice\\u000a\\u2028Lee: deductive)'],
       ['  └── 2222222 (Bob: inductive)'],
     ]);
+  });
+
+  it('uses only JSON serialization for debate history in JSON mode', async () => {
+    const { command, consoleLog } = setup();
+    await command.parseAsync(['--json'], { from: 'user' });
+    expect(consoleLog).toHaveBeenCalledExactlyOnceWith(
+      JSON.stringify(history, null, 2)
+    );
   });
 
   it('prints the choice error and sends no query for an empty type option', async () => {
@@ -204,7 +212,7 @@ describe('LogCommand', () => {
       { id: '34567890', kind: 'objection', text: 'Check the cost.', timestamp },
     ];
     const { command, execute, consoleLog } = setup(
-      { ...history, entries },
+      { ...history, topic: 'Lamp tests', entries },
       'decision'
     );
 

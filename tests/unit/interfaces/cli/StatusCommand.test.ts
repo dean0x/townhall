@@ -29,13 +29,14 @@ function setup() {
   const getActive = vi.fn().mockResolvedValue(ok(summary));
   const catalog = { getActiveSummary: getActive };
   const bus = { execute: vi.fn() };
-  const command = new StatusCommand(catalog, { findById: vi.fn() }, bus, {
+  const findById = vi.fn();
+  const command = new StatusCommand(catalog, { findById }, bus, {
     logger,
     exitOnError: false,
   }).build();
   const output = vi.spyOn(console, 'log').mockImplementation(() => {});
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-  return { command, getActive, bus, output, errors };
+  return { command, getActive, findById, bus, output, errors };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -70,6 +71,24 @@ describe('StatusCommand', () => {
         '  Votes: 1 ballots of 4 participants',
       ])
     );
+  });
+
+  it('shows a stored debate topic on one line', async () => {
+    const { command, getActive, findById, output } = setup();
+    const debate = {
+      ...summary,
+      type: SimulationTypeFactory.DEBATE,
+      status: 'active',
+      topic: 'Park\n design',
+    };
+    getActive.mockResolvedValue(ok(debate));
+    findById.mockResolvedValue(
+      ok({ ...debate, participantIds: [], getArgumentCount: () => 0 })
+    );
+
+    await command.parseAsync([], { from: 'user' });
+
+    expect(output).toHaveBeenCalledWith('  Topic: Park\\u000a\\u2028design');
   });
 
   it('shows a decision hint when the active simulation is absent', async () => {

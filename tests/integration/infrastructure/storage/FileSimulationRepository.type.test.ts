@@ -234,6 +234,24 @@ describe('FileSimulationRepository stored types', () => {
     expect(expectErr(await repository.listAll())).toBeInstanceOf(StorageError);
   });
 
+  it('returns a load error for a debate topic with a control character', async () => {
+    expectOk(
+      await storage.store('simulations', {
+        ...legacyDebate,
+        topic: 'Park\ndesign',
+      })
+    );
+
+    expect(await repository.findById(id)).toMatchObject({
+      error: {
+        name: 'StorageError',
+        message: expect.stringContaining(
+          'Topic must not contain control characters'
+        ),
+      },
+    });
+  });
+
   it('distinguishes a malformed requested ID from an unreadable record', async () => {
     const file = join(basePath, 'objects', 'simulations', `${id}.json`);
     await mkdir(file, { recursive: true });

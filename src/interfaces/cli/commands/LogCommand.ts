@@ -171,7 +171,9 @@ export class LogCommand extends BaseCommand {
     history: DebateHistoryResult,
     options: ValidatedLogOptions
   ): void {
-    console.log(`Debate: ${history.topic} [${history.status}]`);
+    console.log(
+      `Debate: ${escapeControl(history.topic)} [${escapeControl(history.status)}]`
+    );
     console.log(
       `Participants: ${history.participantCount} | Arguments: ${history.argumentCount}`
     );
@@ -194,9 +196,9 @@ export class LogCommand extends BaseCommand {
     history.arguments.forEach((arg, index) => {
       const timestamp = new Date(arg.timestamp).toLocaleString();
       console.log(
-        `${index + 1}. [${arg.shortHash}] ${arg.agentName} (${arg.type}) - ${timestamp}`
+        `${index + 1}. [${escapeControl(arg.shortHash)}] ${escapeControl(arg.agentName)} (${arg.type}) - ${timestamp}`
       );
-      console.log(`   "${arg.preview}"`);
+      console.log(`   "${escapeControl(arg.preview)}"`);
       console.log('');
     });
   }
@@ -239,7 +241,7 @@ export class LogCommand extends BaseCommand {
     const prefix = depth === 0 ? '' : '└── ';
 
     console.log(
-      `${indent}${prefix}${argument.shortHash} (${argument.agentName}: ${argument.type})`
+      `${indent}${prefix}${escapeControl(argument.shortHash)} (${escapeControl(argument.agentName)}: ${argument.type})`
     );
 
     // Find and display children

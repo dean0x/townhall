@@ -92,9 +92,9 @@ export class StatusCommand extends BaseCommand {
     if (result.isErr()) return err(result.error);
     const simulation = result.value;
     this.showStatus({
-      'Simulation ID': simulation.id,
-      Topic: simulation.topic,
-      Status: simulation.status,
+      'Simulation ID': escapeControl(simulation.id),
+      Topic: escapeControl(simulation.topic),
+      Status: escapeControl(simulation.status),
       Participants: simulation.participantIds.length,
       Arguments: simulation.getArgumentCount(),
       Created: new Date(simulation.createdAt).toLocaleString(),
