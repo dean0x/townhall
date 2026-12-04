@@ -11,6 +11,16 @@ export {
   type FinalizeDecisionResult,
 } from './FinalizeDecisionHandler';
 export {
+  GetDecisionHandler,
+  type GetDecisionResult,
+} from './GetDecisionHandler';
+export { GetProposalEvaluationsHandler } from './GetProposalEvaluationsHandler';
+export {
+  GetVotingStatusHandler,
+  type GetVotingStatusResult,
+} from './GetVotingStatusHandler';
+export { ListProposalsHandler } from './ListProposalsHandler';
+export {
   RaiseObjectionHandler,
   type RaiseObjectionResult,
 } from './RaiseObjectionHandler';

@@ -125,6 +125,21 @@ export function createDecisionWriteHandlerFakes(
   return { ...fakes, agent, agentRepo, decision, proposal };
 }
 
+export function createDecisionQueryFakes() {
+  const fakes = createDecisionWriteHandlerFakes();
+  const first = fakes.proposal('Plant trees');
+  const second = fakes.proposal(
+    'Build a path',
+    AgentIdGenerator.generate(fakes.cryptoService)
+  );
+  const unlisted = fakes.proposal('Add a pond');
+  const evaluating = expectOk(
+    expectOk(fakes.decision.recordProposal(first)).recordProposal(second)
+  );
+  fakes.decisionRepo.getActive.mockResolvedValue(ok(evaluating));
+  return { ...fakes, first, second, unlisted, evaluating };
+}
+
 export function createDecisionRecordRepositoryFake<
   TId extends string,
   TRecord extends IAction<TId>,

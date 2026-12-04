@@ -19,7 +19,7 @@ import { publishAfterSave } from '../../events/decision';
 import type { IEventBus } from '../../ports/IEventBus';
 import type { ILogger } from '../../ports/ILogger';
 import type { ICommandHandler } from '../CommandBus';
-import { loadActiveDecision } from './loadActiveDecision';
+import { loadActiveDecisionForAgent } from './loadActiveDecision';
 
 export interface CastApprovalVoteResult {
   readonly simulationId: SimulationId;
@@ -45,7 +45,7 @@ export class CastApprovalVoteHandler
     command: CastApprovalVoteCommand
   ): Promise<Result<CastApprovalVoteResult, Error>> {
     const { agentId, proposalRefs } = command;
-    const active = await loadActiveDecision(
+    const active = await loadActiveDecisionForAgent(
       agentId,
       this.agentRepo,
       this.decisionRepo

@@ -11,6 +11,7 @@ export async function loadListedDecisionRecords<
   repo: Pick<IDecisionRecordRepository<TRecord, TId>, 'findByIds'>,
   ids: readonly TId[]
 ): Promise<Result<readonly TRecord[], StorageError>> {
+  if (ids.length === 0) return ok([]);
   const records = await repo.findByIds(ids);
   if (records.isErr()) return err(records.error);
   const listed: TRecord[] = [];

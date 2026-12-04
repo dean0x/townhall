@@ -21,7 +21,7 @@ import { publishAfterSave } from '../../events/decision';
 import type { IEventBus } from '../../ports/IEventBus';
 import type { ILogger } from '../../ports/ILogger';
 import type { ICommandHandler } from '../CommandBus';
-import { loadActiveDecision } from './loadActiveDecision';
+import { loadActiveDecisionForAgent } from './loadActiveDecision';
 import { loadListedDecisionRecords } from './loadListedDecisionRecords';
 
 export interface FinalizeDecisionResult {
@@ -64,7 +64,7 @@ export class FinalizeDecisionHandler
     command: FinalizeDecisionCommand
   ): Promise<Result<FinalizeDecisionResult, Error>> {
     const { agentId } = command;
-    const active = await loadActiveDecision(
+    const active = await loadActiveDecisionForAgent(
       agentId,
       this.agentRepo,
       this.decisionRepo
