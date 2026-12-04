@@ -353,19 +353,8 @@ export class DecisionSimulation
     });
   }
 
-  /**
-   * Close the vote with a proposal from this decision or with no winner.
-   * Only a participant can close a decision in `voting`.
-   * The vote must have at least one ballot and meet minimum participation.
-   * @example sim.decide({ winningProposalId: proposal.id, decidedBy: agentId })
-   */
-  public decide({
-    winningProposalId,
-    decidedBy,
-  }: {
-    readonly winningProposalId: ProposalId | null;
-    readonly decidedBy: AgentId;
-  }): UpdateResult {
+  /** Check if a participant can close the vote before the caller tallies it. */
+  public checkCanDecide(decidedBy: AgentId): Result<void, BusinessRuleError> {
     if (!canTransitionTo(this.status, DecisionStatus.DECIDED)) {
       return err(new BusinessRuleError('Only a decision in voting can close'));
     }
@@ -382,6 +371,28 @@ export class DecisionSimulation
         new BusinessRuleError('The vote has too few ballots to close')
       );
     }
+    if (
+      !this.config.votingRules.allowAbstention &&
+      ballotCount !== this.participantIds.length
+    ) {
+      return err(new BusinessRuleError('Every participant must vote to close'));
+    }
+    return ok(undefined);
+  }
+
+  /**
+   * Close the vote with a proposal from this decision or with no winner.
+   * @example sim.decide({ winningProposalId: proposal.id, decidedBy: agentId })
+   */
+  public decide({
+    winningProposalId,
+    decidedBy,
+  }: {
+    readonly winningProposalId: ProposalId | null;
+    readonly decidedBy: AgentId;
+  }): UpdateResult {
+    const eligible = this.checkCanDecide(decidedBy);
+    if (eligible.isErr()) return err(eligible.error);
     if (
       winningProposalId !== null &&
       !this.proposalIds.includes(winningProposalId)

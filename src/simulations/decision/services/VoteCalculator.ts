@@ -38,7 +38,10 @@ export class DecisionVoteCalculator {
 
   /**
    * Tally one decision. Missing evaluation counts are zero.
-   * The caller checks minimum participation before it closes the vote.
+   * Unanimity requires every cast ballot to list the proposal. The approval
+   * threshold still applies. If abstention is allowed, a missing ballot does
+   * not break unanimity. If it is not allowed, every participant must list the
+   * proposal because the decision requires all ballots before it can close.
    */
   public calculateResults({
     proposals,
@@ -82,6 +85,7 @@ export class DecisionVoteCalculator {
       if (
         canSelectWinner &&
         approvalPercentage >= rules.approvalThreshold &&
+        (!rules.requireUnanimity || approvalCount === totalVotes) &&
         ranksAhead(candidate, winner, rules.tieBreaker, evaluationCounts)
       ) {
         winner = candidate;

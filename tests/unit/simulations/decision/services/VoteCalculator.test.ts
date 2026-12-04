@@ -143,6 +143,41 @@ describe('DecisionVoteCalculator', () => {
     }
   );
 
+  it.each([
+    { requireUnanimity: true, secondApproves: true, winner: first.id },
+    { requireUnanimity: true, secondApproves: false, winner: null },
+    { requireUnanimity: false, secondApproves: false, winner: first.id },
+  ])(
+    'selects $winner with unanimity=$requireUnanimity and second approval=$secondApproves',
+    ({ requireUnanimity, secondApproves, winner }) => {
+      const result = calculator.calculateResults({
+        ...defaults,
+        ballots: [
+          ballot(alex, first.id),
+          ballot(blair, secondApproves ? first.id : second.id),
+        ],
+        rules: { ...defaults.rules, requireUnanimity },
+      });
+
+      expect(result.winningProposalId).toBe(winner);
+    }
+  );
+
+  it('still applies the approval threshold when all cast ballots agree', () => {
+    const result = calculator.calculateResults({
+      ...defaults,
+      ballots: [ballot(alex, first.id)],
+      rules: {
+        ...defaults.rules,
+        requireUnanimity: true,
+        countAbstentions: true,
+        approvalThreshold: 0.75,
+      },
+    });
+
+    expect(result.winningProposalId).toBeNull();
+  });
+
   it('selects the earlier proposal in a tie, regardless of ID and input order', () => {
     const result = calculator.calculateResults({
       ...defaults,
