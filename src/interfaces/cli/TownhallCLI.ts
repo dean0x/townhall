@@ -125,7 +125,11 @@ export class TownhallCLI {
     const showCommand = new ShowCommand(this.queryBus, this.context);
     const traceCommand = new TraceCommand(this.queryBus, this.context);
     const argumentCommand = new ArgumentCommand(this.commandBus, this.context);
-    const logCommand = new LogCommand(this.queryBus, this.context);
+    const logCommand = new LogCommand(
+      this.catalog,
+      this.queryBus,
+      this.context
+    );
     const rebuttalCommand = new RebuttalCommand(
       this.commandBus,
       this.argumentRepository,

@@ -5,47 +5,59 @@
  */
 
 import { type Command, Option } from 'commander';
+import { z } from 'zod';
+import type { GetDecisionLogResult } from '../../../application/handlers/decision/GetDecisionLogHandler';
 import type {
   ArgumentSummary,
   DebateHistoryResult,
 } from '../../../application/handlers/GetDebateHistoryHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
+import type { GetDecisionLogQuery } from '../../../application/queries/decision';
 import type { GetDebateHistoryQuery } from '../../../application/queries/GetDebateHistoryQuery';
+import type { ISimulationCatalog } from '../../../core/repositories/ISimulationCatalog';
+import { AgentIdGenerator } from '../../../core/value-objects/AgentId';
+import type { SimulationId } from '../../../core/value-objects/SimulationId';
 import {
-  type AgentId,
-  AgentIdGenerator,
-} from '../../../core/value-objects/AgentId';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+  DomainError,
+  InternalError,
+  NotFoundError,
+  ValidationError,
+} from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
-import type { ArgumentType } from '../../../simulations/debate';
+import { ArgumentType } from '../../../simulations/debate';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { escapeControl } from '../output/escape';
 
-interface LogOptions {
-  graph?: boolean;
-  agent?: string;
-  type?: ArgumentType;
-  limit?: string;
-  json?: boolean;
-}
+const argumentType = z.enum(ArgumentType);
+const logOptions = z.tuple([
+  z.strictObject({
+    graph: z.boolean().default(false),
+    agent: z.string().trim().length(36).optional(),
+    type: argumentType.optional(),
+    limit: z
+      .string()
+      .trim()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.int().min(1).max(1000))
+      .optional(),
+    json: z.boolean().default(false),
+  }),
+]);
 
-interface ValidatedLogOptions {
-  agentFilter?: AgentId;
-  typeFilter?: ArgumentType;
-  limit?: number;
-  includeRelationships: boolean;
-  jsonOutput: boolean;
-}
+type ValidatedLogOptions = GetDebateHistoryQuery & {
+  readonly jsonOutput: boolean;
+};
 
 export class LogCommand extends BaseCommand {
+  protected override readonly optionsSchema = logOptions;
+
   constructor(
+    private readonly catalog: Pick<ISimulationCatalog, 'getActiveSummary'>,
     private readonly queryBus: IQueryBus,
     context: CommandContext
   ) {
-    super(
-      'log',
-      'View debate history with various formatting options',
-      context
-    );
+    super('log', 'View simulation history', context);
   }
 
   protected setupOptions(command: Command): void {
@@ -53,83 +65,89 @@ export class LogCommand extends BaseCommand {
       .option('--graph', 'Show argument relationships as tree')
       .option('--agent <uuid>', 'Filter by specific agent')
       .addOption(
-        new Option('--type <type>', 'Filter by argument type').choices([
-          'deductive',
-          'inductive',
-          'empirical',
-        ])
+        new Option('--type <type>', 'Filter by argument type').choices(
+          argumentType.options
+        )
       )
       .option('--limit <number>', 'Limit number of entries')
       .option('--json', 'Output as JSON');
   }
 
-  protected validateOptions(
-    options: LogOptions
-  ): Result<ValidatedLogOptions, ValidationError> {
-    // Validate agent ID if provided
-    let agentFilter: AgentId | undefined;
-    if (options.agent) {
-      const agentIdResult = this.validateAgentId(options.agent);
-      if (agentIdResult.isErr()) {
-        return err(agentIdResult.error);
-      }
-      agentFilter = agentIdResult.value;
-    }
-
-    // Validate limit if provided
-    let limit: number | undefined;
-    if (options.limit) {
-      const limitResult = this.validateLimit(options.limit);
-      if (limitResult.isErr()) {
-        return err(limitResult.error);
-      }
-      limit = limitResult.value;
-    }
-
-    const validated: ValidatedLogOptions = {
-      includeRelationships: options.graph || false,
-      jsonOutput: options.json || false,
-    };
-    if (agentFilter) validated.agentFilter = agentFilter;
-    if (options.type) validated.typeFilter = options.type;
-    if (limit !== undefined) validated.limit = limit;
-
-    return ok(validated);
+  protected validateOptions([{ agent, graph, type, limit, json }]: z.infer<
+    typeof logOptions
+  >): Result<ValidatedLogOptions, ValidationError> {
+    const parsedAgent =
+      agent === undefined ? ok(undefined) : AgentIdGenerator.fromString(agent);
+    return parsedAgent.map((agentId) => ({
+      includeRelationships: graph,
+      jsonOutput: json,
+      ...(agentId === undefined ? {} : { agentFilter: agentId }),
+      ...(type === undefined ? {} : { typeFilter: type }),
+      ...(limit === undefined ? {} : { limit }),
+    }));
   }
 
   protected async execute(
+    options: ValidatedLogOptions
+  ): Promise<Result<void, DomainError>> {
+    const active = await this.catalog.getActiveSummary();
+    if (active.isErr()) {
+      return active.error instanceof NotFoundError
+        ? this.showDebate(options)
+        : err(active.error);
+    }
+    const { id, type } = active.value;
+    if (type === 'debate')
+      return this.showDebate({ ...options, simulationId: id });
+    if (type !== 'decision')
+      return err(new InternalError(`No log view for simulation type: ${type}`));
+    if (
+      options.jsonOutput ||
+      options.includeRelationships ||
+      options.agentFilter ||
+      options.typeFilter ||
+      options.limit !== undefined
+    ) {
+      return err(new ValidationError('Log options apply only to debates'));
+    }
+    return this.showDecision(id);
+  }
+
+  private async showDecision(
+    simulationId: SimulationId
+  ): Promise<Result<void, DomainError>> {
+    const result = await this.queryBus.execute<
+      GetDecisionLogQuery,
+      GetDecisionLogResult
+    >({ simulationId }, 'GetDecisionLogQuery');
+    if (result.isErr()) return err(this.toDomainError(result.error));
+
+    console.log(`Decision: ${escapeControl(result.value.topic)}`);
+    for (const { id, kind, text } of result.value.entries) {
+      console.log(
+        `[${escapeControl(id.slice(0, 7))}] ${escapeControl(kind)}: ${escapeControl(text)}`
+      );
+    }
+    return ok(undefined);
+  }
+
+  private async showDebate(
     validatedOptions: ValidatedLogOptions
   ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Retrieving debate history', {
       options: validatedOptions,
     });
-
-    // Build query
-    const query: GetDebateHistoryQuery = {
-      includeRelationships: validatedOptions.includeRelationships,
-    };
-    if (validatedOptions.agentFilter)
-      (query as Record<string, unknown>).agentFilter =
-        validatedOptions.agentFilter;
-    if (validatedOptions.typeFilter)
-      (query as Record<string, unknown>).typeFilter =
-        validatedOptions.typeFilter;
-    if (validatedOptions.limit !== undefined)
-      (query as Record<string, unknown>).limit = validatedOptions.limit;
-
+    const { jsonOutput, ...query } = validatedOptions;
     const result = await this.queryBus.execute<
       GetDebateHistoryQuery,
       DebateHistoryResult
     >(query, 'GetDebateHistoryQuery');
-
-    if (result.isErr()) {
-      return err(result.error as DomainError);
-    }
+    if (result.isErr()) return err(this.toDomainError(result.error));
 
     const history = result.value;
 
     // Display results
-    if (validatedOptions.jsonOutput) {
+    if (jsonOutput) {
       console.log(JSON.stringify(history, null, 2));
     } else {
       this.displayHistory(history, validatedOptions);
@@ -143,21 +161,10 @@ export class LogCommand extends BaseCommand {
     return ok(undefined);
   }
 
-  private validateAgentId(agentId: string): Result<AgentId, ValidationError> {
-    return AgentIdGenerator.fromString(agentId);
-  }
-
-  private validateLimit(limitStr: string): Result<number, ValidationError> {
-    const limit = parseInt(limitStr, 10);
-    if (Number.isNaN(limit) || limit < 1 || limit > 1000) {
-      return err(
-        new ValidationError(
-          'Limit must be a number between 1 and 1000',
-          'limit'
-        )
-      );
-    }
-    return ok(limit);
+  private toDomainError(error: Error): DomainError {
+    return error instanceof DomainError
+      ? error
+      : new InternalError(error.message, error);
   }
 
   private displayHistory(

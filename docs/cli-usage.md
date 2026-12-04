@@ -347,13 +347,15 @@ Options:
 
 ### townhall log
 
-View debate history.
+View the history of the active simulation.
 
 ```bash
 townhall log [options]
 ```
 
-Options:
+For a decision, `log` shows proposals, evaluations, and objections in time order. Each record has one line and a seven-character ID.
+
+Options for debates only:
 - `--graph` - Show as relationship tree
 - `--agent <uuid>` - Filter by agent
 - `--type <type>` - Filter by argument type
