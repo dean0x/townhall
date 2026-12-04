@@ -36,6 +36,7 @@ export class ListProposalsHandler
     if (decision.isErr()) return err(decision.error);
     return loadListedDecisionRecords(
       this.proposalRepo,
+      decision.value.id,
       decision.value.proposalIds
     );
   }

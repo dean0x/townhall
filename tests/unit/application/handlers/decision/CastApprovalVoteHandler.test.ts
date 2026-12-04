@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseCastApprovalVoteCommand } from '../../../../../src/application/commands/decision/CastApprovalVoteCommand';
 import { CastApprovalVoteHandler } from '../../../../../src/application/handlers/decision';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import {
@@ -10,6 +11,7 @@ import {
 import { err, ok } from '../../../../../src/shared/result';
 import {
   DecisionStatus,
+  MAX_DECISION_PROPOSALS,
   Objection,
   ObjectionSeverity,
 } from '../../../../../src/simulations/decision';
@@ -88,8 +90,43 @@ describe('CastApprovalVoteHandler', () => {
     }
   );
 
+  it('uses the ballot that the caller submitted before the agent lookup', async () => {
+    const { handler, command, first, second } = setup();
+    const pending = handler.handle(command);
+    command.proposalRefs.pop();
+    expect(expectOk(await pending).proposalIds).toEqual([first.id, second.id]);
+  });
+
+  it('rejects unreadable ballot fields and invalid voter IDs', () => {
+    const { command } = setup();
+    const closed = Proxy.revocable(command.proposalRefs, {});
+    closed.revoke();
+    for (const input of [
+      { ...command, proposalRefs: closed.proxy },
+      null,
+      {},
+      { ...command, agentId: 'invalid' },
+      { ...command, proposalRefs: command.proposalRefs[0] },
+    ]) {
+      expect(expectErr(parseCastApprovalVoteCommand(input))).toBeInstanceOf(
+        ValidationError
+      );
+    }
+  });
+
   it.each([
     { caseName: 'no references', refs: () => [], error: ValidationError },
+    {
+      caseName: 'a missing list entry',
+      refs: () => new Array<string>(1),
+      error: ValidationError,
+    },
+    {
+      caseName: 'too many references',
+      refs: ({ first }: ReturnType<typeof setup>) =>
+        Array<string>(MAX_DECISION_PROPOSALS + 1).fill(first.id),
+      error: ValidationError,
+    },
     {
       caseName: 'a short reference',
       refs: () => ['abcdef'],

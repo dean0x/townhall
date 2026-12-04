@@ -87,13 +87,7 @@ export class FinalizeDecisionHandler
     if (saved.isErr()) return err(saved.error);
 
     const result = { simulationId: decision.id, winningProposalId };
-    const cleared = await this.decisionRepo.clearActive();
-    const warning = cleared.isErr()
-      ? 'Decision saved, but the active reference could not be cleared'
-      : undefined;
-    if (warning !== undefined) {
-      this.warnAfterSave(warning, decision.id);
-    }
+    const warning = await this.clearActiveAfterSave(decision.id);
     await publishAfterSave(
       {
         eventId: `${decision.id}:DecisionFinalized`,
@@ -118,6 +112,7 @@ export class FinalizeDecisionHandler
     } = decision;
     const proposals = await loadListedDecisionRecords(
       this.proposalRepo,
+      decision.id,
       proposalIds
     );
     if (proposals.isErr()) return err(proposals.error);
@@ -126,6 +121,7 @@ export class FinalizeDecisionHandler
     if (rules.tieBreaker === 'most_evaluations') {
       const evaluations = await loadListedDecisionRecords(
         this.evaluationRepo,
+        decision.id,
         evaluationIds
       );
       if (evaluations.isErr()) return err(evaluations.error);
@@ -147,11 +143,22 @@ export class FinalizeDecisionHandler
     );
   }
 
-  private warnAfterSave(warning: string, simulationId: SimulationId): void {
+  private async clearActiveAfterSave(
+    simulationId: SimulationId
+  ): Promise<string | undefined> {
+    try {
+      const cleared = await this.decisionRepo.clearActive();
+      if (cleared.isOk()) return undefined;
+    } catch {
+      // A rejected cleanup also leaves the saved decision in place.
+    }
+    const warning =
+      'Decision saved, but the active reference could not be cleared';
     try {
       this.logger.warn(warning, { simulationId });
     } catch {
-      // The save is complete even if the logger fails.
+      // The caller still gets the warning if the logger fails.
     }
+    return warning;
   }
 }

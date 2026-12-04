@@ -3,7 +3,7 @@ import type { IAgentRepository } from '../../../core/repositories/IAgentReposito
 import type { ITimestampService } from '../../../core/services/ITimestampService';
 import type { SimulationId } from '../../../core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../core/value-objects/Timestamp';
-import { BusinessRuleError, ValidationError } from '../../../shared/errors';
+import { BusinessRuleError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import { Tokens } from '../../../shared/tokens';
 import {
@@ -11,10 +11,12 @@ import {
   DecisionStatus,
   DecisionTokens,
   type IDecisionRepository,
-  MAX_DECISION_PROPOSALS,
   type ProposalId,
 } from '../../../simulations/decision';
-import type { CastApprovalVoteCommand } from '../../commands/decision';
+import {
+  type CastApprovalVoteCommand,
+  parseCastApprovalVoteCommand,
+} from '../../commands/decision/CastApprovalVoteCommand';
 import { publishAfterSave } from '../../events/decision';
 import type { IEventBus } from '../../ports/IEventBus';
 import type { ILogger } from '../../ports/ILogger';
@@ -44,7 +46,9 @@ export class CastApprovalVoteHandler
   public async handle(
     command: CastApprovalVoteCommand
   ): Promise<Result<CastApprovalVoteResult, Error>> {
-    const { agentId, proposalRefs } = command;
+    const parsed = parseCastApprovalVoteCommand(command);
+    if (parsed.isErr()) return err(parsed.error);
+    const { agentId, proposalRefs } = parsed.value;
     const active = await loadActiveDecisionForAgent(
       agentId,
       this.agentRepo,
@@ -102,26 +106,9 @@ function resolveProposalRefs(
   decision: DecisionSimulation,
   refs: readonly string[]
 ): Result<readonly ProposalId[], Error> {
-  if (!Array.isArray(refs)) {
-    return err(
-      new ValidationError(
-        'A ballot must list proposal references in an array',
-        'proposalRefs'
-      )
-    );
-  }
-  const count = refs.length;
-  if (!Number.isInteger(count) || count < 1 || count > MAX_DECISION_PROPOSALS) {
-    return err(
-      new ValidationError(
-        `A ballot must list 1 to ${MAX_DECISION_PROPOSALS} proposal references`,
-        'proposalRefs'
-      )
-    );
-  }
   const ids: ProposalId[] = [];
-  for (let index = 0; index < count; index++) {
-    const resolved = decision.resolveProposalRef(refs[index]);
+  for (const ref of refs) {
+    const resolved = decision.resolveProposalRef(ref);
     if (resolved.isErr()) return err(resolved.error);
     ids.push(resolved.value);
   }

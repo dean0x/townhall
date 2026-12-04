@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FinalizeDecisionHandler } from '../../../../../src/application/handlers/decision';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
+import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { GenericVoteCalculator } from '../../../../../src/core/voting';
 import {
   BusinessRuleError,
@@ -297,6 +298,27 @@ describe('FinalizeDecisionHandler', () => {
     }
   );
 
+  it('does not finalize with a batch from a different decision', async () => {
+    const fixture = setup();
+    const { first, second, proposalRepo, handler, command } = fixture;
+    const simulationId = expectOk(
+      SimulationIdGenerator.fromHash('a'.repeat(64))
+    );
+    proposalRepo.findByIds.mockResolvedValue(
+      ok(
+        new Map([
+          [first.id, { ...first, simulationId }],
+          [second.id, second],
+        ])
+      )
+    );
+
+    expect(expectErr(await handler.handle(command))).toBeInstanceOf(
+      StorageError
+    );
+    expectNoFinalize(fixture);
+  });
+
   it('does not clear the active ref or publish if the save fails', async () => {
     const { handler, command, decisionRepo, eventBus } = setup();
     const failure = new StorageError('Cannot save decision', 'save');
@@ -307,27 +329,49 @@ describe('FinalizeDecisionHandler', () => {
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
-  it('returns a warning and publishes with the decided state stored if clearActive fails', async () => {
-    const { active, first, handler, command, decisionRepo, eventBus, logger } =
-      setup();
-    decisionRepo.clearActive.mockResolvedValue(
-      err(new StorageError('Cannot clear active ref', 'clearActive'))
-    );
+  it.each(['error result', 'rejected promise', 'logger failure'])(
+    'returns a warning and publishes after a successful save: %s',
+    async (scenario) => {
+      const {
+        active,
+        first,
+        handler,
+        command,
+        decisionRepo,
+        eventBus,
+        logger,
+      } = setup();
+      const failure = new StorageError(
+        'Cannot clear active ref',
+        'clearActive'
+      );
+      if (scenario === 'error result')
+        decisionRepo.clearActive.mockResolvedValue(err(failure));
+      else decisionRepo.clearActive.mockRejectedValue(failure);
+      if (scenario === 'logger failure') {
+        logger.warn.mockImplementation(() => {
+          throw new Error('Cannot log warning');
+        });
+      }
 
-    const result = expectOk(await handler.handle(command));
+      const result = expectOk(await handler.handle(command));
 
-    expect(result).toEqual({
-      simulationId: active.id,
-      winningProposalId: first.id,
-      warning: expect.any(String),
-    });
-    expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ status: DecisionStatus.DECIDED })
-    );
-    expect(decisionRepo.save).toHaveBeenCalledBefore(decisionRepo.clearActive);
-    expect(decisionRepo.clearActive).toHaveBeenCalledBefore(eventBus.publish);
-    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(result.warning, {
-      simulationId: active.id,
-    });
-  });
+      expect(result).toEqual({
+        simulationId: active.id,
+        winningProposalId: first.id,
+        warning: expect.any(String),
+      });
+      expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: DecisionStatus.DECIDED })
+      );
+      expect(decisionRepo.save).toHaveBeenCalledBefore(
+        decisionRepo.clearActive
+      );
+      expect(decisionRepo.clearActive).toHaveBeenCalledBefore(eventBus.publish);
+      expect(eventBus.publish).toHaveBeenCalledTimes(1);
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(result.warning, {
+        simulationId: active.id,
+      });
+    }
+  );
 });

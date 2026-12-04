@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ListProposalsHandler } from '../../../../../src/application/handlers/decision/ListProposalsHandler';
+import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { StorageError } from '../../../../../src/shared/errors';
 import { err, ok } from '../../../../../src/shared/result';
 import type {
@@ -58,6 +59,28 @@ describe('ListProposalsHandler', () => {
 
     expect(expectErr(await handler.handle({}))).toBeInstanceOf(StorageError);
   });
+
+  it.each(['wrong record', 'wrong decision'])(
+    'returns no proposals for a batch with the %s',
+    async (kind) => {
+      const { handler, proposalRepo, first, second } = setup();
+      const simulationId = expectOk(
+        SimulationIdGenerator.fromHash('a'.repeat(64))
+      );
+      const record =
+        kind === 'wrong record' ? first : { ...second, simulationId };
+      proposalRepo.findByIds.mockResolvedValue(
+        ok(
+          new Map([
+            [first.id, first],
+            [second.id, record],
+          ])
+        )
+      );
+
+      expect(expectErr(await handler.handle({}))).toBeInstanceOf(StorageError);
+    }
+  );
 
   it('does not read proposals if the decision lookup fails', async () => {
     const { handler, decisionRepo, proposalRepo } = setup();

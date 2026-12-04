@@ -36,16 +36,13 @@ export class GetProposalEvaluationsHandler
     if (decision.isErr()) return err(decision.error);
     const { value: sim } = decision;
     const { proposalRef } = query;
-    if (proposalRef === undefined) {
-      return loadListedDecisionRecords(this.evaluationRepo, sim.evaluationIds);
-    }
+    const loadEvaluations = () =>
+      loadListedDecisionRecords(this.evaluationRepo, sim.id, sim.evaluationIds);
+    if (proposalRef === undefined) return loadEvaluations();
 
     const proposalId = sim.resolveProposalRef(proposalRef);
     if (proposalId.isErr()) return err(proposalId.error);
-    const evaluations = await loadListedDecisionRecords(
-      this.evaluationRepo,
-      sim.evaluationIds
-    );
+    const evaluations = await loadEvaluations();
     return evaluations.map((records) =>
       records.filter((record) => record.targetProposalId === proposalId.value)
     );
