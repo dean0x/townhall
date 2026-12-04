@@ -143,18 +143,23 @@ describe('DecisionSimulation.create', () => {
     }
   );
 
-  it.each(['', '  ', 'x'.repeat(501), 'a\u0000b', 'a\u0085b', '\nPark'])(
-    'rejects invalid topic %j',
-    (topic) => {
-      const result = DecisionSimulation.create({
-        topic,
-        createdAt,
-        cryptoService,
-      });
+  it.each([
+    { label: 'zero characters', topic: '' },
+    { label: 'only spaces', topic: '  ' },
+    { label: '501 characters', topic: 'x'.repeat(501) },
+    { label: 'NUL U+0000', topic: 'a\u0000b' },
+    { label: 'DEL U+007F', topic: 'a\u007fb' },
+    { label: 'C1 U+0085', topic: 'a\u0085b' },
+    { label: 'a leading line feed', topic: '\nPark' },
+  ])('rejects a topic with $label', ({ topic }) => {
+    const result = DecisionSimulation.create({
+      topic,
+      createdAt,
+      cryptoService,
+    });
 
-      expect(expectErr(result)).toMatchObject({ field: 'topic' });
-    }
-  );
+    expect(expectErr(result)).toMatchObject({ field: 'topic' });
+  });
 
   it('returns a validation error for an incomplete config', () => {
     const result = DecisionSimulation.create({
@@ -469,24 +474,29 @@ describe('objection resolution', () => {
     expect(resolved.resolutions[0]?.note).toBe(stored);
   });
 
-  it.each(['', '   ', '\n\t', 'x'.repeat(1001), 'a\r', 'a\u009fb'])(
-    'rejects invalid note %j',
-    (note) => {
-      const sim = withProposals(1);
-      const concern = objection(proposal(sim, 0));
-      const objected = expectOk(sim.recordObjection(concern));
+  it.each([
+    { label: 'zero characters', note: '' },
+    { label: 'only spaces', note: '   ' },
+    { label: 'only a line feed and tab', note: '\n\t' },
+    { label: '1001 characters', note: 'x'.repeat(1001) },
+    { label: 'a trailing carriage return', note: 'a\r' },
+    { label: 'DEL U+007F', note: 'a\u007fb' },
+    { label: 'C1 U+009F', note: 'a\u009fb' },
+  ])('rejects a note with $label', ({ note }) => {
+    const sim = withProposals(1);
+    const concern = objection(proposal(sim, 0));
+    const objected = expectOk(sim.recordObjection(concern));
 
-      const result = objected.resolveObjection(
-        concern.id,
-        reviewer,
-        note,
-        createdAt
-      );
+    const result = objected.resolveObjection(
+      concern.id,
+      reviewer,
+      note,
+      createdAt
+    );
 
-      expect(expectErr(result)).toBeInstanceOf(ValidationError);
-      expect(objected.resolutions).toEqual([]);
-    }
-  );
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(objected.resolutions).toEqual([]);
+  });
 
   it('rejects an unrecorded objection ID', () => {
     const sim = withProposals(1);

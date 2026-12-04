@@ -12,6 +12,7 @@ const phases: ReadonlyArray<
   [DecisionStatus.EVALUATING, false, 'evaluation_period'],
   [DecisionStatus.EVALUATING, true, 'objection_resolution'],
   [DecisionStatus.VOTING, false, 'voting_period'],
+  [DecisionStatus.VOTING, true, 'voting_period'],
   [DecisionStatus.DECIDED, false, 'finalization'],
   [DecisionStatus.ABANDONED, false, null],
 ];
