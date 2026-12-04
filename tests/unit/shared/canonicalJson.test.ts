@@ -82,6 +82,38 @@ describe('canonicalJson', () => {
     expectValidationError(value);
   });
 
+  it('accepts 64 nested containers and rejects the next level', () => {
+    const nested = Array.from({ length: 64 }).reduce<unknown>(
+      (child) => [child],
+      null
+    );
+
+    expect(expectOk(canonicalJson(nested))).toBe(JSON.stringify(nested));
+    expectValidationError([nested]);
+  });
+
+  it('counts keys, members, array slots, and string length across the input', () => {
+    const key = 'record';
+    const text = 'a'.repeat(65_536 - key.length - 2);
+    const atLimit = { [key]: [text] };
+
+    expect(expectOk(canonicalJson(atLimit))).toBe(JSON.stringify(atLimit));
+    expectValidationError({ [key]: [`${text}a`] });
+  });
+
+  it('counts unused array positions and repeated values', () => {
+    const row = [null, 'x'.repeat(32_768)];
+    const sparse: unknown[] = [];
+    sparse.length = 65_537;
+
+    expectValidationError(sparse);
+    expectValidationError([row, row]);
+  });
+
+  it('counts the keys of omitted members', () => {
+    expectValidationError({ ['x'.repeat(65_536)]: undefined });
+  });
+
   it('rejects an array that reports an invalid length', () => {
     const value = new Proxy([], {
       getOwnPropertyDescriptor: () => ({
