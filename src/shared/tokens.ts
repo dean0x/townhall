@@ -25,6 +25,13 @@ import type { CheckoutSimulationHandler } from '../application/handlers/Checkout
 import type { ICommandBus } from '../application/handlers/CommandBus';
 import type { CreateArgumentHandler } from '../application/handlers/CreateArgumentHandler';
 import type { CreateCitationHandler } from '../application/handlers/CreateCitationHandler';
+import type {
+  CreateDecisionHandler,
+  RaiseObjectionHandler,
+  ResolveObjectionHandler,
+  SubmitEvaluationHandler,
+  SubmitProposalHandler,
+} from '../application/handlers/decision';
 import type { GetArgumentChainHandler } from '../application/handlers/GetArgumentChainHandler';
 import type { GetArgumentHandler } from '../application/handlers/GetArgumentHandler';
 import type { GetCitationHandler } from '../application/handlers/GetCitationHandler';
@@ -101,6 +108,21 @@ const FrameworkTokens = {
   ),
   CreateCitationHandler: createToken<CreateCitationHandler>(
     'CreateCitationHandler'
+  ),
+  DecisionCreateHandler: createToken<CreateDecisionHandler>(
+    'DecisionCreateHandler'
+  ),
+  DecisionProposeHandler: createToken<SubmitProposalHandler>(
+    'DecisionProposeHandler'
+  ),
+  DecisionEvaluateHandler: createToken<SubmitEvaluationHandler>(
+    'DecisionEvaluateHandler'
+  ),
+  DecisionObjectHandler: createToken<RaiseObjectionHandler>(
+    'DecisionObjectHandler'
+  ),
+  DecisionResolveHandler: createToken<ResolveObjectionHandler>(
+    'DecisionResolveHandler'
   ),
 
   // Query Handlers

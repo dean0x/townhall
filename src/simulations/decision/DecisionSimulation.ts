@@ -452,7 +452,8 @@ export class DecisionSimulation
     );
   }
 
-  private checkPreVote(): Result<void, BusinessRuleError> {
+  /** Check if this decision can accept actions before the vote. */
+  public checkPreVote(): Result<void, BusinessRuleError> {
     if (
       this.status !== DecisionStatus.GATHERING_PROPOSALS &&
       this.status !== DecisionStatus.EVALUATING
