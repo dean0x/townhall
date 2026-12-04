@@ -49,13 +49,15 @@ container.register(Tokens.SimulationTypeRegistry.symbol, {
 
 Use one `refs/HEAD` per repository for all simulation types. Save the new simulation before you update HEAD. After the update succeeds, the new simulation becomes active. The previous simulation stays in storage.
 
-HEAD holds one lowercase SHA-256 ID. The reader accepts whitespace around the ID and a maximum file size of 1 KiB. A checkout replaces the complete reference. A missing reference or record returns `NotFoundError`. An invalid reference or record returns `StorageError`.
+HEAD holds one lowercase SHA-256 ID. The reader accepts whitespace around the ID and a maximum file size of 1 KiB. A checkout replaces the complete reference. To clear HEAD, pass the expected ID. The clear leaves HEAD unchanged if the ID differs. A missing reference or record returns `NotFoundError` on lookup. An invalid reference or record returns `StorageError`.
 
 If a type-specific lookup finds a different simulation type, return `SimulationTypeMismatchError` with `expectedType` and `actualType`. Both repository interfaces declare this error for `findById` and `getActive`. The debate file repository rejects decision records.
 
 ### 3. Typed Stored Simulations
 
-Use an explicit `type` field in stored simulation records. The debate writer sets `type` to `debate`. A record with no `type` field uses the debate format.
+Use an explicit `type` field in stored simulation records. The debate writer sets `type` to `debate`. A record with no `type` field uses the debate format. The stored decision has no debate fields. An older Townhall cannot read it as a debate.
+
+Store decision records through `ObjectStorage` in `proposals`, `evaluations`, and `objections`. Use exclusive writes for these records. Recompute each record ID on load and reject a mismatch. Read records in batches of 32. A save does not replace a stored decision with status `decided` or `abandoned`.
 
 ### 4. Decision Use Cases
 
