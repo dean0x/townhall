@@ -52,6 +52,15 @@ describe('Proposal.create', () => {
     expect(proposal.title).toBe(title);
   });
 
+  it.each([
+    ['emoji', '\u{1F600}'.repeat(200)],
+    ['base letters and combining marks', 'é'.repeat(100)],
+  ])('accepts a title of 200 code points with %s', (_name, title) => {
+    const result = Proposal.create({ ...params, title: ` ${title} ` }, crypto);
+
+    expect(result).toHaveProperty('value.title', title);
+  });
+
   it.each([1, 10_000])('accepts trimmed content of length %i', (length) => {
     const textContent = 'x'.repeat(length);
     const proposal = expectOk(
@@ -70,9 +79,30 @@ describe('Proposal.create', () => {
     expect(proposal.category).toBe(category);
   });
 
-  it.each([
+  it.each<[string, keyof typeof params, unknown]>([
+    ['absent simulation ID', 'simulationId', undefined],
+    ['null simulation ID', 'simulationId', null],
+    ['numeric simulation ID', 'simulationId', 123],
+    ['object simulation ID', 'simulationId', {}],
+    ['malformed simulation ID', 'simulationId', 'abcd'],
+    ['absent agent ID', 'agentId', undefined],
+    ['null agent ID', 'agentId', null],
+    ['numeric agent ID', 'agentId', 123],
+    ['object agent ID', 'agentId', {}],
+    ['malformed agent ID', 'agentId', 'not-a-uuid'],
+    ['absent timestamp', 'timestamp', undefined],
+    ['null timestamp', 'timestamp', null],
+    ['numeric timestamp', 'timestamp', 123],
+    ['object timestamp', 'timestamp', {}],
+    ['malformed timestamp', 'timestamp', '2026-12-04'],
     ['empty title', 'title', ' '],
     ['long title', 'title', 'x'.repeat(201)],
+    ['title with 201 emoji', 'title', '\u{1F600}'.repeat(201)],
+    [
+      'title with 201 code points from base letters and combining marks',
+      'title',
+      `${'é'.repeat(100)}e`,
+    ],
     ['title with trailing tab', 'title', 'Pilot\t'],
     ['title with C1 control', 'title', 'Pi\u0085lot'],
     ['empty content', 'textContent', '\t\n '],
@@ -85,13 +115,19 @@ describe('Proposal.create', () => {
     ['category with leading newline', 'category', '\nOperations'],
     ['category with C1 control', 'category', 'Oper\u0085ations'],
   ])('returns a validation error for %s', (_name, field, value) => {
+    const input =
+      value === undefined
+        ? Object.fromEntries(
+            Object.entries(params).filter(([key]) => key !== field)
+          )
+        : { ...params, [field]: value };
     const result = callWithUncheckedArgs(Proposal.create, Proposal, [
-      { ...params, [field]: value },
+      input,
       crypto,
     ]);
 
+    expect(result).toHaveProperty('error.field', field);
     expect(expectErr(result)).toBeInstanceOf(ValidationError);
-    expect(expectErr(result).field).toBe(field);
   });
 
   it('hashes the sorted, normalized identity regardless of input key order', () => {

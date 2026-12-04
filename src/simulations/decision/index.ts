@@ -1,3 +1,4 @@
+/** Decision entities and their input fields, action types, and enums. */
 export {
   type CreateEvaluationParams,
   type CreateObjectionParams,
@@ -11,7 +12,11 @@ export {
   PROPOSAL_ACTION_TYPE,
   Proposal,
 } from './entities';
+
+/** Dependency injection tokens for decision simulations. */
 export { DecisionTokens } from './tokens';
+
+/** Decision status values and checks, and action ID types and factories. */
 export {
   canTransitionTo,
   DECISION_STATUSES,

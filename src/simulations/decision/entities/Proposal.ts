@@ -15,8 +15,10 @@ import {
   normalizeDecisionText,
 } from './actionFields';
 
+/** Action type for a proposal. */
 export const PROPOSAL_ACTION_TYPE = 'proposal';
 
+/** Input fields for a new proposal. */
 export interface CreateProposalParams extends DecisionActionParams {
   readonly title: string;
   readonly category?: string;
@@ -45,7 +47,9 @@ export class Proposal implements IAction<ProposalId> {
   }
 
   /**
-   * Validate the text and derive the proposal ID from its normalized fields.
+   * Create a proposal and derive its ID from its normalized fields.
+   * The trimmed title, text, and optional category allow 1–200, 1–10,000,
+   * and 1–50 Unicode code points, respectively.
    *
    * @example
    * const result = Proposal.create({

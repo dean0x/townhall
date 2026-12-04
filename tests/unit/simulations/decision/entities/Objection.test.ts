@@ -59,20 +59,46 @@ describe('Objection.create', () => {
     expect(objection.textContent).toBe(textContent);
   });
 
-  it.each([
+  it.each<[string, keyof typeof params, unknown]>([
+    ['absent simulation ID', 'simulationId', undefined],
+    ['null simulation ID', 'simulationId', null],
+    ['numeric simulation ID', 'simulationId', 123],
+    ['object simulation ID', 'simulationId', {}],
+    ['malformed simulation ID', 'simulationId', 'abcd'],
+    ['absent agent ID', 'agentId', undefined],
+    ['null agent ID', 'agentId', null],
+    ['numeric agent ID', 'agentId', 123],
+    ['object agent ID', 'agentId', {}],
+    ['malformed agent ID', 'agentId', 'not-a-uuid'],
+    ['absent timestamp', 'timestamp', undefined],
+    ['null timestamp', 'timestamp', null],
+    ['numeric timestamp', 'timestamp', 123],
+    ['object timestamp', 'timestamp', {}],
+    ['malformed timestamp', 'timestamp', '2026-12-04'],
+    ['absent target proposal ID', 'targetProposalId', undefined],
+    ['null target proposal ID', 'targetProposalId', null],
+    ['numeric target proposal ID', 'targetProposalId', 123],
+    ['object target proposal ID', 'targetProposalId', {}],
+    ['malformed target proposal ID', 'targetProposalId', 'abcd'],
     ['empty content', 'textContent', '\t\n '],
     ['long content', 'textContent', 'x'.repeat(10_001)],
     ['content with trailing carriage return', 'textContent', 'Cost.\r'],
     ['content with C1 control', 'textContent', 'Cost\u0085.'],
     ['invalid severity', 'severity', 'warning'],
   ])('returns a validation error for %s', (_name, field, value) => {
+    const input =
+      value === undefined
+        ? Object.fromEntries(
+            Object.entries(params).filter(([key]) => key !== field)
+          )
+        : { ...params, [field]: value };
     const result = callWithUncheckedArgs(Objection.create, Objection, [
-      { ...params, [field]: value },
+      input,
       crypto,
     ]);
 
+    expect(result).toHaveProperty('error.field', field);
     expect(expectErr(result)).toBeInstanceOf(ValidationError);
-    expect(expectErr(result).field).toBe(field);
   });
 
   it('hashes only the sorted, normalized identity regardless of input key order', () => {

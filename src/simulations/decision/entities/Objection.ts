@@ -14,10 +14,13 @@ import {
   createDecisionActionId,
   type DecisionActionParams,
   normalizeDecisionText,
+  validateDecisionIdentityField,
 } from './actionFields';
 
+/** Action type for an objection. */
 export const OBJECTION_ACTION_TYPE = 'objection';
 
+/** Severity levels for an objection. */
 export enum ObjectionSeverity {
   BLOCKING = 'blocking',
   CONCERN = 'concern',
@@ -25,6 +28,7 @@ export enum ObjectionSeverity {
 
 const severities = Object.values(ObjectionSeverity);
 
+/** Input fields for a new objection. */
 export interface CreateObjectionParams extends DecisionActionParams {
   readonly targetProposalId: ProposalId;
   readonly severity: ObjectionSeverity;
@@ -53,7 +57,8 @@ export class Objection implements IAction<ObjectionId> {
   }
 
   /**
-   * Validate the content and severity. The agent can object to their own proposal.
+   * Create an objection with 1 to 10,000 Unicode code points in the trimmed text.
+   * An agent can object to their own proposal.
    *
    * @example
    * const result = Objection.create({
@@ -72,6 +77,11 @@ export class Objection implements IAction<ObjectionId> {
     }
     const text = normalizeDecisionText(params.textContent, 'textContent');
     if (text.isErr()) return propagateError(text);
+    const target = validateDecisionIdentityField(
+      targetProposalId,
+      'targetProposalId'
+    );
+    if (target.isErr()) return propagateError(target);
 
     return createDecisionActionId(
       {

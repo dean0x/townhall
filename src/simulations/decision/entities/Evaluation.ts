@@ -14,10 +14,13 @@ import {
   createDecisionActionId,
   type DecisionActionParams,
   normalizeDecisionText,
+  validateDecisionIdentityField,
 } from './actionFields';
 
+/** Action type for an evaluation. */
 export const EVALUATION_ACTION_TYPE = 'evaluation';
 
+/** Stances an agent can take in an evaluation. */
 export enum EvaluationSentiment {
   SUPPORTIVE = 'supportive',
   CRITICAL = 'critical',
@@ -26,6 +29,7 @@ export enum EvaluationSentiment {
 
 const sentiments = Object.values(EvaluationSentiment);
 
+/** Input fields for a new evaluation. */
 export interface CreateEvaluationParams extends DecisionActionParams {
   readonly targetProposalId: ProposalId;
   readonly sentiment: EvaluationSentiment;
@@ -54,7 +58,8 @@ export class Evaluation implements IAction<EvaluationId> {
   }
 
   /**
-   * Validate the content and sentiment. The agent can assess their own proposal.
+   * Create an evaluation with 1 to 10,000 Unicode code points in the trimmed text.
+   * An agent can assess their own proposal.
    *
    * @example
    * const result = Evaluation.create({
@@ -75,6 +80,11 @@ export class Evaluation implements IAction<EvaluationId> {
     }
     const text = normalizeDecisionText(params.textContent, 'textContent');
     if (text.isErr()) return propagateError(text);
+    const target = validateDecisionIdentityField(
+      targetProposalId,
+      'targetProposalId'
+    );
+    if (target.isErr()) return propagateError(target);
 
     return createDecisionActionId(
       {
