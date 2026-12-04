@@ -214,14 +214,17 @@ export class FileSimulationRepository implements IDebateRepository {
     }
 
     // PERFORMANCE: Fetch all simulations in parallel instead of sequentially
-    const retrievePromises = listResult.value.map((id) =>
-      this.storage.retrieve('simulations', id)
-    );
+    const retrievePromises = listResult.value
+      .filter((id) => this.storage.validateId(id).isOk())
+      .map((id) => this.storage.retrieve('simulations', id));
     const results = await Promise.all(retrievePromises);
 
     const simulations: DebateSimulation[] = [];
     for (const simResult of results) {
-      if (simResult.isErr()) return err(simResult.error);
+      if (simResult.isErr()) {
+        if (simResult.error.operation === 'not_found') continue;
+        return err(simResult.error);
+      }
       const { id, data } = simResult.value;
       const simulation = this.deserializeSimulation(id, data);
       if (simulation.isErr()) {

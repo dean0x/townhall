@@ -11,6 +11,7 @@ import {
   type ValidationError,
 } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
+import { escapeControlChars } from '../../../shared/text';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
@@ -42,14 +43,16 @@ export class ListCommand extends BaseCommand {
       activeResult.isErr() &&
       !(activeResult.error instanceof NotFoundError)
     ) {
-      return err(activeResult.error);
+      console.warn(
+        `Warning: ${escapeControlChars(activeResult.error.message)}`
+      );
     }
     const activeId = activeResult.isOk() ? activeResult.value.id : null;
 
     // Get all simulations
     const listResult = await this.simulationRepo.listAll();
     if (listResult.isErr()) {
-      return err(listResult.error as DomainError);
+      return err(listResult.error);
     }
 
     const simulations = listResult.value;

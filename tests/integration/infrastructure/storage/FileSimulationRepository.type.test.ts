@@ -1,7 +1,14 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VoteToCloseHandler } from '../../../../src/application/handlers/VoteToCloseHandler';
 import { Agent } from '../../../../src/core/entities/Agent';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
@@ -157,6 +164,63 @@ describe('FileSimulationRepository stored types', () => {
     expect(
       expectOk(await repository.listAll()).map((debate) => debate.id)
     ).toEqual([id]);
+  });
+
+  it('lists debates when a stray file name is not a storage ID', async () => {
+    expectOk(await storage.store('simulations', legacyDebate));
+    const stray = join(basePath, 'objects', 'simulations', `${id} copy.json`);
+    await writeFile(stray, '{');
+
+    const result = await repository.listAll();
+
+    expect(result.isOk() && result.value.map((debate) => debate.id)).toEqual([
+      id,
+    ]);
+  });
+
+  it('lists the other debates when a record disappears after enumeration', async () => {
+    const other = 'b'.repeat(64);
+    expectOk(await storage.store('simulations', legacyDebate));
+    expectOk(
+      await storage.store('simulations', { ...legacyDebate, id: other })
+    );
+    const list = storage.list.bind(storage);
+    const gone = join(basePath, 'objects', 'simulations', `${other}.json`);
+    vi.spyOn(storage, 'list').mockImplementationOnce(async (type) => {
+      const result = await list(type);
+      await unlink(gone);
+      return result;
+    });
+
+    const result = await repository.listAll();
+
+    expect(result.isOk() && result.value.map((debate) => debate.id)).toEqual([
+      id,
+    ]);
+  });
+
+  it('returns a storage error for damaged JSON at a valid ID', async () => {
+    const other = 'b'.repeat(64);
+    expectOk(await storage.store('simulations', legacyDebate));
+    await writeFile(
+      join(basePath, 'objects', 'simulations', `${other}.json`),
+      '{'
+    );
+
+    expect(expectErr(await repository.listAll())).toBeInstanceOf(StorageError);
+  });
+
+  it('returns a storage error for a record with an unknown type', async () => {
+    expectOk(await storage.store('simulations', legacyDebate));
+    expectOk(
+      await storage.store('simulations', {
+        ...legacyDebate,
+        id: 'b'.repeat(64),
+        type: 'unknown',
+      })
+    );
+
+    expect(expectErr(await repository.listAll())).toBeInstanceOf(StorageError);
   });
 
   it('distinguishes a malformed requested ID from an unreadable record', async () => {

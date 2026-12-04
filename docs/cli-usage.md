@@ -373,7 +373,10 @@ Arguments:
 
 ### townhall list
 
-List all simulations.
+List stored debates. The `*` mark identifies the active debate.
+If a decision is active or the active lookup gives a storage error, the command shows a warning and omits the mark.
+If HEAD is absent, the command omits the mark without a warning.
+If a record with a valid storage ID is damaged or has an unknown type, the command reports a storage error.
 
 ```bash
 townhall list
