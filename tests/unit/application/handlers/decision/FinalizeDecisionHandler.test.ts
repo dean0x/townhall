@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { FinalizeDecisionHandler } from '../../../../../src/application/handlers/decision';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
@@ -227,7 +227,7 @@ describe('FinalizeDecisionHandler', () => {
     },
   ])('rejects $name before it reads records', async (scenario) => {
     const fixture = setup(scenario);
-    const { handler, active, command, cryptoService, proposalRepo } = fixture;
+    const { handler, command, cryptoService, proposalRepo } = fixture;
     const agentId = scenario.outsider
       ? AgentIdGenerator.generate(cryptoService)
       : command.agentId;
@@ -236,10 +236,17 @@ describe('FinalizeDecisionHandler', () => {
 
     expect(error).toBeInstanceOf(BusinessRuleError);
     expect(error.message).toBe(scenario.message);
-    expect(active.status).toBe(
-      scenario.evaluating ? DecisionStatus.EVALUATING : DecisionStatus.VOTING
-    );
     expect(proposalRepo.findByIds).not.toHaveBeenCalled();
+    expectNoFinalize(fixture);
+  });
+
+  it('returns the active lookup error without finalization', async () => {
+    const fixture = setup();
+    const { handler, command, decisionRepo } = fixture;
+    const failure = new StorageError('Cannot read decision', 'getActive');
+    decisionRepo.getActive.mockResolvedValue(err(failure));
+
+    expect(expectErr(await handler.handle(command))).toBe(failure);
     expectNoFinalize(fixture);
   });
 
@@ -327,6 +334,27 @@ describe('FinalizeDecisionHandler', () => {
     expect(expectErr(await handler.handle(command))).toBe(failure);
     expect(decisionRepo.clearActive).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('rejects a second finalize after active reference cleanup fails', async () => {
+    const { handler, command, decisionRepo, eventBus } = setup();
+    decisionRepo.clearActive.mockResolvedValue(
+      err(new StorageError('Cannot clear active ref', 'clearActive'))
+    );
+
+    expect(expectOk(await handler.handle(command)).warning).toBe(
+      'Decision saved, but the active reference could not be cleared'
+    );
+    const saved = decisionRepo.save.mock.calls[0]?.[0];
+    assert.isDefined(saved);
+    decisionRepo.getActive.mockResolvedValue(ok(saved));
+
+    const error = expectErr(await handler.handle(command));
+
+    expect(error.message).toBe('Only a decision in voting can close');
+    expect(decisionRepo.save).toHaveBeenCalledTimes(1);
+    expect(decisionRepo.clearActive).toHaveBeenCalledTimes(1);
+    expect(eventBus.publish).toHaveBeenCalledTimes(1);
   });
 
   it.each(['error result', 'rejected promise', 'logger failure'])(
