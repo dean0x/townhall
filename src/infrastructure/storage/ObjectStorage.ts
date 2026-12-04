@@ -4,8 +4,9 @@
  * Rationale: Immutable, content-addressed storage for debate data
  */
 
-import { createHash } from 'node:crypto';
-import { promises as fs, constants as fsConstants } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import type { FileHandle } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { injectable } from 'tsyringe';
 import { StorageError } from '../../shared/errors';
@@ -14,13 +15,8 @@ import { hasErrorCode } from './NodeSystemError';
 
 export interface StoreOptions {
   /**
-   * If true, fail if the object already exists (TOCTOU-safe)
-   * Uses atomic O_CREAT | O_EXCL file flags
-   *
-   * When exclusive=true:
-   * - Returns StorageError with operation='conflict' if the object already exists
-   * - Uses atomic O_CREAT | O_EXCL flags to prevent TOCTOU race conditions
-   * - Ensures exactly one writer succeeds in concurrent scenarios
+   * Publish only if the object does not exist.
+   * Return a StorageError with operation='conflict' if the object exists.
    */
   exclusive?: boolean;
 }
@@ -57,7 +53,13 @@ export class ObjectStorage {
     'prototype',
   ]);
 
-  constructor(basePath: string = '.townhall') {
+  constructor(
+    basePath: string = '.townhall',
+    private readonly writeContent: (
+      file: FileHandle,
+      content: string
+    ) => Promise<void> = (file, content) => file.writeFile(content, 'utf8')
+  ) {
     this.basePath = resolve(basePath);
   }
 
@@ -277,33 +279,30 @@ export class ObjectStorage {
         return err(pathValidation.error);
       }
 
-      // SECURITY: Use atomic file operations when exclusive mode requested
-      // O_CREAT | O_EXCL ensures atomic create-if-not-exists (prevents TOCTOU)
-      if (options?.exclusive) {
+      const next = join(objectDir, `.object-${randomUUID()}.tmp`);
+      const file = await fs.open(next, 'wx', 0o600);
+      try {
         try {
-          const fileHandle = await fs.open(
-            filePath,
-            fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
-            0o600
-          );
-          try {
-            await fileHandle.writeFile(finalContent, { encoding: 'utf8' });
-          } finally {
-            await fileHandle.close();
-          }
-        } catch (error) {
-          if (hasErrorCode(error, 'EEXIST')) {
-            return err(new StorageError('Object already exists', 'conflict'));
-          }
-          throw error;
+          await this.writeContent(file, finalContent);
+          await file.sync();
+        } finally {
+          await file.close();
         }
-      } else {
-        // Default: overwrite existing (safe for content-addressed storage)
-        // Rationale: Filename is derived from content hash, so identical content = identical file (idempotent)
-        await fs.writeFile(filePath, finalContent, {
-          encoding: 'utf8',
-          mode: 0o600,
-        });
+
+        if (options?.exclusive) {
+          try {
+            await fs.link(next, filePath);
+          } catch (error) {
+            if (hasErrorCode(error, 'EEXIST')) {
+              return err(new StorageError('Object already exists', 'conflict'));
+            }
+            throw error;
+          }
+        } else {
+          await fs.rename(next, filePath);
+        }
+      } finally {
+        await fs.rm(next, { force: true });
       }
 
       return ok(id);
