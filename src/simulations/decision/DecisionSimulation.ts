@@ -353,6 +353,8 @@ export class DecisionSimulation
 
   /**
    * Close the vote with a proposal from this decision or with no winner.
+   * Only a participant can close a decision in `voting`.
+   * The vote must have at least one ballot and meet minimum participation.
    * @example sim.decide({ winningProposalId: proposal.id, decidedBy: agentId })
    */
   public decide({
@@ -367,6 +369,16 @@ export class DecisionSimulation
     }
     if (!this.participantIds.includes(decidedBy)) {
       return err(new BusinessRuleError('Only a participant can decide'));
+    }
+    const ballotCount = this.ballots.length;
+    if (
+      ballotCount === 0 ||
+      ballotCount / this.participantIds.length <
+        this.config.votingRules.minimumParticipation
+    ) {
+      return err(
+        new BusinessRuleError('The vote has too few ballots to close')
+      );
     }
     if (
       winningProposalId !== null &&

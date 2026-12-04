@@ -104,6 +104,20 @@ function create(config?: unknown) {
   );
 }
 
+function recordApproval(
+  sim: DecisionSimulation,
+  proposalId: Proposal['id'],
+  agentId = author
+) {
+  return expectOk(
+    sim.recordBallot({
+      agentId,
+      proposalIds: [proposalId],
+      timestamp: createdAt,
+    })
+  );
+}
+
 describe('DecisionSimulation.create', () => {
   it('returns a frozen decision with a typed ID based on the trimmed topic', () => {
     const result = DecisionSimulation.create({
@@ -400,8 +414,9 @@ describe('decision transitions', () => {
   it('rejects abandon from decided and keeps the decision unchanged', () => {
     const voting = expectOk(withProposals(2).transitionToVoting());
     const winner = proposal(voting, 0).id;
+    const recorded = recordApproval(voting, winner);
     const decided = expectOk(
-      voting.decide({ winningProposalId: winner, decidedBy: author })
+      recorded.decide({ winningProposalId: winner, decidedBy: author })
     );
 
     expect(expectErr(decided.abandon())).toBeInstanceOf(BusinessRuleError);
@@ -435,15 +450,16 @@ describe('recordBallot', () => {
   it('rejects ballots outside voting and leaves the state unchanged', () => {
     const evaluating = withProposals(2);
     const voting = expectOk(evaluating.transitionToVoting());
-    const decided = expectOk(
-      voting.decide({ winningProposalId: null, decidedBy: author })
-    );
-    const abandoned = expectOk(voting.abandon());
     const input = {
       agentId: author,
       proposalIds: [proposal(voting, 0).id],
       timestamp: createdAt,
     };
+    const recorded = expectOk(voting.recordBallot(input));
+    const decided = expectOk(
+      recorded.decide({ winningProposalId: null, decidedBy: author })
+    );
+    const abandoned = expectOk(voting.abandon());
 
     for (const sim of [create(), evaluating, decided, abandoned]) {
       const state = { ...sim };
@@ -491,12 +507,31 @@ describe('recordBallot', () => {
 });
 
 describe('decide', () => {
+  function startVote(participantCount: number, minimumParticipation: number) {
+    const config = {
+      ...DEFAULT_DECISION_CONFIG,
+      votingRules: {
+        ...DEFAULT_DECISION_CONFIG.votingRules,
+        minimumParticipation,
+      },
+    };
+    let sim = withProposals(2, create(config));
+    for (let index = 1; index < participantCount; index++) {
+      sim = expectOk(
+        sim.recordProposal(proposal(sim, index + 1, agent(index)))
+      );
+    }
+    return expectOk(sim.transitionToVoting());
+  }
+
   it.each([true, false])('closes voting with a winner: %s', (hasWinner) => {
     const voting = expectOk(withProposals(2).transitionToVoting());
-    const winningProposalId = hasWinner ? proposal(voting, 0).id : null;
+    const approvedProposalId = proposal(voting, 0).id;
+    const recorded = recordApproval(voting, approvedProposalId);
+    const winningProposalId = hasWinner ? approvedProposalId : null;
 
     const decided = expectOk(
-      voting.decide({ winningProposalId, decidedBy: author })
+      recorded.decide({ winningProposalId, decidedBy: author })
     );
 
     expect(decided).toMatchObject({
@@ -505,23 +540,71 @@ describe('decide', () => {
       decidedBy: author,
     });
     expect(Object.isFrozen(decided)).toBe(true);
-    expect(voting).toMatchObject({
+    expect(recorded).toMatchObject({
       status: DecisionStatus.VOTING,
-      ballots: [],
+      ballots: [{ agentId: author, proposalIds: [approvedProposalId] }],
       winningProposalId: null,
       decidedBy: null,
     });
+  });
+
+  it('rejects a close with no ballots even if minimum participation is zero', () => {
+    const voting = startVote(1, 0);
+
+    const result = voting.decide({
+      winningProposalId: null,
+      decidedBy: author,
+    });
+
+    expect(result.isErr()).toBe(true);
+    expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+    expect(voting.status).toBe(DecisionStatus.VOTING);
+  });
+
+  it('rejects a close with one ballot from three participants at a minimum of 0.5', () => {
+    const voting = startVote(3, 0.5);
+    const winner = proposal(voting, 0).id;
+    const recorded = recordApproval(voting, winner);
+
+    const result = recorded.decide({
+      winningProposalId: winner,
+      decidedBy: author,
+    });
+
+    expect(result.isErr()).toBe(true);
+    expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+    expect(recorded.status).toBe(DecisionStatus.VOTING);
+  });
+
+  it('closes with two ballots from four participants at a minimum of 0.5', () => {
+    const voting = startVote(4, 0.5);
+    const winner = proposal(voting, 0).id;
+    const recorded = recordApproval(
+      recordApproval(voting, winner),
+      winner,
+      reviewer
+    );
+
+    const result = recorded.decide({
+      winningProposalId: winner,
+      decidedBy: author,
+    });
+
+    expect(expectOk(result).status).toBe(DecisionStatus.DECIDED);
   });
 
   it('rejects a decision outside voting', () => {
     const evaluating = withProposals(2);
     const abandoned = expectOk(evaluating.abandon());
     const voting = expectOk(evaluating.transitionToVoting());
+    const recorded = recordApproval(voting, proposal(voting, 0).id);
     const input = { winningProposalId: null, decidedBy: author };
-    const decided = expectOk(voting.decide(input));
+    const decided = expectOk(recorded.decide(input));
 
     for (const sim of [create(), evaluating, abandoned, decided]) {
-      expect(expectErr(sim.decide(input))).toBeInstanceOf(BusinessRuleError);
+      const error = expectErr(sim.decide(input));
+      expect(error).toBeInstanceOf(BusinessRuleError);
+      expect(error.message).toBe('Only a decision in voting can close');
     }
   });
 
@@ -533,14 +616,17 @@ describe('decide', () => {
       decidedBy: reviewer,
     });
 
-    expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+    const error = expectErr(result);
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe('Only a participant can decide');
   });
 
   it('rejects a winner that is not a proposal of the decision', () => {
     const voting = expectOk(withProposals(2).transitionToVoting());
+    const recorded = recordApproval(voting, proposal(voting, 0).id);
     const winningProposalId = proposal(voting, 3).id;
 
-    const result = voting.decide({ winningProposalId, decidedBy: author });
+    const result = recorded.decide({ winningProposalId, decidedBy: author });
 
     expect(expectErr(result)).toBeInstanceOf(ValidationError);
   });
