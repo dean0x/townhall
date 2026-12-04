@@ -1,6 +1,6 @@
 /**
  * SimulationId value object
- * Unique identifier for debate simulations using content addressing
+ * Unique identifier for simulations with content addressing.
  *
  * ARCHITECTURE: Core value object with injected crypto dependency
  * Pattern: Service injection into static factory method
@@ -8,11 +8,35 @@
  */
 
 import { ValidationError } from '../../shared/errors';
-import { err, ok, type Result } from '../../shared/result';
+import { err, ok, type Result, tryCatch } from '../../shared/result';
 import type { Brand } from '../../shared/types';
 import type { ICryptoService } from '../services/ICryptoService';
+import type { SimulationTypeName } from '../simulation/SimulationType';
 
 export type SimulationId = Brand<string, 'SimulationId'>;
+
+function hashContent(
+  content: () => string,
+  cryptoService: Pick<ICryptoService, 'hash'>
+): Result<string, ValidationError> {
+  return tryCatch(
+    () => cryptoService.hash(content(), 'sha256'),
+    () =>
+      new ValidationError(
+        'Failed to generate simulation ID hash',
+        'simulationId'
+      )
+  );
+}
+
+function fromHash(hash: string): Result<SimulationId, ValidationError> {
+  if (!/^[a-f0-9]{64}$/i.test(hash)) {
+    return err(
+      new ValidationError('Invalid SHA-256 hash format', 'simulationId')
+    );
+  }
+  return ok(hash as SimulationId);
+}
 
 export const SimulationIdGenerator = Object.freeze({
   fromTopicAndTimestamp(
@@ -20,34 +44,26 @@ export const SimulationIdGenerator = Object.freeze({
     timestamp: string,
     cryptoService: ICryptoService
   ): Result<SimulationId, ValidationError> {
-    try {
-      const content = `${topic}:${timestamp}`;
-      const hash = cryptoService.hash(content, 'sha256');
-      return ok(hash as SimulationId);
-    } catch {
-      return err(
-        new ValidationError(
-          'Failed to generate simulation ID hash',
-          'simulationId'
-        )
-      );
-    }
+    return hashContent(() => `${topic}:${timestamp}`, cryptoService).map(
+      (hash) => hash as SimulationId
+    );
   },
 
-  fromHash(hash: string): Result<SimulationId, ValidationError> {
-    if (!isValidHash(hash)) {
-      return err(
-        new ValidationError('Invalid SHA-256 hash format', 'simulationId')
-      );
-    }
-    return ok(hash as SimulationId);
+  fromTypedTopicAndTimestamp(
+    type: SimulationTypeName,
+    topic: string,
+    timestamp: string,
+    cryptoService: Pick<ICryptoService, 'hash'>
+  ): Result<SimulationId, ValidationError> {
+    return hashContent(
+      () => `${type}:${topic}:${timestamp}`,
+      cryptoService
+    ).andThen(fromHash);
   },
+
+  fromHash,
 
   getShortHash(id: SimulationId, length: number = 7): string {
     return id.slice(0, length);
   },
 });
-
-function isValidHash(value: string): boolean {
-  return /^[a-f0-9]{64}$/i.test(value);
-}
