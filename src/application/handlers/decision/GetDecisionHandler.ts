@@ -23,6 +23,8 @@ export interface GetDecisionResult {
   readonly participantCount: number;
   readonly proposalCount: number;
   readonly evaluationCount: number;
+  readonly openBlockingObjectionCount: number;
+  readonly ballotCount: number;
   readonly winningProposalId: ProposalId | null;
 }
 
@@ -51,6 +53,8 @@ export class GetDecisionHandler
       participantCount: sim.participantIds.length,
       proposalCount: sim.proposalIds.length,
       evaluationCount: sim.evaluationIds.length,
+      openBlockingObjectionCount: sim.countOpenBlockingObjections(),
+      ballotCount: sim.ballots.length,
       winningProposalId: sim.winningProposalId,
     }));
   }
