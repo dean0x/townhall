@@ -1,3 +1,4 @@
+import * as fs from 'node:fs/promises';
 import {
   mkdir,
   mkdtemp,
@@ -9,13 +10,17 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { ActiveSimulationRef } from '../../../../src/infrastructure/storage/ActiveSimulationRef';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { NotFoundError, StorageError } from '../../../../src/shared/errors';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
+
+vi.mock(import('node:fs/promises'), { spy: true });
+
+const actualFs = await vi.importActual<typeof fs>('node:fs/promises');
 
 describe('Active simulation reference', () => {
   let basePath: string;
@@ -30,6 +35,7 @@ describe('Active simulation reference', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await rm(basePath, { recursive: true, force: true });
   });
 
@@ -134,6 +140,93 @@ describe('Active simulation reference', () => {
 
     expectOk(await repository.clearActive(a));
     expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(b);
+  });
+
+  it.each([false, true])(
+    'keeps a newer active reference during a clear (second update: %s)',
+    async (secondUpdate) => {
+      const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      const b = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+      const c = expectOk(SimulationIdGenerator.fromHash('c'.repeat(64)));
+      expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));
+      vi.mocked(fs.open).mockImplementationOnce(async (...args) => {
+        const file = await actualFs.open(...args);
+        const close = file.close.bind(file);
+        vi.spyOn(file, 'close').mockImplementationOnce(async () => {
+          await close();
+          expectOk(await ActiveSimulationRef.write(basePath, b, 'switch'));
+          if (!secondUpdate) return;
+          vi.mocked(fs.rename).mockImplementationOnce(async (from, to) => {
+            await actualFs.rename(from, to);
+            expectOk(await ActiveSimulationRef.write(basePath, c, 'switch'));
+          });
+        });
+        return file;
+      });
+
+      expectOk(await repository.clearActive(a));
+
+      expect(await ActiveSimulationRef.read(basePath)).toMatchObject({
+        value: secondUpdate ? c : b,
+      });
+      expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
+    }
+  );
+
+  it.each<'read' | 'write' | 'clear'>(['read', 'write', 'clear'])(
+    'returns a storage error if the refs folder changes during %s',
+    async (operation) => {
+      const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      const b = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+      const refs = join(basePath, 'refs');
+      expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));
+      vi.mocked(fs.open).mockImplementationOnce(async (...args) => {
+        await actualFs.rename(refs, join(basePath, 'previous'));
+        await mkdir(refs);
+        await writeFile(join(refs, 'HEAD'), a);
+        return actualFs.open(...args);
+      });
+      const access = {
+        read: () => ActiveSimulationRef.read(basePath),
+        write: () => ActiveSimulationRef.write(basePath, b, 'switch'),
+        clear: () => ActiveSimulationRef.clear(basePath, a),
+      };
+
+      expect(await access[operation]()).toMatchObject({
+        error: expect.any(StorageError),
+      });
+      expect(await readFile(join(refs, 'HEAD'), 'utf8')).toBe(a);
+    }
+  );
+
+  it('returns a storage error if the active reference changes during a read', async () => {
+    const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    const b = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+    expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));
+    vi.mocked(fs.open).mockImplementationOnce(async (...args) => {
+      const file = await actualFs.open(...args);
+      expectOk(await ActiveSimulationRef.write(basePath, b, 'switch'));
+      return file;
+    });
+
+    expect(expectErr(await ActiveSimulationRef.read(basePath))).toBeInstanceOf(
+      StorageError
+    );
+    expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(b);
+  });
+
+  it('returns a storage error and keeps HEAD if removal fails', async () => {
+    const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));
+    vi.mocked(fs.unlink).mockRejectedValueOnce(
+      Object.assign(new Error('Permission denied'), { code: 'EACCES' })
+    );
+
+    expect(expectErr(await repository.clearActive(a))).toBeInstanceOf(
+      StorageError
+    );
+    expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(a);
+    expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
   });
 
   it('returns NotFound when HEAD does not exist', async () => {
