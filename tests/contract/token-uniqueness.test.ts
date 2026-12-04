@@ -74,6 +74,13 @@ describe('Injection token contract', () => {
     expect(DecisionTokens).toHaveProperty(`${name}.description`, name);
   });
 
+  it.each(['DecisionApproveHandler', 'DecisionDecideHandler'])(
+    'defines the framework %s token',
+    (name) => {
+      expect(FrameworkTokens).toHaveProperty(`${name}.description`, name);
+    }
+  );
+
   it('uses flat decision tokens with a Decision prefix on keys and descriptions', () => {
     expectDecisionTokens(DecisionTokens);
   });

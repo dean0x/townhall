@@ -1,0 +1,333 @@
+import { describe, expect, it } from 'vitest';
+import { FinalizeDecisionHandler } from '../../../../../src/application/handlers/decision';
+import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
+import { GenericVoteCalculator } from '../../../../../src/core/voting';
+import {
+  BusinessRuleError,
+  StorageError,
+} from '../../../../../src/shared/errors';
+import { err, ok } from '../../../../../src/shared/result';
+import {
+  DecisionStatus,
+  DecisionVoteCalculator,
+  type DecisionVotingRules,
+  Evaluation,
+  type EvaluationId,
+  EvaluationSentiment,
+  type Proposal,
+  type ProposalId,
+} from '../../../../../src/simulations/decision';
+import {
+  createDecisionRecordRepositoryFake,
+  createDecisionWriteHandlerFakes,
+} from '../../../../helpers/decision-handler-fakes';
+import { expectErr, expectOk } from '../../../../helpers/result-assertions';
+
+function setup({
+  rules,
+  participants = 2,
+  ballots = 1,
+  split = false,
+  evaluating = false,
+}: {
+  rules?: Partial<DecisionVotingRules>;
+  participants?: number;
+  ballots?: number;
+  split?: boolean;
+  evaluating?: boolean;
+} = {}) {
+  const fakes = createDecisionWriteHandlerFakes(2, rules);
+  const { agent, cryptoService, decisionRepo } = fakes;
+  const first = fakes.proposal('Plant trees');
+  const second = fakes.proposal(
+    'Build a path',
+    AgentIdGenerator.generate(cryptoService)
+  );
+  const unlisted = fakes.proposal(
+    'Add a pond',
+    AgentIdGenerator.generate(cryptoService)
+  );
+  const proposals =
+    participants === 3 ? [first, second, unlisted] : [first, second];
+  const proposed = proposals.reduce(
+    (sim, proposal) => expectOk(sim.recordProposal(proposal)),
+    fakes.decision
+  );
+  const evaluation = expectOk(
+    Evaluation.create(
+      {
+        simulationId: proposed.id,
+        targetProposalId: second.id,
+        agentId: agent.id,
+        timestamp: second.timestamp,
+        sentiment: EvaluationSentiment.SUPPORTIVE,
+        textContent: 'This works well.',
+      },
+      cryptoService
+    )
+  );
+  const assessed = expectOk(proposed.recordEvaluation(evaluation));
+  const initial = evaluating
+    ? assessed
+    : expectOk(assessed.transitionToVoting());
+  const active = proposals.slice(0, ballots).reduce(
+    (sim, { agentId, timestamp }) =>
+      expectOk(
+        sim.recordBallot({
+          agentId,
+          timestamp,
+          proposalIds: [
+            split && agentId === second.agentId ? second.id : first.id,
+          ],
+        })
+      ),
+    initial
+  );
+  const proposalRepo = createDecisionRecordRepositoryFake<
+    ProposalId,
+    Proposal
+  >();
+  const evaluationRepo = createDecisionRecordRepositoryFake<
+    EvaluationId,
+    Evaluation
+  >();
+  proposalRepo.findByIds.mockResolvedValue(
+    ok(
+      new Map(
+        [...proposals, unlisted].map((proposal) => [proposal.id, proposal])
+      )
+    )
+  );
+  evaluationRepo.findByIds.mockResolvedValue(
+    ok(new Map([[evaluation.id, evaluation]]))
+  );
+  decisionRepo.getActive.mockResolvedValue(ok(active));
+  decisionRepo.clearActive.mockResolvedValue(ok(undefined));
+  const handler = new FinalizeDecisionHandler(
+    fakes.agentRepo,
+    decisionRepo,
+    proposalRepo,
+    evaluationRepo,
+    new DecisionVoteCalculator(new GenericVoteCalculator()),
+    fakes.timestampService,
+    fakes.eventBus,
+    fakes.logger
+  );
+  return {
+    ...fakes,
+    first,
+    second,
+    active,
+    handler,
+    proposalRepo,
+    evaluationRepo,
+    evaluation,
+    command: { agentId: agent.id },
+  };
+}
+
+function expectNoFinalize({
+  decisionRepo,
+  eventBus,
+}: ReturnType<typeof setup>) {
+  expect(decisionRepo.save).not.toHaveBeenCalled();
+  expect(decisionRepo.clearActive).not.toHaveBeenCalled();
+  expect(eventBus.publish).not.toHaveBeenCalled();
+}
+
+describe('FinalizeDecisionHandler', () => {
+  it.each([
+    { name: 'a winner at the minimum', rules: {}, winner: true },
+    {
+      name: 'no winner without unanimity',
+      rules: { requireUnanimity: true },
+      winner: false,
+      ballots: 2,
+      split: true,
+    },
+    {
+      name: 'a unanimous winner with one missing ballot',
+      rules: { requireUnanimity: true, allowAbstention: true },
+      winner: true,
+    },
+  ])(
+    'saves $name before it clears the active ref and publishes',
+    async (scenario) => {
+      const {
+        active,
+        first,
+        handler,
+        command,
+        decisionRepo,
+        eventBus,
+        proposalRepo,
+        evaluationRepo,
+      } = setup(scenario);
+      const winningProposalId = scenario.winner ? first.id : null;
+
+      expect(expectOk(await handler.handle(command))).toEqual({
+        simulationId: active.id,
+        winningProposalId,
+      });
+      expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          id: active.id,
+          status: DecisionStatus.DECIDED,
+          winningProposalId,
+          decidedBy: command.agentId,
+        })
+      );
+      expect(proposalRepo.findByIds).toHaveBeenCalledExactlyOnceWith(
+        active.proposalIds
+      );
+      expect(evaluationRepo.findByIds).not.toHaveBeenCalled();
+      expect(decisionRepo.save).toHaveBeenCalledBefore(
+        decisionRepo.clearActive
+      );
+      expect(decisionRepo.clearActive).toHaveBeenCalledExactlyOnceWith();
+      expect(decisionRepo.clearActive).toHaveBeenCalledBefore(eventBus.publish);
+      expect(eventBus.publish).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          eventType: 'DecisionFinalized',
+          aggregateId: active.id,
+          data: { winningProposalId, agentId: command.agentId },
+        })
+      );
+    }
+  );
+
+  it.each([
+    {
+      name: 'one ballot from three participants',
+      participants: 3,
+      message: 'The vote has too few ballots to close',
+    },
+    {
+      name: 'no ballots at a minimum of zero',
+      ballots: 0,
+      rules: { minimumParticipation: 0 },
+      message: 'The vote has too few ballots to close',
+    },
+    {
+      name: 'a missing ballot when abstention is not allowed',
+      rules: { allowAbstention: false },
+      message: 'Every participant must vote to close',
+    },
+    {
+      name: 'a decision outside voting',
+      evaluating: true,
+      ballots: 0,
+      message: 'Only a decision in voting can close',
+    },
+    {
+      name: 'a non-participant',
+      outsider: true,
+      message: 'Only a participant can decide',
+    },
+  ])('rejects $name before it reads records', async (scenario) => {
+    const fixture = setup(scenario);
+    const { handler, active, command, cryptoService, proposalRepo } = fixture;
+    const agentId = scenario.outsider
+      ? AgentIdGenerator.generate(cryptoService)
+      : command.agentId;
+
+    const error = expectErr(await handler.handle({ agentId }));
+
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe(scenario.message);
+    expect(active.status).toBe(
+      scenario.evaluating ? DecisionStatus.EVALUATING : DecisionStatus.VOTING
+    );
+    expect(proposalRepo.findByIds).not.toHaveBeenCalled();
+    expectNoFinalize(fixture);
+  });
+
+  it('uses only listed evaluations to break a tie', async () => {
+    const fixture = setup({
+      rules: { tieBreaker: 'most_evaluations' },
+      ballots: 2,
+      split: true,
+    });
+    const {
+      active,
+      first,
+      second,
+      handler,
+      command,
+      evaluationRepo,
+      evaluation,
+      cryptoService,
+    } = fixture;
+    const unlisted = ['Better access.', 'Lower cost.'].map((textContent) =>
+      expectOk(
+        Evaluation.create(
+          { ...evaluation, targetProposalId: first.id, textContent },
+          cryptoService
+        )
+      )
+    );
+    evaluationRepo.findByIds.mockResolvedValue(
+      ok(
+        new Map([evaluation, ...unlisted].map((record) => [record.id, record]))
+      )
+    );
+
+    expect(expectOk(await handler.handle(command)).winningProposalId).toBe(
+      second.id
+    );
+    expect(evaluationRepo.findByIds).toHaveBeenCalledExactlyOnceWith(
+      active.evaluationIds
+    );
+    expect(evaluationRepo.findById).not.toHaveBeenCalled();
+  });
+
+  it.each(['proposals', 'evaluations'])(
+    'does not finalize if listed %s are missing',
+    async (kind) => {
+      const fixture = setup({ rules: { tieBreaker: 'most_evaluations' } });
+      const { handler, command, proposalRepo, evaluationRepo } = fixture;
+      if (kind === 'proposals')
+        proposalRepo.findByIds.mockResolvedValue(ok(new Map()));
+      else evaluationRepo.findByIds.mockResolvedValue(ok(new Map()));
+
+      expect(expectErr(await handler.handle(command))).toBeInstanceOf(
+        StorageError
+      );
+      expectNoFinalize(fixture);
+    }
+  );
+
+  it('does not clear the active ref or publish if the save fails', async () => {
+    const { handler, command, decisionRepo, eventBus } = setup();
+    const failure = new StorageError('Cannot save decision', 'save');
+    decisionRepo.save.mockResolvedValue(err(failure));
+
+    expect(expectErr(await handler.handle(command))).toBe(failure);
+    expect(decisionRepo.clearActive).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('returns a warning and publishes with the decided state stored if clearActive fails', async () => {
+    const { active, first, handler, command, decisionRepo, eventBus, logger } =
+      setup();
+    decisionRepo.clearActive.mockResolvedValue(
+      err(new StorageError('Cannot clear active ref', 'clearActive'))
+    );
+
+    const result = expectOk(await handler.handle(command));
+
+    expect(result).toEqual({
+      simulationId: active.id,
+      winningProposalId: first.id,
+      warning: expect.any(String),
+    });
+    expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ status: DecisionStatus.DECIDED })
+    );
+    expect(decisionRepo.save).toHaveBeenCalledBefore(decisionRepo.clearActive);
+    expect(decisionRepo.clearActive).toHaveBeenCalledBefore(eventBus.publish);
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(result.warning, {
+      simulationId: active.id,
+    });
+  });
+});

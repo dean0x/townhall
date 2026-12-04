@@ -26,7 +26,9 @@ import type { ICommandBus } from '../application/handlers/CommandBus';
 import type { CreateArgumentHandler } from '../application/handlers/CreateArgumentHandler';
 import type { CreateCitationHandler } from '../application/handlers/CreateCitationHandler';
 import type {
+  CastApprovalVoteHandler,
   CreateDecisionHandler,
+  FinalizeDecisionHandler,
   RaiseObjectionHandler,
   ResolveObjectionHandler,
   SubmitEvaluationHandler,
@@ -123,6 +125,12 @@ const FrameworkTokens = {
   ),
   DecisionResolveHandler: createToken<ResolveObjectionHandler>(
     'DecisionResolveHandler'
+  ),
+  DecisionApproveHandler: createToken<CastApprovalVoteHandler>(
+    'DecisionApproveHandler'
+  ),
+  DecisionDecideHandler: createToken<FinalizeDecisionHandler>(
+    'DecisionDecideHandler'
   ),
 
   // Query Handlers

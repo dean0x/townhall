@@ -1,7 +1,15 @@
 export {
+  CastApprovalVoteHandler,
+  type CastApprovalVoteResult,
+} from './CastApprovalVoteHandler';
+export {
   CreateDecisionHandler,
   type CreateDecisionResult,
 } from './CreateDecisionHandler';
+export {
+  FinalizeDecisionHandler,
+  type FinalizeDecisionResult,
+} from './FinalizeDecisionHandler';
 export {
   RaiseObjectionHandler,
   type RaiseObjectionResult,
