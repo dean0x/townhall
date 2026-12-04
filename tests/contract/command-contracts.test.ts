@@ -15,6 +15,7 @@ import type { IQueryBus } from '../../src/application/handlers/QueryBus';
 import type { GetDebateHistoryQuery } from '../../src/application/queries/GetDebateHistoryQuery';
 import type { AgentId } from '../../src/core/value-objects/AgentId';
 import { AgentIdGenerator } from '../../src/core/value-objects/AgentId';
+import { SimulationIdGenerator } from '../../src/core/value-objects/SimulationId';
 import {
   configureContainer,
   Tokens,
@@ -296,6 +297,46 @@ A test agent for contract testing.`;
   });
 
   describe('GetDebateHistoryQuery', () => {
+    it('starts on a debate-only store and reads both debate formats', async () => {
+      const storage = resolve(Tokens.ObjectStorage);
+      const legacyId = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      const currentId = expectOk(
+        SimulationIdGenerator.fromHash('b'.repeat(64))
+      );
+      const legacy = {
+        id: legacyId,
+        topic: 'Choose a park design',
+        createdAt: '2024-01-15T10:00:00.000Z',
+        status: 'active',
+        participantIds: [],
+        argumentIds: [],
+        votesToClose: [],
+      };
+      expectOk(await storage.store('simulations', legacy));
+      expectOk(
+        await storage.store('simulations', {
+          ...legacy,
+          id: currentId,
+          type: 'debate',
+        })
+      );
+
+      container.reset();
+      configureContainer();
+      const startedQueryBus = resolve(Tokens.QueryBus);
+
+      for (const simulationId of [legacyId, currentId]) {
+        const result = await startedQueryBus.execute(
+          { simulationId },
+          'GetDebateHistoryQuery'
+        );
+        expect(expectOk(result)).toMatchObject({
+          simulationId,
+          topic: legacy.topic,
+        });
+      }
+    });
+
     it('should return debate history', async () => {
       // Create a debate first
       await commandBus.execute(
