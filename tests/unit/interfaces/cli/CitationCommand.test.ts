@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ICommandBus } from '../../../../src/application/handlers/CommandBus';
 import type { IQueryBus } from '../../../../src/application/handlers/QueryBus';
 import { CitationCommand } from '../../../../src/interfaces/cli/commands/CitationCommand';
+import { SimulationTypeMismatchError } from '../../../../src/shared/errors';
+import { err } from '../../../../src/shared/result';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 
 function setup() {
@@ -28,11 +30,27 @@ function setup() {
     .exitOverride()
     .configureOutput({ writeErr: consoleError });
 
-  return { command, commandBus, consoleError };
+  return { command, commandBus, consoleError, simulationRepo };
 }
 
 describe('CitationCommand', () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it.each(['--list', '--stats'])(
+    'prints the type mismatch for %s',
+    async (flag) => {
+      const { command, consoleError, simulationRepo } = setup();
+      vi.mocked(simulationRepo.getActive).mockResolvedValue(
+        err(new SimulationTypeMismatchError('debate', 'decision'))
+      );
+
+      await command.parseAsync([flag], { from: 'user' });
+
+      expect(consoleError.mock.calls).toEqual([
+        ['❌ Error: Active simulation is a decision. Run checkout.'],
+      ]);
+    }
+  );
 
   it('prints the required type error when the option is absent', async () => {
     const { command, commandBus, consoleError } = setup();

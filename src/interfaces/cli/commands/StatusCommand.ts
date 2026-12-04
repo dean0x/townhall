@@ -5,8 +5,12 @@
  */
 
 import type { Command } from 'commander';
-import type { DomainError, ValidationError } from '../../../shared/errors';
-import { ok, type Result } from '../../../shared/result';
+import {
+  type DomainError,
+  NotFoundError,
+  type ValidationError,
+} from '../../../shared/errors';
+import { err, ok, type Result } from '../../../shared/result';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
@@ -36,6 +40,9 @@ export class StatusCommand extends BaseCommand {
     const activeResult = await this.simulationRepo.getActive();
 
     if (activeResult.isErr()) {
+      if (!(activeResult.error instanceof NotFoundError)) {
+        return err(activeResult.error);
+      }
       console.log('No simulation checked out.');
       console.log('');
       console.log('To start a new simulation:');
