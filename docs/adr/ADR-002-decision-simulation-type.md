@@ -19,9 +19,31 @@ The application layer has folders for commands, queries, and handlers. The decis
 
 Create one registry per `configureContainer()` call in the composition root, `src/interfaces/cli/container-config.ts`. `createSimulationTypeRegistry()` gives each instance a private map. The registry has no module-level state.
 
-The composition root calls `registerDebateSimulationType` and `registerDecisionSimulationType` explicitly. It binds the instance to `Tokens.SimulationTypeRegistry`. Each `register.ts` module exports a function. Neither module has an import side effect.
+The composition root calls `registerDebateSimulationType` and `registerDecisionSimulationType` explicitly. Each `register.ts` module exports a function. Neither module has an import side effect.
 
 `register` returns `Result<void, ConflictError>`. If the type already exists, it returns a conflict and keeps the first entry.
+
+This excerpt from `configureContainer()` shows the current pattern. The composition root checks each result and stops on error. It binds the registry to `Tokens.SimulationTypeRegistry` only after both calls succeed.
+
+```typescript
+const registry = createSimulationTypeRegistry();
+for (const register of [
+  registerDebateSimulationType,
+  registerDecisionSimulationType,
+]) {
+  const result = register(registry);
+  if (result.isErr()) {
+    resolve(Tokens.Logger).error(
+      'Simulation type registration failed',
+      result.error
+    );
+    throw result.error;
+  }
+}
+container.register(Tokens.SimulationTypeRegistry.symbol, {
+  useValue: registry,
+});
+```
 
 ### 2. One Shared HEAD
 
