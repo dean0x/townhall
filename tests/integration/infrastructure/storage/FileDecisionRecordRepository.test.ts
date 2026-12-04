@@ -92,9 +92,22 @@ describe('FileDecisionRecordRepository', () => {
     const repo = repos.proposals;
     expect(await repo.save(proposal)).toMatchObject({ value: proposal.id });
 
-    const duplicate = await repo.save({ ...proposal, title: 'Replacement' });
+    const duplicate = await repo.save(proposal);
 
     expect(expectErr(duplicate)).toBeInstanceOf(ConflictError);
+    expect(expectOk(await repo.findById(proposal.id))).toStrictEqual(proposal);
+  });
+
+  it.each([
+    { title: 'Replacement', cause: 'a mismatched ID' },
+    { title: 'x'.repeat(201), cause: 'an invalid title' },
+  ])('leaves the ID free when a save has $cause', async ({ title }) => {
+    const repo = repos.proposals;
+
+    const refused = await repo.save({ ...proposal, title });
+
+    expect(refused).toMatchObject({ error: { operation: 'parse' } });
+    expectOk(await repo.save(proposal));
     expect(expectOk(await repo.findById(proposal.id))).toStrictEqual(proposal);
   });
 

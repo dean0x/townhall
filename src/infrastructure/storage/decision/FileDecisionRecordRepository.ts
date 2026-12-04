@@ -30,13 +30,13 @@ export class FileDecisionRecordRepository<
   public async save(
     record: TRecord
   ): Promise<Result<TId, StorageError | ConflictError>> {
-    const stored = await this.storage.store(
-      this.codec.type,
-      encodeRecord(record),
-      {
-        exclusive: true,
-      }
-    );
+    const data = encodeRecord(record);
+    const checked = this.decodeRecord(data, record.id);
+    if (checked.isErr()) return err(checked.error);
+
+    const stored = await this.storage.store(this.codec.type, data, {
+      exclusive: true,
+    });
     if (stored.isErr()) {
       return err(
         stored.error.operation === 'conflict'
@@ -59,10 +59,17 @@ export class FileDecisionRecordRepository<
       );
     }
     const { id: fileId, data } = stored.value;
+    return this.decodeRecord(data, fileId);
+  }
+
+  private decodeRecord(
+    data: Record<string, unknown>,
+    expectedId: string
+  ): Result<TRecord, StorageError> {
     return this.codec
       .decode(data, this.crypto)
       .andThen((record) =>
-        record.id === fileId && record.id === data.id
+        record.id === expectedId && record.id === data.id
           ? ok(record)
           : err(
               new StorageError(
