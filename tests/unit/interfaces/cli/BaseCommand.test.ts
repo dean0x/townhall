@@ -12,6 +12,7 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
+import { z } from 'zod';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
 import {
   BaseCommand,
@@ -49,6 +50,47 @@ class TestCommand extends BaseCommand {
 
   protected async execute(): Promise<Result<void, DomainError>> {
     return this.executionResult;
+  }
+}
+
+const testOptionsSchema = z.tuple([
+  z.string().trim().min(1).max(5),
+  z.string().trim().min(1),
+  z
+    .object({
+      count: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int()),
+    })
+    .strict(),
+]);
+type TestOptions = z.output<typeof testOptionsSchema>;
+
+class SchemaCommand extends BaseCommand {
+  protected readonly optionsSchema = testOptionsSchema;
+  readonly onExecute = vi.fn<(options: TestOptions) => void>();
+
+  constructor(context: CommandContext) {
+    super('schema', 'Test command with schema', context);
+  }
+
+  protected setupOptions(command: Command): void {
+    command
+      .argument('<name>')
+      .argument('<label>')
+      .option('--count <value>')
+      .option('--extra');
+  }
+
+  protected validateOptions(
+    options: TestOptions
+  ): Result<TestOptions, ValidationError> {
+    return ok(options);
+  }
+
+  protected async execute(
+    options: TestOptions
+  ): Promise<Result<void, DomainError>> {
+    this.onExecute(options);
+    return ok(undefined);
   }
 }
 
@@ -131,6 +173,38 @@ describe('BaseCommand', () => {
 
       expect(mockLogger.error).not.toHaveBeenCalled();
       expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('options schema', () => {
+    it('passes both positionals and the parsed options to execution', async () => {
+      const command = new SchemaCommand(context);
+
+      await command
+        .build()
+        .parseAsync([' alpha ', ' beta ', '--count', '3'], { from: 'user' });
+
+      expect(command.onExecute).toHaveBeenCalledExactlyOnceWith([
+        'alpha',
+        'beta',
+        { count: 3 },
+      ]);
+    });
+
+    it.each([
+      ['an unknown option key', ['alpha', 'beta', '--count', '3', '--extra']],
+      ['a partial integer', ['alpha', 'beta', '--count', '3x']],
+      ['a value too long after trim', [' longer ', 'beta', '--count', '3']],
+    ])('reports invalid input for %s', async (_name, args) => {
+      const command = new SchemaCommand(context);
+
+      await command.build().parseAsync(args, { from: 'user' });
+
+      expect(mockLogger.error).toHaveBeenCalledExactlyOnceWith(
+        'Command failed',
+        expect.any(ValidationError)
+      );
+      expect(command.onExecute).not.toHaveBeenCalled();
     });
   });
 
