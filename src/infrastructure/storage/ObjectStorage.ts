@@ -99,7 +99,7 @@ export class ObjectStorage {
    * Validates that an ID parameter is safe (no path traversal)
    * SECURITY: Explicit empty string check + length validation for defense-in-depth
    */
-  private validateId(id: string): Result<void, StorageError> {
+  public validateId(id: string): Result<void, StorageError> {
     // Explicit checks for empty/whitespace strings
     if (!id || id.length === 0 || id.trim().length === 0) {
       return err(

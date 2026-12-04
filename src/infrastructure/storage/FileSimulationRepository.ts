@@ -101,7 +101,21 @@ export class FileSimulationRepository implements IDebateRepository {
   }
 
   public async findById(
-    id: SimulationId
+    id: string
+  ): Promise<
+    Result<
+      DebateSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
+  > {
+    if (this.storage.validateId(id).isErr()) {
+      return err(new NotFoundError('Simulation', id));
+    }
+    return this.readSimulation(id);
+  }
+
+  private async readSimulation(
+    id: string
   ): Promise<
     Result<
       DebateSimulation,
@@ -133,7 +147,7 @@ export class FileSimulationRepository implements IDebateRepository {
     if (ref.isErr()) {
       return propagateError(ref);
     }
-    return this.findById(ref.value);
+    return this.readSimulation(ref.value);
   }
 
   public async setActive(

@@ -159,6 +159,18 @@ describe('FileSimulationRepository stored types', () => {
     ).toEqual([id]);
   });
 
+  it('distinguishes a malformed requested ID from an unreadable record', async () => {
+    const file = join(basePath, 'objects', 'simulations', `${id}.json`);
+    await mkdir(file, { recursive: true });
+
+    expect(expectErr(await repository.findById(id))).toBeInstanceOf(
+      StorageError
+    );
+    expect(
+      expectErr(await repository.findById('non-existent-simulation-id'))
+    ).toBeInstanceOf(NotFoundError);
+  });
+
   it('returns NotFound only for an absent active record', async () => {
     const refs = join(basePath, 'refs');
     await mkdir(refs);
