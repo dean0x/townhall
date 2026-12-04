@@ -39,6 +39,7 @@ export {
 
 export {
   type DecisionActionRef,
+  DecisionRelationshipBuilder,
   DecisionRelationshipValidator,
   DecisionVoteCalculator,
 } from './services';

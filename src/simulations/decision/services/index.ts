@@ -1,3 +1,4 @@
+export { DecisionRelationshipBuilder } from './RelationshipBuilder';
 export {
   type DecisionActionRef,
   DecisionRelationshipValidator,
