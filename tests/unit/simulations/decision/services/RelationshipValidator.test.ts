@@ -13,6 +13,7 @@ import {
   type DecisionActionRef,
   DecisionRelationshipValidator,
 } from '../../../../../src/simulations/decision/services/RelationshipValidator';
+import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
 import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 const validator = new DecisionRelationshipValidator();
@@ -54,7 +55,7 @@ describe('DecisionRelationshipType', () => {
 
 describe('DecisionRelationshipValidator', () => {
   it.each(targetedActions)(
-    'allows %s when the agent owns both actions',
+    'allows %s when the source action names the target proposal',
     (type, source) => {
       expect(validator.validate(source, [proposal], type).isOk()).toBe(true);
     }
@@ -63,9 +64,14 @@ describe('DecisionRelationshipValidator', () => {
   it.each(targetedActions)(
     'rejects %s to a proposal other than the one named by the action',
     (type, source) => {
-      const result = validator.validate(source, [anotherProposal], type);
+      const error = expectErr(
+        validator.validate(source, [anotherProposal], type)
+      );
 
-      expect(expectErr(result).field).toBe('targets');
+      expect(error.field).toBe('targets');
+      expect(error.message).toBe(
+        'The relationship must target the proposal named by the source action'
+      );
     }
   );
 
@@ -78,6 +84,21 @@ describe('DecisionRelationshipValidator', () => {
 
     expect(expectErr(result).field).toBe('targets');
   });
+
+  it.each(['resolves', 'constructor', '__proto__'])(
+    'names the unknown relationship type %s in the error',
+    (type) => {
+      const result = callWithUncheckedArgs(validator.validate, validator, [
+        proposal,
+        [anotherProposal],
+        type,
+      ]);
+
+      expect(expectErr(result).message).toBe(
+        `Unknown relationship type: ${type}`
+      );
+    }
+  );
 
   it('rejects a proposal as the source of an objection', () => {
     const result = validator.validate(

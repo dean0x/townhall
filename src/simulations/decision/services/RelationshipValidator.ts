@@ -41,6 +41,11 @@ export class DecisionRelationshipValidator
     targets: readonly DecisionActionRef[],
     type: DecisionRelationshipType
   ): Result<void, ValidationError> {
+    if (!Object.hasOwn(sourceTypes, type)) {
+      return err(
+        new ValidationError(`Unknown relationship type: ${type}`, 'source')
+      );
+    }
     if (source.actionType !== sourceTypes[type]) {
       return err(
         new ValidationError(
