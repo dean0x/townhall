@@ -39,6 +39,16 @@ describe('decision type config', () => {
     });
   });
 
+  it('uses the supplied config even when the property is not enumerable', () => {
+    const input = Object.defineProperty({ ...params }, 'config', {
+      enumerable: false,
+    });
+
+    const decision = expectOk(DecisionSimulationTypeConfig.create(input));
+
+    expect(decision.config).toEqual(config);
+  });
+
   it('returns a validation error for an invalid creation time', () => {
     const result = DecisionSimulationTypeConfig.create({
       ...params,

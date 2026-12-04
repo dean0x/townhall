@@ -32,9 +32,14 @@ export const DecisionSimulationTypeConfig: ISimulationTypeConfig<
 > = {
   ...DecisionTypeInfo,
 
-  create(params) {
-    return TimestampGenerator.fromString(params.createdAt).andThen(
-      (createdAt) => DecisionSimulation.create({ ...params, createdAt })
+  create({ topic, config, createdAt, cryptoService }) {
+    return TimestampGenerator.fromString(createdAt).andThen((timestamp) =>
+      DecisionSimulation.create({
+        topic,
+        config,
+        createdAt: timestamp,
+        cryptoService,
+      })
     );
   },
 
