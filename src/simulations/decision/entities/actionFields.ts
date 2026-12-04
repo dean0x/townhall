@@ -15,7 +15,12 @@ export type DecisionActionParams = Pick<
   'simulationId' | 'agentId' | 'timestamp' | 'textContent'
 >;
 
-const maxLengths = { title: 200, textContent: 10_000, category: 50 };
+const maxLengths = {
+  title: 200,
+  textContent: 10_000,
+  category: 50,
+  note: 1000,
+};
 
 /** Trim decision text and check its control characters and Unicode code point count. */
 export function normalizeDecisionText(
@@ -25,7 +30,11 @@ export function normalizeDecisionText(
   if (typeof value !== 'string') {
     return err(new ValidationError(`${field} must be text`, field));
   }
-  if (hasControlChars(value, { allowNewlineTab: field === 'textContent' })) {
+  if (
+    hasControlChars(value, {
+      allowNewlineTab: field === 'textContent' || field === 'note',
+    })
+  ) {
     return err(new ValidationError(`${field} has a control character`, field));
   }
 
