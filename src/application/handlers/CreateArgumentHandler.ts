@@ -62,6 +62,9 @@ export class CreateArgumentHandler
     // Get active simulation
     const activeSimulationResult = await this.simulationRepo.getActive();
     if (activeSimulationResult.isErr()) {
+      if (!(activeSimulationResult.error instanceof NotFoundError)) {
+        return err(activeSimulationResult.error);
+      }
       return err(
         new ValidationError('No active debate found. Start a debate first.')
       );

@@ -47,6 +47,9 @@ export class VoteToCloseHandler
     // Get active simulation
     const activeResult = await this.simulationRepo.getActive();
     if (activeResult.isErr()) {
+      if (!(activeResult.error instanceof NotFoundError)) {
+        return err(activeResult.error);
+      }
       return err(new ConflictError('No active debate to vote on'));
     }
 

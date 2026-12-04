@@ -5,8 +5,13 @@
  */
 
 import type { Command } from 'commander';
-import type { DomainError, ValidationError } from '../../../shared/errors';
+import {
+  type DomainError,
+  NotFoundError,
+  type ValidationError,
+} from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
+import { escapeControlChars } from '../../../shared/text';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
@@ -34,12 +39,20 @@ export class ListCommand extends BaseCommand {
 
     // Get active simulation ID (if any)
     const activeResult = await this.simulationRepo.getActive();
+    if (
+      activeResult.isErr() &&
+      !(activeResult.error instanceof NotFoundError)
+    ) {
+      console.warn(
+        `Warning: ${escapeControlChars(activeResult.error.message)}`
+      );
+    }
     const activeId = activeResult.isOk() ? activeResult.value.id : null;
 
     // Get all simulations
     const listResult = await this.simulationRepo.listAll();
     if (listResult.isErr()) {
-      return err(listResult.error as DomainError);
+      return err(listResult.error);
     }
 
     const simulations = listResult.value;

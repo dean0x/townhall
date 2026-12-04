@@ -16,6 +16,7 @@ import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp
 import {
   ConflictError,
   NotFoundError,
+  SimulationTypeMismatchError,
   StorageError,
 } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
@@ -26,7 +27,7 @@ import {
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 import { expectDefined } from '../../../helpers/expect-defined';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk } from '../../../helpers/result-assertions';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('VoteToCloseHandler', () => {
   let handler: VoteToCloseHandler;
@@ -231,26 +232,45 @@ describe('VoteToCloseHandler', () => {
   });
 
   describe('Validation errors', () => {
-    it('should fail when no active debate exists', async () => {
-      const agentId = AgentIdGenerator.generate(cryptoService);
+    it.each([
+      {
+        lookupError: new NotFoundError('Simulation', 'active'),
+        errorType: ConflictError,
+        message: 'No active debate to vote on',
+      },
+      {
+        lookupError: new SimulationTypeMismatchError('debate', 'decision'),
+        errorType: SimulationTypeMismatchError,
+        message: 'Active simulation is a decision. Run checkout.',
+      },
+      {
+        lookupError: new StorageError('Cannot read HEAD', 'getActive'),
+        errorType: StorageError,
+        message: 'Cannot read HEAD',
+      },
+    ])(
+      'returns $message when the active debate lookup fails',
+      async ({ lookupError, errorType, message }) => {
+        const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const command: VoteToCloseCommand = {
-        agentId,
-        vote: true,
-      };
+        const command: VoteToCloseCommand = {
+          agentId,
+          vote: true,
+        };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
-        err(new NotFoundError('Simulation', 'active'))
-      );
+        vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+          err(lookupError)
+        );
 
-      const result = await handler.handle(command);
+        const error = expectErr(await handler.handle(command));
 
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error).toBeInstanceOf(ConflictError);
-        expect(result.error.message).toContain('No active debate');
+        expect(error).toBeInstanceOf(errorType);
+        expect(error.message).toBe(message);
+        if (lookupError instanceof StorageError) {
+          expect(error).toBe(lookupError);
+        }
       }
-    });
+    );
 
     it('should fail when agent does not exist', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);

@@ -2,6 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ICommandBus } from '../../../../src/application/handlers/CommandBus';
 import type { IQueryBus } from '../../../../src/application/handlers/QueryBus';
 import { CitationCommand } from '../../../../src/interfaces/cli/commands/CitationCommand';
+import {
+  NotFoundError,
+  SimulationTypeMismatchError,
+  StorageError,
+} from '../../../../src/shared/errors';
+import { err } from '../../../../src/shared/result';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 
 function setup() {
@@ -28,11 +34,36 @@ function setup() {
     .exitOverride()
     .configureOutput({ writeErr: consoleError });
 
-  return { command, commandBus, consoleError };
+  return { command, commandBus, consoleError, simulationRepo };
 }
 
 describe('CitationCommand', () => {
   afterEach(() => vi.restoreAllMocks());
+
+  describe.each(['--list', '--stats'])('%s', (flag) => {
+    it.each([
+      {
+        error: new SimulationTypeMismatchError('debate', 'decision'),
+        output: '❌ Error: Active simulation is a decision. Run checkout.',
+      },
+      {
+        error: new StorageError('Cannot read HEAD', 'getActive'),
+        output: '❌ Storage error: Cannot read HEAD',
+      },
+      {
+        error: new NotFoundError('Simulation', 'active'),
+        output:
+          '❌ Invalid input: No active simulation. Use "townhall simulate" first.',
+      },
+    ])('prints $output', async ({ error, output }) => {
+      const { command, consoleError, simulationRepo } = setup();
+      vi.mocked(simulationRepo.getActive).mockResolvedValue(err(error));
+
+      await command.parseAsync([flag], { from: 'user' });
+
+      expect(consoleError.mock.calls).toEqual([[output]]);
+    });
+  });
 
   it('prints the required type error when the option is absent', async () => {
     const { command, commandBus, consoleError } = setup();

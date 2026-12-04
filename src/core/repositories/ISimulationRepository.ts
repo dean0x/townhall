@@ -10,6 +10,7 @@
 import type {
   ConflictError,
   NotFoundError,
+  SimulationTypeMismatchError,
   StorageError,
 } from '../../shared/errors';
 import type { Result } from '../../shared/result';
@@ -56,17 +57,27 @@ export interface ISimulationRepository<
 
   /**
    * Find simulation by ID.
-   * @returns StorageError if data exists but is corrupted
+   * Return a type mismatch if the record has a different simulation type.
    */
   findById(
     id: SimulationId
-  ): Promise<Result<TSimulation, NotFoundError | StorageError>>;
+  ): Promise<
+    Result<
+      TSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
+  >;
 
   /**
    * Get the currently active simulation (enforces single active constraint).
-   * @returns StorageError if data exists but is corrupted
+   * Return a type mismatch if the record has a different simulation type.
    */
-  getActive(): Promise<Result<TSimulation, NotFoundError | StorageError>>;
+  getActive(): Promise<
+    Result<
+      TSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
+  >;
 
   /**
    * Set a simulation as the active one (fails if another is already active).
@@ -94,7 +105,7 @@ export interface ISimulationRepository<
   clearActive(): Promise<Result<void, StorageError>>;
 
   /**
-   * List all simulations (for historical access).
+   * List stored simulations of this repository's type.
    */
   listAll(): Promise<Result<TSimulation[], StorageError>>;
 

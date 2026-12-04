@@ -9,7 +9,11 @@ import { GetDebateHistoryHandler } from '../../../../src/application/handlers/Ge
 import type { GetDebateHistoryQuery } from '../../../../src/application/queries/GetDebateHistoryQuery';
 import type { Agent } from '../../../../src/core/entities/Agent';
 import type { IAgentRepository } from '../../../../src/core/repositories/IAgentRepository';
-import { NotFoundError, StorageError } from '../../../../src/shared/errors';
+import {
+  NotFoundError,
+  SimulationTypeMismatchError,
+  StorageError,
+} from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import {
   type Argument,
@@ -157,7 +161,7 @@ describe('GetDebateHistoryHandler', () => {
       const query: GetDebateHistoryQuery = {};
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
-        err(new NotFoundError('No active simulation'))
+        err(new NotFoundError('Simulation', 'active'))
       );
 
       const result = await handler.handle(query);
@@ -174,6 +178,27 @@ describe('GetDebateHistoryHandler', () => {
   });
 
   describe('error handling', () => {
+    it.each([
+      {
+        error: new SimulationTypeMismatchError('debate', 'decision'),
+        message: 'Active simulation is a decision. Run checkout.',
+      },
+      {
+        error: new StorageError('Cannot read HEAD', 'getActive'),
+        message: 'Cannot read HEAD',
+      },
+    ])(
+      'returns $message when the active debate lookup fails',
+      async ({ error, message }) => {
+        vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(err(error));
+
+        const result = await handler.handle({});
+
+        expect(result).toHaveProperty('error', error);
+        expect(result).toHaveProperty('error.message', message);
+      }
+    );
+
     it('should handle simulation not found error', async () => {
       const query: GetDebateHistoryQuery = {
         simulationId: fixtureSimulationId('nonexistent'),

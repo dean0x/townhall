@@ -32,6 +32,20 @@ export interface StorageObject {
   readonly timestamp: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStorageObject(value: unknown): value is StorageObject {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.type === 'string' &&
+    typeof value.timestamp === 'string' &&
+    isRecord(value.data)
+  );
+}
+
 @injectable()
 export class ObjectStorage {
   private readonly basePath: string;
@@ -85,7 +99,7 @@ export class ObjectStorage {
    * Validates that an ID parameter is safe (no path traversal)
    * SECURITY: Explicit empty string check + length validation for defense-in-depth
    */
-  private validateId(id: string): Result<void, StorageError> {
+  public validateId(id: string): Result<void, StorageError> {
     // Explicit checks for empty/whitespace strings
     if (!id || id.length === 0 || id.trim().length === 0) {
       return err(
@@ -335,17 +349,17 @@ export class ObjectStorage {
 
       const content = await fs.readFile(filePath, 'utf8');
 
-      // SECURITY: Handle JSON.parse errors explicitly to detect corrupted/tampered files
-      let obj: StorageObject;
+      let obj: unknown;
       try {
-        obj = JSON.parse(content) as StorageObject;
-      } catch (parseError) {
+        obj = JSON.parse(content);
+      } catch {
         return err(
-          new StorageError(
-            `Failed to parse object data: ${parseError instanceof Error ? parseError.message : 'Invalid JSON'}`,
-            'validation'
-          )
+          new StorageError('Failed to parse object data', 'validation')
         );
+      }
+
+      if (!isStorageObject(obj) || obj.type !== type || obj.id !== id) {
+        return err(new StorageError('Invalid stored object', 'validation'));
       }
 
       const depthCheck = this.validateObjectDepth(obj);
@@ -361,7 +375,9 @@ export class ObjectStorage {
       return ok(obj);
     } catch (error) {
       if (hasErrorCode(error, 'ENOENT')) {
-        return err(new StorageError(`Object not found: ${type}/${id}`, 'read'));
+        return err(
+          new StorageError(`Object not found: ${type}/${id}`, 'not_found')
+        );
       }
       return err(
         new StorageError(

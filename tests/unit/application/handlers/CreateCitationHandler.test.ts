@@ -14,7 +14,12 @@ import { CitationId } from '../../../../src/core/value-objects/CitationId';
 import { CitationType } from '../../../../src/core/value-objects/CitationType';
 import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
-import { ValidationError } from '../../../../src/shared/errors';
+import {
+  NotFoundError,
+  SimulationTypeMismatchError,
+  StorageError,
+  ValidationError,
+} from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
 import { DebateSimulation } from '../../../../src/simulations/debate';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
@@ -497,23 +502,40 @@ describe('CreateCitationHandler', () => {
   });
 
   describe('Error Scenarios', () => {
-    it('should return error when no active simulation', async () => {
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
-        err(new ValidationError('No active simulation'))
-      );
+    it.each([
+      {
+        lookupError: new NotFoundError('Simulation', 'active'),
+        errorType: ValidationError,
+        message: 'No active simulation. Use "townhall simulate" first.',
+      },
+      {
+        lookupError: new SimulationTypeMismatchError('debate', 'decision'),
+        errorType: SimulationTypeMismatchError,
+        message: 'Active simulation is a decision. Run checkout.',
+      },
+      {
+        lookupError: new StorageError('Cannot read HEAD', 'getActive'),
+        errorType: StorageError,
+        message: 'Cannot read HEAD',
+      },
+    ])(
+      'returns $message when the active debate lookup fails',
+      async ({ lookupError, errorType, message }) => {
+        vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+          err(lookupError)
+        );
 
-      const command: CreateCitationCommand = {
-        source: 'Test Source',
-        type: 'paper' as CitationType,
-      };
+        const error = expectErr(
+          await handler.handle({ source: 'Test Source', type: 'paper' })
+        );
 
-      const result = await handler.handle(command);
-
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error.message).toContain('No active simulation');
+        expect(error).toBeInstanceOf(errorType);
+        expect(error.message).toBe(message);
+        if (lookupError instanceof StorageError) {
+          expect(error).toBe(lookupError);
+        }
       }
-    });
+    );
 
     it('should return error when repository save fails', async () => {
       const simulationId = SimulationIdGenerator.fromTopicAndTimestamp(

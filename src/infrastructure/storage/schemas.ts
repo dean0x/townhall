@@ -9,8 +9,19 @@
  */
 
 import { z } from 'zod';
+import { CONTENT_ID_HASH_PATTERN } from '../../shared/contentId';
 import { StorageError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
+import { hasControlChars } from '../../shared/text';
+import {
+  MAX_DECISION_EVALUATIONS,
+  MAX_DECISION_OBJECTIONS,
+  MAX_DECISION_PARTICIPANTS,
+  MAX_DECISION_PROPOSALS,
+  validateDecisionConfig,
+} from '../../simulations/decision/DecisionSimulationConfig';
+import { ObjectionSeverity } from '../../simulations/decision/entities/Objection';
+import { DECISION_STATUSES } from '../../simulations/decision/value-objects/DecisionStatus';
 
 // =============================================================================
 // Primitive Schemas
@@ -146,10 +157,8 @@ export const CloseVoteDataSchema = z.object({
   timestamp: TimestampSchema,
 });
 
-/**
- * Simulation data schema (stored in object storage)
- */
-export const SimulationDataSchema = z.object({
+const DebateSimulationDataSchema = z.object({
+  type: z.literal('debate'),
   id: SimulationIdSchema,
   topic: z.string().min(1).max(500),
   createdAt: TimestampSchema,
@@ -158,6 +167,118 @@ export const SimulationDataSchema = z.object({
   argumentIds: z.array(ArgumentIdSchema).readonly(),
   votesToClose: z.array(CloseVoteDataSchema).readonly(),
 });
+
+export type DebateSimulationData = z.infer<typeof DebateSimulationDataSchema>;
+
+// A canonical ISO timestamp can include a sign and a six-digit year.
+const DecisionTimestampSchema = TimestampSchema.max(27);
+const DecisionRecordIdSchema = z.string().regex(CONTENT_ID_HASH_PATTERN);
+
+function decisionTextSchema(maxLength: number) {
+  return z
+    .string()
+    .min(1)
+    .max(2 * maxLength, { abort: true })
+    .refine((text) => Array.from(text).length <= maxLength, {
+      message: `Text must have at most ${maxLength} characters`,
+      abort: true,
+    });
+}
+
+const DecisionConfigDataSchema = z.transform((input, ctx) => {
+  const config = validateDecisionConfig(input);
+  if (config.isOk()) return config.value;
+  ctx.addIssue({ code: 'custom', message: config.error.message });
+  return z.NEVER;
+});
+
+// Check the count before Zod parses the items or allocates per-item errors.
+function decisionArray<T extends z.ZodType>(item: T, max: number, min = 0) {
+  return z.preprocess((value, ctx) => {
+    if (Array.isArray(value) && value.length > max) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Array must have at most ${max} entries`,
+      });
+      return z.NEVER;
+    }
+    return value;
+  }, z.array(item).min(min).readonly());
+}
+
+const ApprovalBallotDataSchema = z.object({
+  agentId: AgentIdSchema,
+  proposalIds: decisionArray(DecisionRecordIdSchema, MAX_DECISION_PROPOSALS, 1),
+  timestamp: DecisionTimestampSchema,
+});
+
+const DecisionObjectionDataSchema = z.object({
+  objectionId: DecisionRecordIdSchema,
+  proposalId: DecisionRecordIdSchema,
+  agentId: AgentIdSchema,
+  severity: z.enum(ObjectionSeverity),
+});
+
+const DecisionResolutionDataSchema = z.object({
+  objectionId: DecisionRecordIdSchema,
+  agentId: AgentIdSchema,
+  note: decisionTextSchema(1000),
+  timestamp: DecisionTimestampSchema,
+});
+
+const DecisionSimulationDataSchema = z
+  .object({
+    type: z.literal('decision'),
+    id: SimulationIdSchema,
+    topic: decisionTextSchema(500).refine((topic) => !hasControlChars(topic), {
+      message: 'Topic must not contain control characters',
+    }),
+    createdAt: DecisionTimestampSchema,
+    status: z.enum(DECISION_STATUSES),
+    config: DecisionConfigDataSchema,
+    participantIds: decisionArray(AgentIdSchema, MAX_DECISION_PARTICIPANTS),
+    proposalIds: decisionArray(DecisionRecordIdSchema, MAX_DECISION_PROPOSALS),
+    evaluationIds: decisionArray(
+      DecisionRecordIdSchema,
+      MAX_DECISION_EVALUATIONS
+    ),
+    objections: decisionArray(
+      DecisionObjectionDataSchema,
+      MAX_DECISION_OBJECTIONS
+    ),
+    resolutions: decisionArray(
+      DecisionResolutionDataSchema,
+      MAX_DECISION_OBJECTIONS
+    ),
+    ballots: decisionArray(ApprovalBallotDataSchema, MAX_DECISION_PARTICIPANTS),
+    winningProposalId: DecisionRecordIdSchema.nullable(),
+    decidedBy: AgentIdSchema.nullable(),
+  })
+  .refine(
+    ({ ballots, participantIds }) => ballots.length <= participantIds.length,
+    {
+      path: ['ballots'],
+      message: 'Ballot count must not exceed participant count',
+    }
+  );
+
+export const SimulationDataSchema = z.preprocess(
+  (data) => {
+    if (
+      typeof data === 'object' &&
+      data !== null &&
+      !Array.isArray(data) &&
+      !Object.hasOwn(data, 'type')
+    ) {
+      return { ...data, type: 'debate' };
+    }
+    return data;
+  },
+  z.discriminatedUnion('type', [
+    DebateSimulationDataSchema,
+    DecisionSimulationDataSchema,
+  ])
+);
 
 export type SimulationData = z.infer<typeof SimulationDataSchema>;
 

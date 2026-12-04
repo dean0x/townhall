@@ -4,13 +4,9 @@
  * Rationale: Enforces single active debate constraint via filesystem
  */
 
-import { promises as fs } from 'node:fs';
-import { join } from 'node:path';
 import { inject, injectable } from 'tsyringe';
-import {
-  type AgentId,
-  AgentIdGenerator,
-} from '../../core/value-objects/AgentId';
+import { SimulationTypeFactory } from '../../core/simulation/SimulationType';
+import { AgentIdGenerator } from '../../core/value-objects/AgentId';
 import {
   type SimulationId,
   SimulationIdGenerator,
@@ -19,25 +15,56 @@ import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import {
   ConflictError,
   NotFoundError,
+  SimulationTypeMismatchError,
   StorageError,
+  type ValidationError,
 } from '../../shared/errors';
-import { err, ok, propagateError, type Result } from '../../shared/result';
+import { err, ok, propagateError, Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
 import {
-  type ArgumentId,
   ArgumentIdGenerator,
   type CloseVote,
+  createCloseVote,
   DebateSimulation,
   parseDebateStatus,
 } from '../../simulations/debate';
 import type { IDebateRepository } from '../../simulations/debate/repositories/IDebateRepository';
-import { hasErrorCode } from './NodeSystemError';
+import { ActiveSimulationRef } from './ActiveSimulationRef';
 import type { ObjectStorage } from './ObjectStorage';
 import {
+  type DebateSimulationData,
   parseStorageData,
-  type SimulationData,
   SimulationDataSchema,
 } from './schemas';
+
+function parseEntries<T, U>(
+  entries: readonly T[],
+  parse: (entry: T) => Result<U, ValidationError>
+): Result<U[], ValidationError> {
+  const values: U[] = [];
+  for (const entry of entries) {
+    const result = parse(entry);
+    if (result.isErr()) return err(result.error);
+    values.push(result.value);
+  }
+  return ok(values);
+}
+
+function parseCloseVote(
+  data: DebateSimulationData['votesToClose'][number]
+): Result<CloseVote, ValidationError> {
+  return Result.combine([
+    AgentIdGenerator.fromString(data.agentId),
+    TimestampGenerator.fromString(data.timestamp),
+  ]).map(([agentId, timestamp]) =>
+    createCloseVote({
+      agentId,
+      timestamp,
+      vote: data.vote,
+      ...(data.reason !== undefined && { reason: data.reason }),
+    })
+  );
+}
 
 @injectable()
 export class FileSimulationRepository implements IDebateRepository {
@@ -54,7 +81,8 @@ export class FileSimulationRepository implements IDebateRepository {
   public async save(
     simulation: DebateSimulation
   ): Promise<Result<SimulationId, StorageError>> {
-    const data: SimulationData = {
+    const data: DebateSimulationData = {
+      type: 'debate',
       id: simulation.id,
       topic: simulation.topic,
       createdAt: simulation.createdAt,
@@ -64,10 +92,7 @@ export class FileSimulationRepository implements IDebateRepository {
       votesToClose: [...simulation.votesToClose],
     };
 
-    const result = await this.storage.store(
-      'simulations',
-      data as unknown as Record<string, unknown>
-    );
+    const result = await this.storage.store('simulations', data);
     if (result.isErr()) {
       return propagateError(result);
     }
@@ -76,34 +101,53 @@ export class FileSimulationRepository implements IDebateRepository {
   }
 
   public async findById(
-    id: SimulationId
-  ): Promise<Result<DebateSimulation, NotFoundError | StorageError>> {
-    const result = await this.storage.retrieve('simulations', id);
-    if (result.isErr()) {
+    id: string
+  ): Promise<
+    Result<
+      DebateSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
+  > {
+    if (this.storage.validateId(id).isErr()) {
       return err(new NotFoundError('Simulation', id));
     }
+    return this.readSimulation(id);
+  }
 
-    return this.deserializeSimulation(result.value.data);
+  private async readSimulation(
+    id: string
+  ): Promise<
+    Result<
+      DebateSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
+  > {
+    const result = await this.storage.retrieve('simulations', id);
+    if (result.isErr()) {
+      return err(
+        result.error.operation === 'not_found'
+          ? new NotFoundError('Simulation', id)
+          : new StorageError(
+              `Simulation: ${result.error.message}`,
+              result.error.operation
+            )
+      );
+    }
+
+    return this.deserializeSimulation(id, result.value.data);
   }
 
   public async getActive(): Promise<
-    Result<DebateSimulation, NotFoundError | StorageError>
+    Result<
+      DebateSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
   > {
-    try {
-      const headPath = join(this.basePath, 'refs', 'HEAD');
-      const activeId = await fs.readFile(headPath, 'utf8');
-      return this.findById(activeId.trim() as SimulationId);
-    } catch (error) {
-      if (hasErrorCode(error, 'ENOENT')) {
-        return err(new NotFoundError('Active Simulation', 'HEAD'));
-      }
-      return err(
-        new NotFoundError(
-          'Active Simulation',
-          `HEAD: ${(error as Error).message}`
-        )
-      );
+    const ref = await ActiveSimulationRef.read(this.basePath);
+    if (ref.isErr()) {
+      return propagateError(ref);
     }
+    return this.readSimulation(ref.value);
   }
 
   public async setActive(
@@ -129,21 +173,7 @@ export class FileSimulationRepository implements IDebateRepository {
       return err(new ConflictError('Another debate is already active'));
     }
 
-    try {
-      const refsDir = join(this.basePath, 'refs');
-      await fs.mkdir(refsDir, { recursive: true });
-
-      const headPath = join(refsDir, 'HEAD');
-      await fs.writeFile(headPath, id, 'utf8');
-      return ok(undefined);
-    } catch (error) {
-      return err(
-        new StorageError(
-          `Failed to set active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'write'
-        )
-      );
-    }
+    return ActiveSimulationRef.write(this.basePath, id, 'set');
   }
 
   public async switchActive(
@@ -159,70 +189,22 @@ export class FileSimulationRepository implements IDebateRepository {
       return err(new NotFoundError('Simulation', id));
     }
 
-    // Overwrite HEAD without checking for conflicts (this is checkout behavior)
-    try {
-      const refsDir = join(this.basePath, 'refs');
-      await fs.mkdir(refsDir, { recursive: true });
-
-      const headPath = join(refsDir, 'HEAD');
-      await fs.writeFile(headPath, id, 'utf8');
-      return ok(undefined);
-    } catch (error) {
-      return err(
-        new StorageError(
-          `Failed to switch active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'write'
-        )
-      );
-    }
+    return ActiveSimulationRef.write(this.basePath, id, 'switch');
   }
 
   public async hasActive(): Promise<Result<boolean, StorageError>> {
-    try {
-      const headPath = join(this.basePath, 'refs', 'HEAD');
-      await fs.access(headPath);
-
-      // Check if the referenced simulation still exists
-      const activeId = await fs.readFile(headPath, 'utf8');
-      const existsResult = await this.storage.exists(
-        'simulations',
-        activeId.trim()
-      );
-
-      if (existsResult.isErr()) {
-        return existsResult;
-      }
-
-      return ok(existsResult.value);
-    } catch (error) {
-      if (hasErrorCode(error, 'ENOENT')) {
+    const ref = await ActiveSimulationRef.read(this.basePath);
+    if (ref.isErr()) {
+      if (ref.error instanceof NotFoundError) {
         return ok(false);
       }
-      return err(
-        new StorageError(
-          `Failed to check active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'read'
-        )
-      );
+      return err(ref.error);
     }
+    return this.storage.exists('simulations', ref.value);
   }
 
   public async clearActive(): Promise<Result<void, StorageError>> {
-    try {
-      const headPath = join(this.basePath, 'refs', 'HEAD');
-      await fs.unlink(headPath);
-      return ok(undefined);
-    } catch (error) {
-      if (hasErrorCode(error, 'ENOENT')) {
-        return ok(undefined); // Already cleared
-      }
-      return err(
-        new StorageError(
-          `Failed to clear active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'write'
-        )
-      );
-    }
+    return ActiveSimulationRef.clear(this.basePath);
   }
 
   public async listAll(): Promise<Result<DebateSimulation[], StorageError>> {
@@ -232,22 +214,24 @@ export class FileSimulationRepository implements IDebateRepository {
     }
 
     // PERFORMANCE: Fetch all simulations in parallel instead of sequentially
-    const retrievePromises = listResult.value.map((id) =>
-      this.storage.retrieve('simulations', id)
-    );
+    const retrievePromises = listResult.value
+      .filter((id) => this.storage.validateId(id).isOk())
+      .map((id) => this.storage.retrieve('simulations', id));
     const results = await Promise.all(retrievePromises);
 
     const simulations: DebateSimulation[] = [];
     for (const simResult of results) {
-      if (simResult.isOk()) {
-        const deserializeResult = this.deserializeSimulation(
-          simResult.value.data
-        );
-        if (deserializeResult.isErr()) {
-          return propagateError(deserializeResult);
-        }
-        simulations.push(deserializeResult.value);
+      if (simResult.isErr()) {
+        if (simResult.error.operation === 'not_found') continue;
+        return err(simResult.error);
       }
+      const { id, data } = simResult.value;
+      const simulation = this.deserializeSimulation(id, data);
+      if (simulation.isErr()) {
+        if (simulation.error instanceof SimulationTypeMismatchError) continue;
+        return err(simulation.error);
+      }
+      simulations.push(simulation.value);
     }
 
     return ok(simulations);
@@ -279,8 +263,9 @@ export class FileSimulationRepository implements IDebateRepository {
    * Returns Result to allow callers to handle corruption gracefully
    */
   private deserializeSimulation(
+    expectedId: string,
     rawData: unknown
-  ): Result<DebateSimulation, StorageError> {
+  ): Result<DebateSimulation, StorageError | SimulationTypeMismatchError> {
     // STEP 1: Schema validation with Zod (parse, don't validate)
     const parseResult = parseStorageData(
       SimulationDataSchema,
@@ -291,91 +276,43 @@ export class FileSimulationRepository implements IDebateRepository {
       return propagateError(parseResult);
     }
     const data = parseResult.value;
+    if (data.type !== 'debate') {
+      return err(
+        new SimulationTypeMismatchError(
+          SimulationTypeFactory.DEBATE,
+          SimulationTypeFactory.create(data.type)
+        )
+      );
+    }
 
-    // STEP 2: Domain validation - Validate SimulationId format
-    const idResult = SimulationIdGenerator.fromHash(data.id);
-    if (idResult.isErr()) {
+    if (data.id !== expectedId) {
       return err(
         new StorageError(
-          `Invalid simulation ID '${data.id}': ${idResult.error.message}`,
+          'Simulation ID does not match its record',
           'deserialize'
         )
       );
     }
 
-    // Domain validation: Validate Timestamp format
-    const timestampResult = TimestampGenerator.fromString(data.createdAt);
-    if (timestampResult.isErr()) {
-      return err(
-        new StorageError(
-          `Invalid timestamp '${data.createdAt}': ${timestampResult.error.message}`,
-          'deserialize'
+    return Result.combine([
+      SimulationIdGenerator.fromHash(data.id),
+      TimestampGenerator.fromString(data.createdAt),
+      parseDebateStatus(data.status),
+      parseEntries(data.participantIds, AgentIdGenerator.fromString),
+      parseEntries(data.argumentIds, ArgumentIdGenerator.fromHash),
+      parseEntries(data.votesToClose, parseCloseVote),
+    ])
+      .andThen(([id, createdAt, status, participants, argumentsList, votes]) =>
+        DebateSimulation.reconstitute(
+          id,
+          data.topic,
+          createdAt,
+          status,
+          participants,
+          argumentsList,
+          votes
         )
-      );
-    }
-
-    // Domain validation: Validate DebateStatus
-    const statusResult = parseDebateStatus(data.status);
-    if (statusResult.isErr()) {
-      return err(
-        new StorageError(
-          `Invalid status '${data.status}': ${statusResult.error.message}`,
-          'deserialize'
-        )
-      );
-    }
-
-    // Domain validation: Validate participant IDs (UUID format)
-    const validatedParticipantIds: AgentId[] = [];
-    for (const participantId of data.participantIds) {
-      const result = AgentIdGenerator.fromString(participantId);
-      if (result.isErr()) {
-        return err(
-          new StorageError(
-            `Invalid participant ID '${participantId}': ${result.error.message}`,
-            'deserialize'
-          )
-        );
-      }
-      validatedParticipantIds.push(result.value);
-    }
-
-    // Domain validation: Validate argument IDs (SHA-256 hash format)
-    const validatedArgumentIds: ArgumentId[] = [];
-    for (const argumentId of data.argumentIds) {
-      const result = ArgumentIdGenerator.fromHash(argumentId);
-      if (result.isErr()) {
-        return err(
-          new StorageError(
-            `Invalid argument ID '${argumentId}': ${result.error.message}`,
-            'deserialize'
-          )
-        );
-      }
-      validatedArgumentIds.push(result.value);
-    }
-
-    // Reconstitute with validated data
-    const reconstituteResult = DebateSimulation.reconstitute(
-      idResult.value,
-      data.topic,
-      timestampResult.value,
-      statusResult.value,
-      validatedParticipantIds,
-      validatedArgumentIds,
-      data.votesToClose as CloseVote[]
-    );
-
-    // Map domain validation errors to StorageError
-    if (reconstituteResult.isErr()) {
-      return err(
-        new StorageError(
-          `Failed to deserialize simulation: ${reconstituteResult.error.message}`,
-          'deserialize'
-        )
-      );
-    }
-
-    return ok(reconstituteResult.value);
+      )
+      .mapErr((error) => new StorageError(error.message, 'deserialize'));
   }
 }

@@ -8,6 +8,7 @@ import { Command } from 'commander';
 import type { ILogger } from '../../../application/ports/ILogger';
 import { type DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
+import { escapeControlChars } from '../../../shared/text';
 
 export interface CommandContext {
   logger: ILogger;
@@ -109,6 +110,7 @@ export abstract class BaseCommand {
    */
   protected handleError(error: DomainError): void {
     const errorPrefix = '❌';
+    const message = escapeControlChars(error.message);
 
     // Log the error
     this.context.logger.error('Command failed', error);
@@ -116,27 +118,25 @@ export abstract class BaseCommand {
     // Display user-friendly error message
     switch (error.code) {
       case 'VALIDATION_ERROR':
-        console.error(`${errorPrefix} Invalid input: ${error.message}`);
+        console.error(`${errorPrefix} Invalid input: ${message}`);
         break;
       case 'NOT_FOUND':
-        console.error(`${errorPrefix} Not found: ${error.message}`);
+        console.error(`${errorPrefix} Not found: ${message}`);
         break;
       case 'CONFLICT':
-        console.error(`${errorPrefix} Conflict: ${error.message}`);
+        console.error(`${errorPrefix} Conflict: ${message}`);
         break;
       case 'PERMISSION_DENIED':
-        console.error(`${errorPrefix} Permission denied: ${error.message}`);
+        console.error(`${errorPrefix} Permission denied: ${message}`);
         break;
       case 'STORAGE_ERROR':
-        console.error(`${errorPrefix} Storage error: ${error.message}`);
+        console.error(`${errorPrefix} Storage error: ${message}`);
         break;
       case 'BUSINESS_RULE_VIOLATION':
-        console.error(
-          `${errorPrefix} Business rule violation: ${error.message}`
-        );
+        console.error(`${errorPrefix} Business rule violation: ${message}`);
         break;
       default:
-        console.error(`${errorPrefix} Error: ${error.message}`);
+        console.error(`${errorPrefix} Error: ${message}`);
     }
 
     // Exit if configured to do so (default for CLI)

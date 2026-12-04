@@ -14,7 +14,11 @@ import type {
 } from '../../../application/queries/GetCitationStatsQuery';
 import type { CitationId } from '../../../core/value-objects/CitationId';
 import type { CitationType } from '../../../core/value-objects/CitationType';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import {
+  type DomainError,
+  NotFoundError,
+  ValidationError,
+} from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import type { IDebateRepository } from '../../../simulations/debate/repositories';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
@@ -226,17 +230,15 @@ export class CitationCommand extends BaseCommand {
 
   private async listCitations(): Promise<Result<void, DomainError>> {
     // Get active simulation ID
-    const simulationId = await this.getCurrentSimulationId();
-    if (!simulationId) {
-      return err(
-        new ValidationError(
-          'No active simulation. Use "townhall simulate" first.'
-        )
-      );
+    const simulationIdResult = await this.getCurrentSimulationId();
+    if (simulationIdResult.isErr()) {
+      return err(simulationIdResult.error);
     }
 
     // Query for all citations
-    const query: GetCitationStatsQuery = { simulationId };
+    const query: GetCitationStatsQuery = {
+      simulationId: simulationIdResult.value,
+    };
     const result = await this.queryBus.execute<
       GetCitationStatsQuery,
       CitationStats
@@ -270,16 +272,14 @@ export class CitationCommand extends BaseCommand {
 
   private async showStats(): Promise<Result<void, DomainError>> {
     // Get active simulation ID
-    const simulationId = await this.getCurrentSimulationId();
-    if (!simulationId) {
-      return err(
-        new ValidationError(
-          'No active simulation. Use "townhall simulate" first.'
-        )
-      );
+    const simulationIdResult = await this.getCurrentSimulationId();
+    if (simulationIdResult.isErr()) {
+      return err(simulationIdResult.error);
     }
 
-    const query: GetCitationStatsQuery = { simulationId };
+    const query: GetCitationStatsQuery = {
+      simulationId: simulationIdResult.value,
+    };
     const result = await this.queryBus.execute<
       GetCitationStatsQuery,
       CitationStats
@@ -317,19 +317,18 @@ export class CitationCommand extends BaseCommand {
     return ok(undefined);
   }
 
-  /**
-   * Get the current active simulation ID
-   *
-   * Citations must be associated with a simulation. This retrieves the currently
-   * active simulation from the repository.
-   *
-   * @returns Active simulation ID, or null if no simulation is active
-   */
-  private async getCurrentSimulationId(): Promise<string | null> {
+  private async getCurrentSimulationId(): Promise<Result<string, DomainError>> {
     const activeSimResult = await this.simulationRepo.getActive();
     if (activeSimResult.isErr()) {
-      return null;
+      if (!(activeSimResult.error instanceof NotFoundError)) {
+        return err(activeSimResult.error);
+      }
+      return err(
+        new ValidationError(
+          'No active simulation. Use "townhall simulate" first.'
+        )
+      );
     }
-    return activeSimResult.value.id;
+    return ok(activeSimResult.value.id);
   }
 }

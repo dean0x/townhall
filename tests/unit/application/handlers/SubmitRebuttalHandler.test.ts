@@ -15,6 +15,7 @@ import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp
 import {
   ConflictError,
   NotFoundError,
+  SimulationTypeMismatchError,
   StorageError,
   ValidationError,
 } from '../../../../src/shared/errors';
@@ -31,7 +32,7 @@ import type {
 } from '../../../../src/simulations/debate/repositories';
 import { fixtureArgumentId } from '../../../helpers/fixture-ids';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk } from '../../../helpers/result-assertions';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('SubmitRebuttalHandler', () => {
   let handler: SubmitRebuttalHandler;
@@ -324,36 +325,55 @@ describe('SubmitRebuttalHandler', () => {
   });
 
   describe('Validation errors', () => {
-    it('should fail when no active debate exists', async () => {
-      const agentId = AgentIdGenerator.generate(cryptoService);
-      const targetArgumentId = fixtureArgumentId('target-arg-id');
+    it.each([
+      {
+        lookupError: new NotFoundError('Simulation', 'active'),
+        errorType: ConflictError,
+        message: 'No active debate to submit rebuttal to',
+      },
+      {
+        lookupError: new SimulationTypeMismatchError('debate', 'decision'),
+        errorType: SimulationTypeMismatchError,
+        message: 'Active simulation is a decision. Run checkout.',
+      },
+      {
+        lookupError: new StorageError('Cannot read HEAD', 'getActive'),
+        errorType: StorageError,
+        message: 'Cannot read HEAD',
+      },
+    ])(
+      'returns $message when the active debate lookup fails',
+      async ({ lookupError, errorType, message }) => {
+        const agentId = AgentIdGenerator.generate(cryptoService);
+        const targetArgumentId = fixtureArgumentId('target-arg-id');
 
-      const command: SubmitRebuttalCommand = {
-        agentId,
-        targetArgumentId,
-        rebuttalType: 'logical',
-        type: 'deductive',
-        content: {
-          text: 'Valid rebuttal text.',
-          structure: {
-            premises: ['P1', 'P2'],
-            conclusion: 'C',
+        const command: SubmitRebuttalCommand = {
+          agentId,
+          targetArgumentId,
+          rebuttalType: 'logical',
+          type: 'deductive',
+          content: {
+            text: 'Valid rebuttal text.',
+            structure: {
+              premises: ['P1', 'P2'],
+              conclusion: 'C',
+            },
           },
-        },
-      };
+        };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
-        err(new NotFoundError('Simulation', 'active'))
-      );
+        vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+          err(lookupError)
+        );
 
-      const result = await handler.handle(command);
+        const error = expectErr(await handler.handle(command));
 
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error).toBeInstanceOf(ConflictError);
-        expect(result.error.message).toContain('No active debate');
+        expect(error).toBeInstanceOf(errorType);
+        expect(error.message).toBe(message);
+        if (lookupError instanceof StorageError) {
+          expect(error).toBe(lookupError);
+        }
       }
-    });
+    );
 
     it('should fail when target argument not found', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);

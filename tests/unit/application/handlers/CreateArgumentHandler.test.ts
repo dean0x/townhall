@@ -16,6 +16,7 @@ import { SimulationIdGenerator } from '../../../../src/core/value-objects/Simula
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import {
   NotFoundError,
+  SimulationTypeMismatchError,
   StorageError,
   ValidationError,
 } from '../../../../src/shared/errors';
@@ -30,7 +31,7 @@ import type {
 } from '../../../../src/simulations/debate/repositories';
 import { expectDefined } from '../../../helpers/expect-defined';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
-import { expectOk } from '../../../helpers/result-assertions';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
 describe('CreateArgumentHandler', () => {
   let handler: CreateArgumentHandler;
@@ -302,32 +303,52 @@ describe('CreateArgumentHandler', () => {
   });
 
   describe('Validation errors', () => {
-    it('should fail when no active debate exists', async () => {
-      const agentId = AgentIdGenerator.generate(cryptoService);
+    it.each([
+      {
+        lookupError: new NotFoundError('Simulation', 'active'),
+        errorType: ValidationError,
+        message: 'No active debate found. Start a debate first.',
+      },
+      {
+        lookupError: new SimulationTypeMismatchError('debate', 'decision'),
+        errorType: SimulationTypeMismatchError,
+        message: 'Active simulation is a decision. Run checkout.',
+      },
+      {
+        lookupError: new StorageError('Cannot read HEAD', 'getActive'),
+        errorType: StorageError,
+        message: 'Cannot read HEAD',
+      },
+    ])(
+      'returns $message when the active debate lookup fails',
+      async ({ lookupError, errorType, message }) => {
+        const agentId = AgentIdGenerator.generate(cryptoService);
 
-      const command: CreateArgumentCommand = {
-        agentId,
-        type: 'deductive',
-        content: {
-          text: 'Valid argument.',
-          structure: {
-            premises: ['P1'],
-            conclusion: 'C',
+        const command: CreateArgumentCommand = {
+          agentId,
+          type: 'deductive',
+          content: {
+            text: 'Valid argument.',
+            structure: {
+              premises: ['P1'],
+              conclusion: 'C',
+            },
           },
-        },
-      };
+        };
 
-      vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
-        err(new NotFoundError('Simulation', 'active'))
-      );
+        vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(
+          err(lookupError)
+        );
 
-      const result = await handler.handle(command);
+        const error = expectErr(await handler.handle(command));
 
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error.message).toContain('No active debate');
+        expect(error).toBeInstanceOf(errorType);
+        expect(error.message).toBe(message);
+        if (lookupError instanceof StorageError) {
+          expect(error).toBe(lookupError);
+        }
       }
-    });
+    );
 
     it('should fail when agent does not exist', async () => {
       const agentId = AgentIdGenerator.generate(cryptoService);

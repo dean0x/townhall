@@ -6,6 +6,7 @@
 
 import { inject, injectable } from 'tsyringe';
 import type { IAgentRepository } from '../../core/repositories/IAgentRepository';
+import { NotFoundError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
 import type {
@@ -71,6 +72,9 @@ export class GetDebateHistoryHandler
     } else {
       const activeResult = await this.simulationRepo.getActive();
       if (activeResult.isErr()) {
+        if (!(activeResult.error instanceof NotFoundError)) {
+          return err(activeResult.error);
+        }
         // No active debate - return empty result
         return ok({
           simulationId: '',
