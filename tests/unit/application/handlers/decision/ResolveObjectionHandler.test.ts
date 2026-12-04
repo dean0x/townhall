@@ -139,6 +139,17 @@ describe('ResolveObjectionHandler', () => {
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
+  it('rejects a resolution without an agent ID and does not save or publish', async () => {
+    const { handler, command, decisionRepo, eventBus } = setup();
+    Reflect.deleteProperty(command, 'agentId');
+
+    const result = await handler.handle(command);
+
+    expect(result.isErr()).toBe(true);
+    expect(decisionRepo.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
   it('returns the simulation type error for an active debate', async () => {
     const { handler, command, decisionRepo, eventBus } = setup();
     const failure = new SimulationTypeMismatchError(
