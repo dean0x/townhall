@@ -1,10 +1,24 @@
 import { vi } from 'vitest';
 import type { IEventBus } from '../../src/application/ports/IEventBus';
 import type { ILogger } from '../../src/application/ports/ILogger';
+import { Agent } from '../../src/core/entities/Agent';
+import type { IAgentRepository } from '../../src/core/repositories/IAgentRepository';
 import type { ITimestampService } from '../../src/core/services/ITimestampService';
+import type { IAction } from '../../src/core/simulation/IAction';
+import { AgentIdGenerator } from '../../src/core/value-objects/AgentId';
+import { TimestampGenerator } from '../../src/core/value-objects/Timestamp';
 import { ok } from '../../src/shared/result';
-import type { IDecisionRepository } from '../../src/simulations/decision/repositories';
+import {
+  DEFAULT_DECISION_CONFIG,
+  DecisionSimulation,
+  Proposal,
+} from '../../src/simulations/decision';
+import type {
+  IDecisionRecordRepository,
+  IDecisionRepository,
+} from '../../src/simulations/decision/repositories';
 import { DeterministicCryptoService } from './MockCryptoService';
+import { expectOk } from './result-assertions';
 
 export const DECISION_TEST_TIME = '2026-12-04T12:00:00.000Z';
 
@@ -54,4 +68,63 @@ export function createDecisionHandlerFakes() {
     timestampService,
     cryptoService: new DeterministicCryptoService(),
   };
+}
+
+export function createDecisionWriteHandlerFakes(minProposalsBeforeVoting = 2) {
+  const fakes = createDecisionHandlerFakes();
+  const agent = expectOk(
+    Agent.create({
+      id: AgentIdGenerator.generate(fakes.cryptoService),
+      name: 'Test agent',
+      type: 'human',
+      capabilities: ['analysis'],
+      description: 'Test agent',
+      filePath: 'agents/test.md',
+    })
+  );
+  const agentRepo = {
+    findById: vi
+      .fn<IAgentRepository['findById']>()
+      .mockResolvedValue(ok(agent)),
+  } satisfies Pick<IAgentRepository, 'findById'>;
+  const timestamp = expectOk(TimestampGenerator.fromString(DECISION_TEST_TIME));
+  const decision = expectOk(
+    DecisionSimulation.create({
+      topic: 'Park design',
+      createdAt: timestamp,
+      cryptoService: fakes.cryptoService,
+      config: { ...DEFAULT_DECISION_CONFIG, minProposalsBeforeVoting },
+    })
+  );
+  fakes.decisionRepo.getActive.mockResolvedValue(ok(decision));
+  fakes.decisionRepo.save.mockImplementation(async ({ id }) => ok(id));
+
+  function proposal(title: string) {
+    return expectOk(
+      Proposal.create(
+        {
+          title,
+          textContent: 'Use the space near the entrance.',
+          simulationId: decision.id,
+          agentId: agent.id,
+          timestamp,
+        },
+        fakes.cryptoService
+      )
+    );
+  }
+
+  return { ...fakes, agent, agentRepo, decision, proposal };
+}
+
+export function createDecisionRecordRepositoryFake<
+  TId extends string,
+  TRecord extends IAction<TId>,
+>() {
+  type Port = IDecisionRecordRepository<TRecord, TId>;
+  return {
+    save: vi.fn<Port['save']>(async (record) => ok(record.id)),
+    findById: vi.fn<Port['findById']>(),
+    findByIds: vi.fn<Port['findByIds']>().mockResolvedValue(ok(new Map())),
+  } satisfies Port;
 }
