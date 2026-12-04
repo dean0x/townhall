@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { hasControlChars } from '../../../src/shared/text';
+import {
+  hasControlChars,
+  INVISIBLE_FORMAT_CHARS,
+} from '../../../src/shared/text';
+
+describe('INVISIBLE_FORMAT_CHARS', () => {
+  it.each([
+    0x200b, 0x200c, 0x200d, 0x2028, 0x2029, 0x202a, 0x202b, 0x202c, 0x202d,
+    0x202e, 0x2060, 0x2066, 0x2067, 0x2068, 0x2069, 0x2800, 0x3164,
+  ])('matches code point %i', (code) => {
+    const character = String.fromCodePoint(code);
+
+    expect(
+      `a${character}${character} b`.replace(INVISIBLE_FORMAT_CHARS, '')
+    ).toBe('a b');
+  });
+
+  it('keeps letters and spaces', () => {
+    expect('a b'.replace(INVISIBLE_FORMAT_CHARS, '')).toBe('a b');
+  });
+});
 
 const controlCodes = [
   ...Array.from({ length: 32 }, (_, code) => code),

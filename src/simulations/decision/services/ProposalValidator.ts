@@ -1,6 +1,7 @@
 import type { IRelationship } from '../../../core/relationships';
 import { ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
+import { INVISIBLE_FORMAT_CHARS } from '../../../shared/text';
 import type { DecisionSimulation } from '../DecisionSimulation';
 import type { DecisionSimulationConfig } from '../DecisionSimulationConfig';
 import { normalizeDecisionText } from '../entities/actionFields';
@@ -112,11 +113,14 @@ export class ProposalValidator {
 }
 
 /**
- * Trim, apply NFC, fold case (lowercase, uppercase, lowercase), apply NFC again, and collapse whitespace.
+ * Make a title comparison key. Do not change the stored title.
+ * Remove invisible format characters, trim, apply NFC, fold case (lowercase, uppercase, lowercase),
+ * apply NFC again, and collapse whitespace.
  * The Turkish dotless "ı" (U+0131) folds to "i", so a title with "ı" can match one with "I" (a known limit).
  */
 function normalizeTitle(title: string): string {
   return title
+    .replace(INVISIBLE_FORMAT_CHARS, '')
     .trim()
     .normalize('NFC')
     .toLowerCase()

@@ -97,6 +97,35 @@ describe('ProposalValidator.validateProposal', () => {
     }
   });
 
+  it.each([
+    { codePoint: 'U+200B', title: 'Si\u200bte one' },
+    { codePoint: 'U+202E', title: 'Si\u202ete one' },
+  ])('rejects a duplicate title with $codePoint', ({ title }) => {
+    const { validator, proposal } = setup();
+    const candidate = { title, textContent: 'New text.' };
+
+    const result = validator.validateProposal(candidate, [proposal], config);
+
+    expect(result).toHaveProperty('error.field', 'title');
+    expect(expectErr(result).message).toContain('already recorded');
+  });
+
+  it('keeps invisible format characters in a valid proposal title', () => {
+    const { validator, proposal, common } = setup();
+    const title = 'Si\u200bte th\u202eree';
+    const candidate = expectOk(
+      decision.Proposal.create(
+        { ...common, title, textContent: 'New text.' },
+        crypto
+      )
+    );
+
+    const result = validator.validateProposal(candidate, [proposal], config);
+
+    expect(result.isOk()).toBe(true);
+    expect(candidate.title).toBe(title);
+  });
+
   it('accepts a title that stays distinct after case fold', () => {
     const { validator } = setup();
     const candidate = { title: 'Straßen', textContent: 'New text.' };
