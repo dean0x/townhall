@@ -16,15 +16,21 @@ export function createSimulationTypeRegistry() {
 
   return Object.freeze({
     register(config: SimulationTypeInfo): Result<void, ConflictError> {
-      const typeKey = String(config.type);
-      if (types.has(typeKey)) {
+      const type = config.type;
+      if (types.has(type)) {
         return err(
-          new ConflictError(
-            `Simulation type '${typeKey}' is already registered`
-          )
+          new ConflictError(`Simulation type '${type}' is already registered`)
         );
       }
-      types.set(typeKey, config);
+      types.set(
+        type,
+        Object.freeze({
+          type,
+          name: config.name,
+          description: config.description,
+          actionTypes: Object.freeze([...config.actionTypes]),
+        })
+      );
       return ok(undefined);
     },
 

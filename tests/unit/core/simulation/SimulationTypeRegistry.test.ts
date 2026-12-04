@@ -51,6 +51,18 @@ describe('createSimulationTypeRegistry', () => {
     expect(expectOk(registry.get(debate.type))).toEqual(debate);
   });
 
+  it('keeps the registered metadata when the caller changes its input', () => {
+    const registry = createSimulationTypeRegistry();
+    const input = { ...debate, actionTypes: [...debate.actionTypes] };
+    expectOk(registry.register(input));
+
+    input.type = decision.type;
+    input.actionTypes.push('proposal');
+
+    expect(registry.getTypeNames()).toEqual(['debate']);
+    expect(expectOk(registry.get(debate.type))).toEqual(debate);
+  });
+
   it('returns a conflict without replacement when a type already exists', () => {
     const registry = createSimulationTypeRegistry();
     expectOk(registry.register(debate));
