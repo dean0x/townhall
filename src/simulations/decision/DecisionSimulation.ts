@@ -84,6 +84,9 @@ type DecisionRefError = ConflictError | NotFoundError | ValidationError;
  * An immutable decision. Each accepted action returns the next state.
  * Proposal, evaluation, and objection authors join before the vote.
  * The vote fixes the participant list and closes the action records.
+ *
+ * Status path: `gathering_proposals` → `evaluating` → `voting` → `decided`.
+ * Each of the three open statuses can also go to `abandoned`.
  */
 export class DecisionSimulation
   implements ISimulation<DecisionSimulationConfig, DecisionStatus>
@@ -107,6 +110,10 @@ export class DecisionSimulation
     Object.freeze(this);
   }
 
+  /**
+   * Create a decision with no participants or proposals.
+   * @example DecisionSimulation.create({ topic: 'Park design', createdAt, cryptoService })
+   */
   public static create({
     topic: inputTopic,
     createdAt,
@@ -149,6 +156,10 @@ export class DecisionSimulation
     );
   }
 
+  /**
+   * Record a proposal before the vote. Enter evaluation when the proposal count reaches the minimum.
+   * @example sim.recordProposal(proposal)
+   */
   public recordProposal(proposal: Proposal): UpdateResult {
     return this.checkAction(proposal.simulationId).andThen(() => {
       if (this.proposalIds.length >= this.config.maxProposals) {
@@ -168,6 +179,10 @@ export class DecisionSimulation
     });
   }
 
+  /**
+   * Record an evaluation of a known proposal before the vote.
+   * @example sim.recordEvaluation(evaluation)
+   */
   public recordEvaluation(evaluation: Evaluation): UpdateResult {
     return this.checkAction(
       evaluation.simulationId,
@@ -188,6 +203,10 @@ export class DecisionSimulation
     });
   }
 
+  /**
+   * Record an objection to a known proposal before the vote.
+   * @example sim.recordObjection(objection)
+   */
   public recordObjection(objection: Objection): UpdateResult {
     return this.checkAction(
       objection.simulationId,
@@ -216,6 +235,10 @@ export class DecisionSimulation
     });
   }
 
+  /**
+   * Record a resolution from the objection author before the vote.
+   * @example sim.resolveObjection(objection.id, objection.agentId, 'Costs confirmed.', timestamp)
+   */
   public resolveObjection(
     objectionId: ObjectionId,
     resolverId: AgentId,
@@ -267,6 +290,10 @@ export class DecisionSimulation
     });
   }
 
+  /**
+   * Check if any objection of blocking severity has no resolution.
+   * @example sim.hasOpenBlockingObjections()
+   */
   public hasOpenBlockingObjections(): boolean {
     const resolved = new Set(
       this.resolutions.map(({ objectionId }) => objectionId)
@@ -277,6 +304,10 @@ export class DecisionSimulation
     );
   }
 
+  /**
+   * Start the vote from evaluation if the config allows any open blocking objections.
+   * @example sim.transitionToVoting()
+   */
   public transitionToVoting(): Result<DecisionSimulation, BusinessRuleError> {
     if (!canTransitionTo(this.status, DecisionStatus.VOTING)) {
       return err(
@@ -296,6 +327,10 @@ export class DecisionSimulation
     return ok(this.withChanges({ status: DecisionStatus.VOTING }));
   }
 
+  /**
+   * Abandon a decision in any open status.
+   * @example sim.abandon()
+   */
   public abandon(): Result<DecisionSimulation, BusinessRuleError> {
     if (!canTransitionTo(this.status, DecisionStatus.ABANDONED)) {
       return err(new BusinessRuleError('The decision is already closed'));
@@ -303,6 +338,10 @@ export class DecisionSimulation
     return ok(this.withChanges({ status: DecisionStatus.ABANDONED }));
   }
 
+  /**
+   * Remove a participant before the vote. Keep their action records.
+   * @example sim.removeParticipant(agentId)
+   */
   public removeParticipant(
     agentId: AgentId
   ): Result<DecisionSimulation, BusinessRuleError> {
@@ -315,12 +354,20 @@ export class DecisionSimulation
     );
   }
 
+  /**
+   * Find the ID of a recorded proposal by full ID or unique prefix.
+   * @example sim.resolveProposalRef(proposal.id.slice(0, 7))
+   */
   public resolveProposalRef(
     ref: unknown
   ): Result<ProposalId, DecisionRefError> {
     return ProposalIdGenerator.expandShortHash(ref, this.proposalIds);
   }
 
+  /**
+   * Find the ID of a recorded objection by full ID or unique prefix.
+   * @example sim.resolveObjectionRef(objection.id.slice(0, 7))
+   */
   public resolveObjectionRef(
     ref: unknown
   ): Result<ObjectionId, DecisionRefError> {

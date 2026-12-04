@@ -8,7 +8,10 @@ export type DecisionPhase =
   | 'voting_period'
   | 'finalization';
 
-/** Derive the phase without a change to the decision. */
+/**
+ * Derive the phase from the decision status and open blocking objections.
+ * @example phaseOf(sim)
+ */
 export function phaseOf(
   sim: Pick<DecisionSimulation, 'status' | 'hasOpenBlockingObjections'>
 ): DecisionPhase | null {

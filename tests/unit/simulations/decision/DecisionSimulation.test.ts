@@ -209,6 +209,10 @@ describe('decision actions', () => {
     expect(sim.participantIds).toEqual([author]);
     expect(repeat.participantIds).toEqual([author, reviewer]);
     expect(evaluated.evaluationIds).toEqual([assessment.id]);
+    expect(evaluated).not.toBe(sim);
+    expect(Object.isFrozen(evaluated)).toBe(true);
+    expect(objected).not.toBe(sim);
+    expect(Object.isFrozen(objected)).toBe(true);
     expect(objected.participantIds).toEqual([author, reviewer]);
     expect(objected.objections).toEqual([
       {
@@ -249,6 +253,8 @@ describe('decision actions', () => {
     expect(sim.participantIds).toEqual([author]);
     expect(next.participantIds).toEqual([]);
     expect(next.proposalIds).toEqual(sim.proposalIds);
+    expect(next).not.toBe(sim);
+    expect(Object.isFrozen(next)).toBe(true);
   });
 
   it('rejects duplicate and foreign proposals and actions with an absent target', () => {
@@ -297,6 +303,8 @@ describe('decision transitions', () => {
     const voting = expectOk(objected.transitionToVoting());
 
     expect(voting.status).toBe(DecisionStatus.VOTING);
+    expect(voting).not.toBe(objected);
+    expect(Object.isFrozen(voting)).toBe(true);
     expect(evaluated.status).toBe(DecisionStatus.EVALUATING);
     expect(voting.participantIds).toEqual([author, reviewer]);
     expect(Object.isFrozen(voting.participantIds)).toBe(true);
@@ -375,6 +383,8 @@ describe('decision transitions', () => {
     for (const sim of [gathering, evaluating, voting]) {
       const abandoned = expectOk(sim.abandon());
       expect(abandoned.status).toBe(DecisionStatus.ABANDONED);
+      expect(abandoned).not.toBe(sim);
+      expect(Object.isFrozen(abandoned)).toBe(true);
       expect(expectErr(abandoned.abandon())).toBeInstanceOf(BusinessRuleError);
       expect(expectErr(abandoned.removeParticipant(author))).toBeInstanceOf(
         BusinessRuleError
@@ -415,6 +425,8 @@ describe('objection resolution', () => {
           timestamp: createdAt,
         },
       ]);
+      expect(resolved).not.toBe(objected);
+      expect(Object.isFrozen(resolved)).toBe(true);
       expect(Object.isFrozen(resolved.resolutions)).toBe(true);
       expect(Object.isFrozen(resolved.resolutions[0])).toBe(true);
       expect(

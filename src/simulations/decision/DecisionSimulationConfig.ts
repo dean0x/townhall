@@ -28,7 +28,10 @@ export const DEFAULT_DECISION_CONFIG: DecisionSimulationConfig = Object.freeze({
   requireNoBlockingObjections: true,
 });
 
-/** Parse a complete config without defaults or coercion. */
+/**
+ * Parse a complete config without defaults or coercion.
+ * @example validateDecisionConfig({ ...DEFAULT_DECISION_CONFIG, maxProposals: 10 })
+ */
 export function validateDecisionConfig(
   input: unknown
 ): Result<DecisionSimulationConfig, ValidationError> {
