@@ -226,7 +226,7 @@ const DecisionResolutionDataSchema = z.object({
   timestamp: DecisionTimestampSchema,
 });
 
-const DecisionSimulationDataSchema = z
+export const DecisionSimulationDataSchema = z
   .object({
     type: z.literal('decision'),
     id: SimulationIdSchema,

@@ -49,11 +49,12 @@ export interface ISimulationRepository<
   TSimulation extends ISimulation<TConfig, TStatus>,
   TConfig = unknown,
   TStatus extends string = string,
+  TSaveError extends StorageError | ConflictError = StorageError,
 > {
   /**
    * Save a simulation to storage.
    */
-  save(simulation: TSimulation): Promise<Result<SimulationId, StorageError>>;
+  save(simulation: TSimulation): Promise<Result<SimulationId, TSaveError>>;
 
   /**
    * Find simulation by ID.
