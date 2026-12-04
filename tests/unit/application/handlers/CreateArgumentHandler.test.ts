@@ -314,6 +314,11 @@ describe('CreateArgumentHandler', () => {
         errorType: SimulationTypeMismatchError,
         message: 'Active simulation is a decision. Run checkout.',
       },
+      {
+        lookupError: new StorageError('Cannot read HEAD', 'getActive'),
+        errorType: StorageError,
+        message: 'Cannot read HEAD',
+      },
     ])(
       'returns $message when the active debate lookup fails',
       async ({ lookupError, errorType, message }) => {
@@ -339,6 +344,9 @@ describe('CreateArgumentHandler', () => {
 
         expect(error).toBeInstanceOf(errorType);
         expect(error.message).toBe(message);
+        if (lookupError instanceof StorageError) {
+          expect(error).toBe(lookupError);
+        }
       }
     );
 

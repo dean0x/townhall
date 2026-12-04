@@ -17,6 +17,7 @@ import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp
 import {
   NotFoundError,
   SimulationTypeMismatchError,
+  StorageError,
   ValidationError,
 } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
@@ -512,6 +513,11 @@ describe('CreateCitationHandler', () => {
         errorType: SimulationTypeMismatchError,
         message: 'Active simulation is a decision. Run checkout.',
       },
+      {
+        lookupError: new StorageError('Cannot read HEAD', 'getActive'),
+        errorType: StorageError,
+        message: 'Cannot read HEAD',
+      },
     ])(
       'returns $message when the active debate lookup fails',
       async ({ lookupError, errorType, message }) => {
@@ -525,6 +531,9 @@ describe('CreateCitationHandler', () => {
 
         expect(error).toBeInstanceOf(errorType);
         expect(error.message).toBe(message);
+        if (lookupError instanceof StorageError) {
+          expect(error).toBe(lookupError);
+        }
       }
     );
 

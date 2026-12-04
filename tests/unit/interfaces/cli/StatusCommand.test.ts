@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StructuredLogger } from '../../../../src/infrastructure/logging/StructuredLogger';
 import { StatusCommand } from '../../../../src/interfaces/cli/commands/StatusCommand';
 import {
+  NotFoundError,
   SimulationTypeMismatchError,
   StorageError,
 } from '../../../../src/shared/errors';
@@ -24,6 +25,10 @@ describe('StatusCommand', () => {
     {
       error: new StorageError('Cannot read HEAD\nNext\u0085line', 'read'),
       output: '❌ Storage error: Cannot read HEAD\\u000aNext\\u0085line',
+    },
+    {
+      error: new NotFoundError('Simulation', 'active'),
+      output: 'No simulation checked out.',
     },
   ])(
     'prints $output when the active simulation lookup fails',
@@ -51,6 +56,12 @@ describe('StatusCommand', () => {
       }).build();
 
       await command.parseAsync([], { from: 'user' });
+
+      if (error instanceof NotFoundError) {
+        expect(consoleLog).toHaveBeenCalledWith(output);
+        expect(consoleError).not.toHaveBeenCalled();
+        return;
+      }
 
       expect(
         consoleError.mock.calls.some(([line]) => hasControlChars(String(line)))
