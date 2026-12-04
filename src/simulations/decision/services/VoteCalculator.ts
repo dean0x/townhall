@@ -14,6 +14,11 @@ import type {
 
 type VoteProposal = Pick<Proposal, 'id' | 'timestamp'>;
 
+interface CountedProposal {
+  readonly proposal: VoteProposal;
+  readonly approvalCount: number;
+}
+
 interface DecisionVoteInput {
   readonly proposals: readonly VoteProposal[];
   readonly ballots: readonly ApprovalBallot[];
@@ -31,7 +36,10 @@ export class DecisionVoteCalculator {
     >
   ) {}
 
-  /** Use the proposals and ballots of one decision. Missing evaluation counts are zero. */
+  /**
+   * Tally one decision. Missing evaluation counts are zero.
+   * The caller checks minimum participation before it closes the vote.
+   */
   public calculateResults({
     proposals,
     ballots,
@@ -49,7 +57,7 @@ export class DecisionVoteCalculator {
       no: { agentId, timestamp, vote: false },
     }));
     const results = new Map<ProposalId, ProposalVoteResult>();
-    let winner: { proposal: VoteProposal; approvalCount: number } | null = null;
+    let winner: CountedProposal | null = null;
 
     for (const proposal of proposals) {
       const votes = choices.map<BinaryBallot>(({ approved, yes, no }) =>
@@ -70,20 +78,13 @@ export class DecisionVoteCalculator {
         })
       );
 
+      const candidate = { proposal, approvalCount };
       if (
         canSelectWinner &&
         approvalPercentage >= rules.approvalThreshold &&
-        (winner === null ||
-          approvalCount > winner.approvalCount ||
-          (approvalCount === winner.approvalCount &&
-            winsTie(
-              proposal,
-              winner.proposal,
-              rules.tieBreaker,
-              evaluationCounts
-            )))
+        ranksAhead(candidate, winner, rules.tieBreaker, evaluationCounts)
       ) {
-        winner = { proposal, approvalCount };
+        winner = candidate;
       }
     }
 
@@ -100,12 +101,18 @@ function ratio(count: number, denominator: number): number {
   return denominator === 0 ? 0 : count / denominator;
 }
 
-function winsTie(
-  candidate: VoteProposal,
-  incumbent: VoteProposal,
+function ranksAhead(
+  candidateResult: CountedProposal,
+  current: CountedProposal | null,
   tieBreaker: DecisionTieBreaker,
   evaluationCounts: ReadonlyMap<ProposalId, number>
 ): boolean {
+  if (current === null) return true;
+  if (candidateResult.approvalCount !== current.approvalCount) {
+    return candidateResult.approvalCount > current.approvalCount;
+  }
+  const candidate = candidateResult.proposal;
+  const incumbent = current.proposal;
   if (tieBreaker === 'most_evaluations') {
     const candidateCount = evaluationCounts.get(candidate.id) ?? 0;
     const incumbentCount = evaluationCounts.get(incumbent.id) ?? 0;

@@ -153,14 +153,18 @@ describe('DecisionVoteCalculator', () => {
     expect(result.winningProposalId).toBe(first.id);
   });
 
-  it('selects the lowest ID when approval counts and timestamps match', () => {
-    const result = calculator.calculateResults({
-      ...defaults,
-      proposals: [first, { ...second, timestamp: early }],
-    });
+  it.each(['first_proposed', 'most_evaluations'] as const)(
+    'selects the lowest ID when all other tie-breaks match for %s',
+    (tieBreaker) => {
+      const result = calculator.calculateResults({
+        ...defaults,
+        proposals: [first, { ...second, timestamp: early }],
+        rules: { ...defaults.rules, tieBreaker },
+      });
 
-    expect(result.winningProposalId).toBe(second.id);
-  });
+      expect(result.winningProposalId).toBe(second.id);
+    }
+  );
 
   it('selects the most evaluated proposal when approval counts match', () => {
     const result = calculator.calculateResults({

@@ -4,6 +4,7 @@ import {
 } from '../../../core/voting/VotingRules';
 import { ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
+import { readDataField } from '../dataFields';
 
 export type DecisionTieBreaker = 'first_proposed' | 'most_evaluations';
 
@@ -63,25 +64,11 @@ export function validateDecisionVotingRules(
 function parseRuleFields(
   input: object
 ): Result<DecisionVotingRules, ValidationError> {
-  const requireUnanimity = readField(input, 'requireUnanimity');
-  const minimumParticipation = readField(input, 'minimumParticipation');
-  const allowAbstention = readField(input, 'allowAbstention');
-  const approvalThreshold = readField(input, 'approvalThreshold');
-  const tieBreaker = readField(input, 'tieBreaker');
-  const countAbstentions = readField(input, 'countAbstentions');
-
-  if (typeof requireUnanimity !== 'boolean') {
-    return ruleError('requireUnanimity', 'must be a boolean');
-  }
-  if (
-    typeof minimumParticipation !== 'number' ||
-    !Number.isFinite(minimumParticipation)
-  ) {
-    return ruleError('minimumParticipation', 'must be a finite number');
-  }
-  if (typeof allowAbstention !== 'boolean') {
-    return ruleError('allowAbstention', 'must be a boolean');
-  }
+  const core = parseCoreRules(input);
+  if (core.isErr()) return err(core.error);
+  const approvalThreshold = readDataField(input, 'approvalThreshold');
+  const tieBreaker = readDataField(input, 'tieBreaker');
+  const countAbstentions = readDataField(input, 'countAbstentions');
   if (
     typeof approvalThreshold !== 'number' ||
     !(approvalThreshold > 0 && approvalThreshold <= 1)
@@ -101,26 +88,37 @@ function parseRuleFields(
     return ruleError('countAbstentions', 'must be a boolean');
   }
 
-  const rules: DecisionVotingRules = {
-    requireUnanimity,
-    minimumParticipation,
-    allowAbstention,
-    approvalThreshold,
-    tieBreaker,
-    countAbstentions,
-  };
-  const coreError = validateVotingRules(rules);
-  if (coreError !== null) {
-    return err(new ValidationError(coreError, 'minimumParticipation'));
-  }
-  return ok(Object.freeze(rules));
+  return ok(
+    Object.freeze({
+      ...core.value,
+      approvalThreshold,
+      tieBreaker,
+      countAbstentions,
+    })
+  );
 }
 
-function readField(input: object, field: keyof DecisionVotingRules): unknown {
-  const descriptor = Object.getOwnPropertyDescriptor(input, field);
-  return descriptor && Object.hasOwn(descriptor, 'value')
-    ? descriptor.value
-    : undefined;
+function parseCoreRules(input: object): Result<VotingRules, ValidationError> {
+  const requireUnanimity = readDataField(input, 'requireUnanimity');
+  const minimumParticipation = readDataField(input, 'minimumParticipation');
+  const allowAbstention = readDataField(input, 'allowAbstention');
+  if (typeof requireUnanimity !== 'boolean') {
+    return ruleError('requireUnanimity', 'must be a boolean');
+  }
+  if (
+    typeof minimumParticipation !== 'number' ||
+    !Number.isFinite(minimumParticipation)
+  ) {
+    return ruleError('minimumParticipation', 'must be a finite number');
+  }
+  if (typeof allowAbstention !== 'boolean') {
+    return ruleError('allowAbstention', 'must be a boolean');
+  }
+  const rules = { requireUnanimity, minimumParticipation, allowAbstention };
+  const coreError = validateVotingRules(rules);
+  return coreError === null
+    ? ok(rules)
+    : err(new ValidationError(coreError, 'minimumParticipation'));
 }
 
 function ruleError(field: keyof DecisionVotingRules, message: string) {

@@ -99,6 +99,57 @@ describe('approval ballot', () => {
     expect(error).toHaveProperty('field', field);
   });
 
+  it('requires a text agent ID without coercion', () => {
+    const input = Object.defineProperty({ ...defaults }, 'agentId', {
+      value: [agentId],
+    });
+
+    expect(expectErr(ApprovalBallot.create(input))).toMatchObject({
+      field: 'agentId',
+    });
+  });
+
+  it('requires a stored timestamp without a call to its getter', () => {
+    let reads = 0;
+    const input = {
+      ...defaults,
+      get timestamp() {
+        reads += 1;
+        return timestamp;
+      },
+    };
+
+    expect(expectErr(ApprovalBallot.create(input))).toMatchObject({
+      field: 'timestamp',
+    });
+    expect(reads).toBe(0);
+  });
+
+  it('requires stored proposal IDs without a call to an entry getter', () => {
+    let reads = 0;
+    const proposalIds = Object.defineProperty([proposalId], 0, {
+      get() {
+        reads += 1;
+        return proposalId;
+      },
+    });
+
+    const error = expectErr(
+      ApprovalBallot.create({ ...defaults, proposalIds })
+    );
+    expect(error).toMatchObject({ field: 'proposalIds' });
+    expect(reads).toBe(0);
+  });
+
+  it('returns a validation error if it cannot read a ballot field', () => {
+    const input = Proxy.revocable(defaults, {});
+    input.revoke();
+
+    expect(expectErr(ApprovalBallot.create(input.proxy))).toBeInstanceOf(
+      ValidationError
+    );
+  });
+
   it('rejects a ballot for an unknown proposal', () => {
     const { voting, proposal } = openVote();
     const error = expectErr(

@@ -84,6 +84,22 @@ describe('decision simulation config', () => {
     });
   });
 
+  it('requires a stored votingRules field without a call to its getter', () => {
+    let reads = 0;
+    const input = {
+      ...defaults,
+      get votingRules() {
+        reads += 1;
+        return defaults.votingRules;
+      },
+    };
+
+    expect(expectErr(validateDecisionConfig(input))).toMatchObject({
+      field: 'votingRules',
+    });
+    expect(reads).toBe(0);
+  });
+
   it('rejects a config without voting rules', () => {
     const input = {
       minProposalsBeforeVoting: 2,

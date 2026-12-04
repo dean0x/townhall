@@ -47,7 +47,7 @@ describe('decision voting rules', () => {
     ['minimumParticipation', -0.01],
     ['minimumParticipation', 1.01],
     ['minimumParticipation', Number.NaN],
-    ['tieBreaker', 'last_proposed'],
+    ['tieBreaker', 'random'],
     ['allowAbstention', 1],
     ['requireUnanimity', 'true'],
     ['countAbstentions', null],

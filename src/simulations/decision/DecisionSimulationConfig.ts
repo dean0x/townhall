@@ -1,5 +1,6 @@
 import { ValidationError } from '../../shared/errors';
 import { err, type Result } from '../../shared/result';
+import { readDataField } from './dataFields';
 import {
   DEFAULT_DECISION_VOTING_RULES,
   type DecisionVotingRules,
@@ -72,29 +73,32 @@ export function validateDecisionConfig(
 function parseConfigFields(
   input: object
 ): Result<DecisionSimulationConfig, ValidationError> {
-  const maxProposals = readField(input, 'maxProposals');
+  const maxProposals = readDataField(input, 'maxProposals');
   if (!isIntegerInRange(maxProposals, MAX_DECISION_PROPOSALS)) {
     return rangeError('maxProposals', MAX_DECISION_PROPOSALS);
   }
-  const minProposalsBeforeVoting = readField(input, 'minProposalsBeforeVoting');
+  const minProposalsBeforeVoting = readDataField(
+    input,
+    'minProposalsBeforeVoting'
+  );
   if (!isIntegerInRange(minProposalsBeforeVoting, maxProposals)) {
     return rangeError('minProposalsBeforeVoting', maxProposals);
   }
-  const maxTitleLength = readField(input, 'maxTitleLength');
+  const maxTitleLength = readDataField(input, 'maxTitleLength');
   if (!isIntegerInRange(maxTitleLength, MAX_DECISION_TITLE_LENGTH)) {
     return rangeError('maxTitleLength', MAX_DECISION_TITLE_LENGTH);
   }
-  const maxContentLength = readField(input, 'maxContentLength');
+  const maxContentLength = readDataField(input, 'maxContentLength');
   if (!isIntegerInRange(maxContentLength, MAX_DECISION_CONTENT_LENGTH)) {
     return rangeError('maxContentLength', MAX_DECISION_CONTENT_LENGTH);
   }
-  const votingMechanism = readField(input, 'votingMechanism');
+  const votingMechanism = readDataField(input, 'votingMechanism');
   if (votingMechanism !== 'approval') {
     return err(
       new ValidationError('votingMechanism must be approval', 'votingMechanism')
     );
   }
-  const requireNoBlockingObjections = readField(
+  const requireNoBlockingObjections = readDataField(
     input,
     'requireNoBlockingObjections'
   );
@@ -107,7 +111,7 @@ function parseConfigFields(
     );
   }
 
-  return validateDecisionVotingRules(readField(input, 'votingRules')).map(
+  return validateDecisionVotingRules(readDataField(input, 'votingRules')).map(
     (votingRules) =>
       Object.freeze({
         minProposalsBeforeVoting,
@@ -119,16 +123,6 @@ function parseConfigFields(
         votingRules,
       })
   );
-}
-
-function readField(
-  input: object,
-  field: keyof DecisionSimulationConfig
-): unknown {
-  const descriptor = Object.getOwnPropertyDescriptor(input, field);
-  return descriptor && Object.hasOwn(descriptor, 'value')
-    ? descriptor.value
-    : undefined;
 }
 
 function isIntegerInRange(value: unknown, max: number): value is number {
