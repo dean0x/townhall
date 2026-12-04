@@ -16,6 +16,14 @@ const defaults = {
   maxProposals: 500,
   votingMechanism: 'approval',
   requireNoBlockingObjections: true,
+  votingRules: {
+    requireUnanimity: false,
+    minimumParticipation: 0.5,
+    allowAbstention: true,
+    approvalThreshold: 0.5,
+    tieBreaker: 'first_proposed',
+    countAbstentions: false,
+  },
 };
 
 describe('decision simulation config', () => {
@@ -46,6 +54,11 @@ describe('decision simulation config', () => {
       maxContentLength: 1,
       maxProposals: 1,
       requireNoBlockingObjections: false,
+      votingRules: {
+        ...defaults.votingRules,
+        tieBreaker: 'most_evaluations',
+        approvalThreshold: 0.75,
+      },
     };
 
     const result = validateDecisionConfig(input);
@@ -55,6 +68,51 @@ describe('decision simulation config', () => {
     expect(config).not.toBe(input);
     expect(Object.isFrozen(config)).toBe(true);
     expect(Object.isFrozen(input)).toBe(false);
+    expect(config.votingRules).not.toBe(input.votingRules);
+    expect(Object.isFrozen(config.votingRules)).toBe(true);
+    expect(Object.isFrozen(input.votingRules)).toBe(false);
+  });
+
+  it('rejects an invalid nested rule instead of replacing it', () => {
+    const input = {
+      ...defaults,
+      votingRules: { ...defaults.votingRules, approvalThreshold: 0 },
+    };
+
+    expect(expectErr(validateDecisionConfig(input))).toMatchObject({
+      field: 'approvalThreshold',
+    });
+  });
+
+  it('requires a stored votingRules field without a call to its getter', () => {
+    let reads = 0;
+    const input = {
+      ...defaults,
+      get votingRules() {
+        reads += 1;
+        return defaults.votingRules;
+      },
+    };
+
+    expect(expectErr(validateDecisionConfig(input))).toMatchObject({
+      field: 'votingRules',
+    });
+    expect(reads).toBe(0);
+  });
+
+  it('rejects a config without voting rules', () => {
+    const input = {
+      minProposalsBeforeVoting: 2,
+      maxTitleLength: 200,
+      maxContentLength: 10_000,
+      maxProposals: 500,
+      votingMechanism: 'approval',
+      requireNoBlockingObjections: true,
+    };
+
+    expect(expectErr(validateDecisionConfig(input))).toMatchObject({
+      field: 'votingRules',
+    });
   });
 
   it.each([

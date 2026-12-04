@@ -16,6 +16,10 @@ import {
 import { err, ok, type Result } from '../../shared/result';
 import { hasControlChars } from '../../shared/text';
 import {
+  ApprovalBallot,
+  type CreateApprovalBallotParams,
+} from './ApprovalBallot';
+import {
   DEFAULT_DECISION_CONFIG,
   type DecisionSimulationConfig,
   MAX_DECISION_EVALUATIONS,
@@ -69,6 +73,9 @@ interface DecisionState {
   readonly evaluationIds: readonly EvaluationId[];
   readonly objections: readonly DecisionObjectionRecord[];
   readonly resolutions: readonly DecisionObjectionResolution[];
+  readonly ballots: readonly ApprovalBallot[];
+  readonly winningProposalId: ProposalId | null;
+  readonly decidedBy: AgentId | null;
 }
 
 const MAX_TOPIC_LENGTH = 500;
@@ -92,8 +99,6 @@ export class DecisionSimulation
   implements ISimulation<DecisionSimulationConfig, DecisionStatus>
 {
   public readonly type = SimulationTypeFactory.DECISION;
-  public readonly winningProposalId: ProposalId | null = null;
-  public readonly decidedBy: AgentId | null = null;
 
   private constructor(
     public readonly id: SimulationId,
@@ -105,7 +110,10 @@ export class DecisionSimulation
     public readonly proposalIds: readonly ProposalId[] = EMPTY_LIST,
     public readonly evaluationIds: readonly EvaluationId[] = EMPTY_LIST,
     public readonly objections: readonly DecisionObjectionRecord[] = EMPTY_LIST,
-    public readonly resolutions: readonly DecisionObjectionResolution[] = EMPTY_LIST
+    public readonly resolutions: readonly DecisionObjectionResolution[] = EMPTY_LIST,
+    public readonly ballots: readonly ApprovalBallot[] = EMPTY_LIST,
+    public readonly winningProposalId: ProposalId | null = null,
+    public readonly decidedBy: AgentId | null = null
   ) {
     Object.freeze(this);
   }
@@ -315,6 +323,84 @@ export class DecisionSimulation
   }
 
   /**
+   * Record one ballot per participant during the vote.
+   * @example sim.recordBallot({ agentId, proposalIds: [proposal.id], timestamp })
+   */
+  public recordBallot(input: CreateApprovalBallotParams): UpdateResult {
+    if (this.status !== DecisionStatus.VOTING) {
+      return err(new BusinessRuleError('Ballots are allowed only in voting'));
+    }
+    return ApprovalBallot.create(input).andThen((ballot) => {
+      if (!this.participantIds.includes(ballot.agentId)) {
+        return err(new BusinessRuleError('Only a participant can vote'));
+      }
+      if (this.ballots.some(({ agentId }) => agentId === ballot.agentId)) {
+        return err(new BusinessRuleError('Agent has already voted'));
+      }
+      if (ballot.proposalIds.some((id) => !this.proposalIds.includes(id))) {
+        return err(
+          new ValidationError(
+            'Ballot proposal is not recorded in this decision',
+            'proposalIds'
+          )
+        );
+      }
+      return ok(
+        this.withChanges({ ballots: Object.freeze([...this.ballots, ballot]) })
+      );
+    });
+  }
+
+  /**
+   * Close the vote with a proposal from this decision or with no winner.
+   * Only a participant can close a decision in `voting`.
+   * The vote must have at least one ballot and meet minimum participation.
+   * @example sim.decide({ winningProposalId: proposal.id, decidedBy: agentId })
+   */
+  public decide({
+    winningProposalId,
+    decidedBy,
+  }: {
+    readonly winningProposalId: ProposalId | null;
+    readonly decidedBy: AgentId;
+  }): UpdateResult {
+    if (!canTransitionTo(this.status, DecisionStatus.DECIDED)) {
+      return err(new BusinessRuleError('Only a decision in voting can close'));
+    }
+    if (!this.participantIds.includes(decidedBy)) {
+      return err(new BusinessRuleError('Only a participant can decide'));
+    }
+    const ballotCount = this.ballots.length;
+    if (
+      ballotCount === 0 ||
+      ballotCount / this.participantIds.length <
+        this.config.votingRules.minimumParticipation
+    ) {
+      return err(
+        new BusinessRuleError('The vote has too few ballots to close')
+      );
+    }
+    if (
+      winningProposalId !== null &&
+      !this.proposalIds.includes(winningProposalId)
+    ) {
+      return err(
+        new ValidationError(
+          'Winning proposal is not recorded in this decision',
+          'winningProposalId'
+        )
+      );
+    }
+    return ok(
+      this.withChanges({
+        status: DecisionStatus.DECIDED,
+        winningProposalId,
+        decidedBy,
+      })
+    );
+  }
+
+  /**
    * Abandon a decision in any open status.
    * @example sim.abandon()
    */
@@ -405,7 +491,11 @@ export class DecisionSimulation
     return ok(Object.freeze([...this.participantIds, agentId]));
   }
 
-  private withChanges(changes: Partial<DecisionState>): DecisionSimulation {
+  private withChanges({
+    winningProposalId = this.winningProposalId,
+    decidedBy = this.decidedBy,
+    ...changes
+  }: Partial<DecisionState>): DecisionSimulation {
     return new DecisionSimulation(
       this.id,
       this.topic,
@@ -416,7 +506,10 @@ export class DecisionSimulation
       changes.proposalIds ?? this.proposalIds,
       changes.evaluationIds ?? this.evaluationIds,
       changes.objections ?? this.objections,
-      changes.resolutions ?? this.resolutions
+      changes.resolutions ?? this.resolutions,
+      changes.ballots ?? this.ballots,
+      winningProposalId,
+      decidedBy
     );
   }
 }

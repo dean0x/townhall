@@ -1,4 +1,8 @@
-/** Decision aggregate, rules, and derived phase. */
+/** Decision ballot, aggregate, rules, and derived phase. */
+export {
+  ApprovalBallot,
+  type CreateApprovalBallotParams,
+} from './ApprovalBallot';
 export { type DecisionPhase, phaseOf } from './DecisionPhase';
 export {
   type CreateDecisionSimulationParams,
@@ -33,14 +37,19 @@ export {
   Proposal,
 } from './entities';
 
+export { DecisionVoteCalculator } from './services';
+
 /** Dependency injection tokens for decision simulations. */
 export { DecisionTokens } from './tokens';
 
-/** Decision status values and checks, and action ID types and factories. */
+/** Decision status, voting rules, and action IDs. */
 export {
   canTransitionTo,
   DECISION_STATUSES,
+  DEFAULT_DECISION_VOTING_RULES,
   DecisionStatus,
+  type DecisionTieBreaker,
+  type DecisionVotingRules,
   type EvaluationId,
   EvaluationIdGenerator,
   getStatusDescription,
@@ -50,5 +59,8 @@ export {
   ObjectionIdGenerator,
   type ProposalId,
   ProposalIdGenerator,
+  type ProposalVoteResult,
   parseDecisionStatus,
+  type VotingResults,
+  validateDecisionVotingRules,
 } from './value-objects';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as decision from '../../../../src/simulations/decision';
 import * as entities from '../../../../src/simulations/decision/entities';
+import * as services from '../../../../src/simulations/decision/services';
 
 describe('Decision module public API', () => {
   it('exports the aggregate, config API, and phase function', () => {
@@ -11,6 +12,17 @@ describe('Decision module public API', () => {
       expect.any(Function)
     );
     expect(decision).toHaveProperty('phaseOf', expect.any(Function));
+  });
+
+  it('exports the vote calculator from both barrels', () => {
+    expect(services).toHaveProperty(
+      'DecisionVoteCalculator',
+      expect.any(Function)
+    );
+    expect(decision).toHaveProperty(
+      'DecisionVoteCalculator',
+      services.DecisionVoteCalculator
+    );
   });
 
   it('exports the decision tokens, ID factories, and status API', () => {

@@ -1,1 +1,1 @@
-export {};
+export { DecisionVoteCalculator } from './VoteCalculator';
