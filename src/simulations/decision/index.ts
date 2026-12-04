@@ -36,11 +36,14 @@ export {
 /** Dependency injection tokens for decision simulations. */
 export { DecisionTokens } from './tokens';
 
-/** Decision status values and checks, and action ID types and factories. */
+/** Decision status, voting rules, and action IDs. */
 export {
   canTransitionTo,
   DECISION_STATUSES,
+  DEFAULT_DECISION_VOTING_RULES,
   DecisionStatus,
+  type DecisionTieBreaker,
+  type DecisionVotingRules,
   type EvaluationId,
   EvaluationIdGenerator,
   getStatusDescription,
@@ -51,4 +54,5 @@ export {
   type ProposalId,
   ProposalIdGenerator,
   parseDecisionStatus,
+  validateDecisionVotingRules,
 } from './value-objects';

@@ -1,5 +1,10 @@
 import { ValidationError } from '../../shared/errors';
-import { err, ok, type Result } from '../../shared/result';
+import { err, type Result } from '../../shared/result';
+import {
+  DEFAULT_DECISION_VOTING_RULES,
+  type DecisionVotingRules,
+  validateDecisionVotingRules,
+} from './value-objects/DecisionVotingRules';
 
 export const MAX_DECISION_TITLE_LENGTH = 200;
 export const MAX_DECISION_CONTENT_LENGTH = 10_000;
@@ -17,6 +22,7 @@ export interface DecisionSimulationConfig {
   readonly maxProposals: number;
   readonly votingMechanism: 'approval';
   readonly requireNoBlockingObjections: boolean;
+  readonly votingRules: DecisionVotingRules;
 }
 
 export const DEFAULT_DECISION_CONFIG: DecisionSimulationConfig = Object.freeze({
@@ -26,6 +32,7 @@ export const DEFAULT_DECISION_CONFIG: DecisionSimulationConfig = Object.freeze({
   maxProposals: MAX_DECISION_PROPOSALS,
   votingMechanism: 'approval',
   requireNoBlockingObjections: true,
+  votingRules: DEFAULT_DECISION_VOTING_RULES,
 });
 
 /**
@@ -100,15 +107,17 @@ function parseConfigFields(
     );
   }
 
-  return ok(
-    Object.freeze({
-      minProposalsBeforeVoting,
-      maxTitleLength,
-      maxContentLength,
-      maxProposals,
-      votingMechanism,
-      requireNoBlockingObjections,
-    })
+  return validateDecisionVotingRules(readField(input, 'votingRules')).map(
+    (votingRules) =>
+      Object.freeze({
+        minProposalsBeforeVoting,
+        maxTitleLength,
+        maxContentLength,
+        maxProposals,
+        votingMechanism,
+        requireNoBlockingObjections,
+        votingRules,
+      })
   );
 }
 
