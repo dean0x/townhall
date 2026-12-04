@@ -117,7 +117,18 @@ describe('FileSimulationRepository stored types', () => {
     const result = await handler.handle({ agentId, vote: false });
 
     expect(await readFile(recordPath)).toEqual(before);
-    expect(result.isErr()).toBe(true);
+    expect(expectErr(result)).toBeInstanceOf(SimulationTypeMismatchError);
+  });
+
+  it('returns a storage error for an invalid decision reference ID', async () => {
+    expectOk(
+      await storage.store('simulations', { ...decision, proposalIds: ['abc'] })
+    );
+    expectOk(await repository.switchActive(id));
+
+    expect(expectErr(await repository.getActive())).toBeInstanceOf(
+      StorageError
+    );
   });
 
   it('loads an untyped debate record from disk without a conversion step', async () => {

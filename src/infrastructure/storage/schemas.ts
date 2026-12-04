@@ -9,6 +9,7 @@
  */
 
 import { z } from 'zod';
+import { CONTENT_ID_HASH_PATTERN } from '../../shared/contentId';
 import { StorageError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import { hasControlChars } from '../../shared/text';
@@ -171,7 +172,7 @@ export type DebateSimulationData = z.infer<typeof DebateSimulationDataSchema>;
 
 // A canonical ISO timestamp can include a sign and a six-digit year.
 const DecisionTimestampSchema = TimestampSchema.max(27);
-const DecisionRecordIdSchema = z.string().min(1).max(256);
+const DecisionRecordIdSchema = z.string().regex(CONTENT_ID_HASH_PATTERN);
 
 function decisionTextSchema(maxLength: number) {
   return z

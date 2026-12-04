@@ -246,21 +246,25 @@ describe('Storage Schemas', () => {
       votesToClose: [],
     };
 
+    const proposalId = 'a'.repeat(64);
+    const objectionId = 'b'.repeat(64);
+    const evaluationId = 'c'.repeat(64);
+
     const ballot = {
       agentId: 'agent-1',
-      proposalIds: ['proposal-1'],
+      proposalIds: [proposalId],
       timestamp: '2024-01-15T12:00:00Z',
     };
 
     const objection = {
-      objectionId: 'objection-1',
-      proposalId: 'proposal-1',
+      objectionId,
+      proposalId,
       agentId: 'agent-1',
       severity: 'concern',
     };
 
     const resolution = {
-      objectionId: 'objection-1',
+      objectionId,
       agentId: 'agent-1',
       note: 'Costs confirmed.',
       timestamp: '2024-01-15T11:00:00Z',
@@ -289,12 +293,12 @@ describe('Storage Schemas', () => {
         },
       },
       participantIds: ['agent-1'],
-      proposalIds: ['proposal-1'],
-      evaluationIds: ['evaluation-1'],
+      proposalIds: [proposalId],
+      evaluationIds: [evaluationId],
       objections: [objection],
       resolutions: [resolution],
       ballots: [ballot],
-      winningProposalId: 'proposal-1',
+      winningProposalId: proposalId,
       decidedBy: 'agent-1',
     };
 
@@ -360,8 +364,24 @@ describe('Storage Schemas', () => {
     });
 
     it.each([
-      { field: 'proposalIds', item: 'proposal-1', max: 500 },
-      { field: 'evaluationIds', item: 'evaluation-1', max: 5000 },
+      { format: 'short', id: 'a'.repeat(63) },
+      { format: 'overlong', id: 'a'.repeat(65) },
+      { format: 'non-hex', id: 'g'.repeat(64) },
+      { format: 'uppercase', id: 'A'.repeat(64) },
+    ])('rejects $format decision reference IDs', ({ id }) => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        proposalIds: [id],
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['proposalIds', 0] }] },
+      });
+    });
+
+    it.each([
+      { field: 'proposalIds', item: proposalId, max: 500 },
+      { field: 'evaluationIds', item: evaluationId, max: 5000 },
       { field: 'objections', item: objection, max: 5000 },
       { field: 'participantIds', item: 'agent-1', max: 500 },
     ])('accepts $max $field but rejects one more', ({ field, item, max }) => {

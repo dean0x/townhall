@@ -8,6 +8,7 @@ import {
 import { err, ok, type Result, tryCatch } from './result';
 import type { Brand } from './types';
 
+export const CONTENT_ID_HASH_PATTERN = /^[a-f0-9]{64}$/;
 const SHORT_HASH_LENGTH = 7;
 const SHORT_HASH_PATTERN = new RegExp(`^[a-f0-9]{${SHORT_HASH_LENGTH},64}$`);
 
@@ -16,7 +17,7 @@ export function createContentIdFactory<B extends string>(label: B) {
   type Id = Brand<string, B>;
 
   function fromHash(hash: unknown): Result<Id, ValidationError> {
-    if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
+    if (typeof hash !== 'string' || !CONTENT_ID_HASH_PATTERN.test(hash)) {
       return err(
         new ValidationError(`Invalid SHA-256 hash format for ${label}`)
       );
