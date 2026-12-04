@@ -138,7 +138,7 @@ describe('CreateDecisionHandler', () => {
     new ConflictError('Decision already exists'),
     new StorageError('Cannot create decision', 'create'),
   ])(
-    'returns $code from create without activation or publication',
+    'returns $code from create without deletion, activation or publication',
     async (failure) => {
       const { handler, decisionRepo, eventBus } = setup();
       decisionRepo.create.mockResolvedValueOnce(err(failure));
@@ -146,6 +146,7 @@ describe('CreateDecisionHandler', () => {
       const result = await handler.handle(command);
 
       expect(expectErr(result)).toBe(failure);
+      expect(decisionRepo.delete).not.toHaveBeenCalled();
       expect(decisionRepo.switchActive).not.toHaveBeenCalled();
       expect(eventBus.publish).not.toHaveBeenCalled();
     }

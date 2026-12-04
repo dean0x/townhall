@@ -173,18 +173,11 @@ describe('SubmitProposalHandler', () => {
   });
 
   it('returns a title read error without a save or event', async () => {
-    const {
-      handler,
-      command,
-      decision,
-      decisionRepo,
-      proposal,
-      proposalRepo,
-      eventBus,
-    } = setup();
-    decisionRepo.getActive.mockResolvedValueOnce(
-      ok(expectOk(decision.recordProposal(proposal('Build a path'))))
-    );
+    const fakes = setup();
+    const { handler, command, decisionRepo, proposalRepo, eventBus } = fakes;
+    const { decision, proposal } = fakes;
+    const active = expectOk(decision.recordProposal(proposal('Build a path')));
+    decisionRepo.getActive.mockResolvedValueOnce(ok(active));
     const failure = new StorageError('Cannot read titles', 'findByIds');
     proposalRepo.findByIds.mockResolvedValueOnce(err(failure));
 
@@ -214,5 +207,19 @@ describe('SubmitProposalHandler', () => {
     expect(expectErr(await handler.handle(command))).toBe(failure);
     expect(decisionRepo.save).not.toHaveBeenCalled();
     expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('keeps the saved proposal and returns success if publication fails', async () => {
+    const { handler, command, decision, decisionRepo, eventBus, logger } =
+      setup();
+    eventBus.publish.mockRejectedValueOnce(new Error('Bus unavailable'));
+    const { proposalId } = expectOk(await handler.handle(command));
+    expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ proposalIds: [proposalId] })
+    );
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      'Could not publish decision event',
+      { eventType: 'DecisionProposalSubmitted', aggregateId: decision.id }
+    );
   });
 });
