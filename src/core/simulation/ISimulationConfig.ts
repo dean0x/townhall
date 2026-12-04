@@ -1,7 +1,7 @@
 /**
  * ARCHITECTURE: Configuration interface for simulation type registration
  * Pattern: Factory pattern with metadata for registration
- * Rationale: Enables registry to create simulations without knowing concrete types
+ * The registry stores metadata. Type configs create simulations and validate config inputs.
  */
 
 import type { ValidationError } from '../../shared/errors';
@@ -10,10 +10,7 @@ import type { ISimulation } from './ISimulation';
 import type { SimulationType } from './SimulationType';
 
 /**
- * Configuration for registering a simulation type with the registry.
- *
- * Each simulation type (debate, decision, brainstorm) provides a config
- * that tells the registry how to create and identify simulations of that type.
+ * Metadata, factory, and config validator for one simulation type.
  *
  * @typeParam TSimulation - The concrete simulation type
  * @typeParam TConfig - The simulation's configuration type
@@ -47,10 +44,7 @@ export interface ISimulationTypeConfig<
   /** Action types supported by this simulation (e.g., ['argument', 'rebuttal', 'concession']) */
   readonly actionTypes: readonly string[];
 
-  /**
-   * Factory method to create a new simulation instance.
-   * The registry calls this when a user creates a new simulation of this type.
-   */
+  /** Create a new simulation instance. */
   create(
     params: SimulationCreateParams<TConfig>
   ): Result<TSimulation, ValidationError>;

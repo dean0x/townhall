@@ -1,7 +1,7 @@
 /**
  * ARCHITECTURE: Debate simulation type configuration and registration
  * Pattern: Factory pattern for simulation type registration
- * Rationale: Enables registry to create debates without knowing concrete implementation
+ * The registry stores debate metadata. The type config creates debates.
  */
 
 import type { ICryptoService } from '../../core/services/ICryptoService';
@@ -40,7 +40,7 @@ export const DebateTypeInfo: SimulationTypeInfo = {
 };
 
 /**
- * Full configuration for registering debates with the simulation registry.
+ * Debate metadata, factory, and config validator.
  */
 export const DebateSimulationTypeConfig: ISimulationTypeConfig<
   DebateSimulation,
