@@ -36,6 +36,18 @@ export class ConflictError extends DomainError {
   }
 }
 
+export class SimulationTypeMismatchError extends DomainError {
+  constructor(
+    public readonly expectedType: string,
+    public readonly actualType: string
+  ) {
+    super(
+      `Expected simulation type '${expectedType}'. Found '${actualType}'. Run checkout.`,
+      'SIMULATION_TYPE_MISMATCH'
+    );
+  }
+}
+
 export class InternalError extends DomainError {
   constructor(
     message: string,
