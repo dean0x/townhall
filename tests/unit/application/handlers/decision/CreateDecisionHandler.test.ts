@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { CreateDecisionHandler } from '../../../../../src/application/handlers/decision';
+import type { SimulationId } from '../../../../../src/core/value-objects/SimulationId';
 import {
   ConflictError,
   StorageError,
   ValidationError,
 } from '../../../../../src/shared/errors';
-import { err } from '../../../../../src/shared/result';
+import { err, ok } from '../../../../../src/shared/result';
 import {
   DEFAULT_DECISION_CONFIG,
+  type DecisionSimulation,
   DecisionStatus,
 } from '../../../../../src/simulations/decision';
 import {
@@ -58,17 +60,23 @@ describe('CreateDecisionHandler', () => {
     );
   });
 
-  it('uses the supplied proposal minimum and keeps all other defaults', async () => {
-    const { handler, decisionRepo } = setup();
+  it.each([1, 3, 500])(
+    'creates a decision with a proposal minimum of %s and keeps all other defaults',
+    async (minProposalsBeforeVoting) => {
+      const { handler, decisionRepo } = setup();
 
-    expectOk(await handler.handle({ ...command, minProposalsBeforeVoting: 3 }));
+      const { simulationId } = expectOk(
+        await handler.handle({ ...command, minProposalsBeforeVoting })
+      );
 
-    expect(decisionRepo.create).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        config: { ...DEFAULT_DECISION_CONFIG, minProposalsBeforeVoting: 3 },
-      })
-    );
-  });
+      expect(decisionRepo.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          id: simulationId,
+          config: { ...DEFAULT_DECISION_CONFIG, minProposalsBeforeVoting },
+        })
+      );
+    }
+  );
 
   it.each([0, 1.5, 501])(
     'rejects a proposal minimum of %s',
@@ -134,23 +142,47 @@ describe('CreateDecisionHandler', () => {
     expect(decisionRepo.create).not.toHaveBeenCalled();
   });
 
-  it.each([
-    new ConflictError('Decision already exists'),
-    new StorageError('Cannot create decision', 'create'),
-  ])(
-    'returns $code from create without deletion, activation or publication',
-    async (failure) => {
-      const { handler, decisionRepo, eventBus } = setup();
-      decisionRepo.create.mockResolvedValueOnce(err(failure));
+  it('keeps the stored decision and active state on a create conflict', async () => {
+    const { handler, decisionRepo, eventBus } = setup();
+    const failure = new ConflictError('Decision already exists');
+    const decisions = new Map<SimulationId, DecisionSimulation>();
+    decisionRepo.create.mockImplementation(async (decision) => {
+      if (decisions.has(decision.id)) return err(failure);
+      decisions.set(decision.id, decision);
+      return ok(decision.id);
+    });
+    const { simulationId } = expectOk(await handler.handle(command));
+    const original = decisions.get(simulationId);
+    decisionRepo.switchActive.mockClear();
+    eventBus.publish.mockClear();
 
-      const result = await handler.handle(command);
+    const result = await handler.handle({
+      ...command,
+      minProposalsBeforeVoting: 3,
+    });
 
-      expect(expectErr(result)).toBe(failure);
-      expect(decisionRepo.delete).not.toHaveBeenCalled();
-      expect(decisionRepo.switchActive).not.toHaveBeenCalled();
-      expect(eventBus.publish).not.toHaveBeenCalled();
-    }
-  );
+    expect(expectErr(result)).toBe(failure);
+    expect(decisions.get(simulationId)).toBe(original);
+    expect(decisionRepo.delete).not.toHaveBeenCalled();
+    expect(decisionRepo.save).not.toHaveBeenCalled();
+    expect(decisionRepo.setActive).not.toHaveBeenCalled();
+    expect(decisionRepo.clearActive).not.toHaveBeenCalled();
+    expect(decisionRepo.switchActive).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('returns the create storage error without deletion, activation or publication', async () => {
+    const { handler, decisionRepo, eventBus } = setup();
+    const failure = new StorageError('Cannot create decision', 'create');
+    decisionRepo.create.mockResolvedValueOnce(err(failure));
+
+    const result = await handler.handle(command);
+
+    expect(expectErr(result)).toBe(failure);
+    expect(decisionRepo.delete).not.toHaveBeenCalled();
+    expect(decisionRepo.switchActive).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
 
   it('returns the activation error without deletion or publication', async () => {
     const { handler, decisionRepo, eventBus } = setup();
