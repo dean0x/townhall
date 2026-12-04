@@ -1,5 +1,7 @@
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { constants } from 'node:fs';
+import { lstat, mkdir, open, rename, unlink } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   type SimulationId,
   SimulationIdGenerator,
@@ -8,8 +10,15 @@ import { NotFoundError, StorageError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import { hasErrorCode } from './NodeSystemError';
 
-function headPath(basePath: string): string {
-  return join(basePath, 'refs', 'HEAD');
+// Allow whitespace around the 64-byte hash. Bound the read even if the file changes.
+const MAX_HEAD_BYTES = 1024;
+
+async function headPath(basePath: string, operation: 'read' | 'write') {
+  const refs = join(basePath, 'refs');
+  if (!(await lstat(refs)).isDirectory()) {
+    return err(new StorageError('Expected a refs directory', operation));
+  }
+  return ok(join(refs, 'HEAD'));
 }
 
 export const ActiveSimulationRef = Object.freeze({
@@ -17,10 +26,31 @@ export const ActiveSimulationRef = Object.freeze({
     basePath: string
   ): Promise<Result<SimulationId, NotFoundError | StorageError>> {
     try {
-      const contents = await readFile(headPath(basePath), 'utf8');
-      return SimulationIdGenerator.fromHash(contents.trim()).mapErr(
-        (error) => new StorageError(`Invalid HEAD: ${error.message}`, 'read')
+      const path = await headPath(basePath, 'read');
+      if (path.isErr()) return err(path.error);
+      const file = await open(
+        path.value,
+        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
       );
+      try {
+        const info = await file.stat();
+        if (!info.isFile() || info.size > MAX_HEAD_BYTES) {
+          return err(new StorageError('Invalid HEAD file', 'read'));
+        }
+        const { buffer, bytesRead } = await file.read({
+          buffer: Buffer.alloc(MAX_HEAD_BYTES + 1),
+        });
+        if (bytesRead !== info.size) {
+          return err(new StorageError('Incomplete HEAD read', 'read'));
+        }
+        return SimulationIdGenerator.fromHash(
+          buffer.toString('utf8', 0, bytesRead).trim()
+        ).mapErr(
+          (error) => new StorageError(`Invalid HEAD: ${error.message}`, 'read')
+        );
+      } finally {
+        await file.close();
+      }
     } catch (error) {
       if (hasErrorCode(error, 'ENOENT')) {
         return err(new NotFoundError('Active Simulation', 'HEAD'));
@@ -40,9 +70,23 @@ export const ActiveSimulationRef = Object.freeze({
     action: 'set' | 'switch'
   ): Promise<Result<void, StorageError>> {
     try {
-      const path = headPath(basePath);
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, id, 'utf8');
+      const refs = join(basePath, 'refs');
+      await mkdir(refs, { recursive: true });
+      const path = await headPath(basePath, 'write');
+      if (path.isErr()) return err(path.error);
+      const next = join(refs, `HEAD-${randomUUID()}`);
+      const file = await open(next, 'wx', 0o600);
+      try {
+        try {
+          await file.writeFile(id, 'utf8');
+        } finally {
+          await file.close();
+        }
+        await rename(next, path.value);
+      } catch (error) {
+        await unlink(next);
+        throw error;
+      }
       return ok(undefined);
     } catch (error) {
       return err(
@@ -56,7 +100,9 @@ export const ActiveSimulationRef = Object.freeze({
 
   async clear(basePath: string): Promise<Result<void, StorageError>> {
     try {
-      await unlink(headPath(basePath));
+      const path = await headPath(basePath, 'write');
+      if (path.isErr()) return err(path.error);
+      await unlink(path.value);
       return ok(undefined);
     } catch (error) {
       if (hasErrorCode(error, 'ENOENT')) {

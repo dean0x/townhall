@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -11,7 +11,11 @@ import { FileAgentRepository } from '../../../../src/infrastructure/storage/File
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { SystemTimestampService } from '../../../../src/infrastructure/time/SystemTimestampService';
-import { SimulationTypeMismatchError } from '../../../../src/shared/errors';
+import {
+  NotFoundError,
+  SimulationTypeMismatchError,
+  StorageError,
+} from '../../../../src/shared/errors';
 import {
   DebateSimulation,
   VoteCalculator,
@@ -117,6 +121,72 @@ describe('FileSimulationRepository stored types', () => {
 
     expect(simulation).toBeInstanceOf(DebateSimulation);
     expect(simulation).toMatchObject(legacyDebate);
+  });
+
+  it('preserves a valid stored vote and rejects invalid voter IDs and dates', async () => {
+    const vote = { agentId, timestamp: createdAt, vote: true, reason: 'Done' };
+    expectOk(
+      await storage.store('simulations', {
+        ...legacyDebate,
+        votesToClose: [vote],
+      })
+    );
+    expect(expectOk(await repository.findById(id)).votesToClose).toEqual([
+      vote,
+    ]);
+    for (const invalidVote of [
+      { ...vote, agentId: 'unknown' },
+      { ...vote, timestamp: 'unknown' },
+    ]) {
+      expectOk(
+        await storage.store('simulations', {
+          ...legacyDebate,
+          votesToClose: [invalidVote],
+        })
+      );
+      expect(expectErr(await repository.findById(id))).toBeInstanceOf(
+        StorageError
+      );
+    }
+  });
+
+  it('lists debates without treating a stored decision as a bad record', async () => {
+    const other = 'b'.repeat(64);
+    expectOk(await storage.store('simulations', { ...decision, id: other }));
+    expectOk(await storage.store('simulations', legacyDebate));
+    expect(
+      expectOk(await repository.listAll()).map((debate) => debate.id)
+    ).toEqual([id]);
+  });
+
+  it('returns NotFound only for an absent active record', async () => {
+    const refs = join(basePath, 'refs');
+    await mkdir(refs);
+    await writeFile(join(refs, 'HEAD'), id);
+    expect(expectErr(await repository.getActive())).toBeInstanceOf(
+      NotFoundError
+    );
+
+    expectOk(await storage.store('simulations', legacyDebate));
+    const file = join(basePath, 'objects', 'simulations', `${id}.json`);
+    const record = expectOk(await storage.retrieve('simulations', id));
+    for (const content of [
+      '{',
+      'null',
+      JSON.stringify({ ...record, id: 'b'.repeat(64) }),
+      JSON.stringify({
+        ...record,
+        data: { ...legacyDebate, id: 'b'.repeat(64) },
+      }),
+    ]) {
+      await writeFile(file, content);
+      expect(expectErr(await repository.getActive())).toBeInstanceOf(
+        StorageError
+      );
+      expect(expectErr(await repository.listAll())).toBeInstanceOf(
+        StorageError
+      );
+    }
   });
 
   it('writes the debate type to disk', async () => {

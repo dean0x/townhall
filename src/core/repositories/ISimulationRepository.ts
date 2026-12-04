@@ -105,7 +105,7 @@ export interface ISimulationRepository<
   clearActive(): Promise<Result<void, StorageError>>;
 
   /**
-   * List all simulations (for historical access).
+   * List stored simulations of this repository's type.
    */
   listAll(): Promise<Result<TSimulation[], StorageError>>;
 

@@ -380,6 +380,17 @@ describe('Storage Schemas', () => {
       });
     });
 
+    it('rejects an oversized proposal list as one array error', () => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        proposalIds: Array.from({ length: 501 }, () => null),
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['proposalIds'] }] },
+      });
+    });
+
     it('rejects more ballots than participants', () => {
       const result = SimulationDataSchema.safeParse({
         ...decision,

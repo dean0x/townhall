@@ -191,13 +191,23 @@ const DecisionConfigDataSchema = z.transform((input, ctx) => {
   return z.NEVER;
 });
 
+// Check the count before Zod parses the items or allocates per-item errors.
+function decisionArray<T extends z.ZodType>(item: T, max: number, min = 0) {
+  return z.preprocess((value, ctx) => {
+    if (Array.isArray(value) && value.length > max) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Array must have at most ${max} entries`,
+      });
+      return z.NEVER;
+    }
+    return value;
+  }, z.array(item).min(min).readonly());
+}
+
 const ApprovalBallotDataSchema = z.object({
   agentId: AgentIdSchema,
-  proposalIds: z
-    .array(DecisionRecordIdSchema)
-    .min(1)
-    .max(MAX_DECISION_PROPOSALS)
-    .readonly(),
+  proposalIds: decisionArray(DecisionRecordIdSchema, MAX_DECISION_PROPOSALS, 1),
   timestamp: DecisionTimestampSchema,
 });
 
@@ -225,30 +235,21 @@ const DecisionSimulationDataSchema = z
     createdAt: DecisionTimestampSchema,
     status: z.enum(DECISION_STATUSES),
     config: DecisionConfigDataSchema,
-    participantIds: z
-      .array(AgentIdSchema)
-      .max(MAX_DECISION_PARTICIPANTS)
-      .readonly(),
-    proposalIds: z
-      .array(DecisionRecordIdSchema)
-      .max(MAX_DECISION_PROPOSALS)
-      .readonly(),
-    evaluationIds: z
-      .array(DecisionRecordIdSchema)
-      .max(MAX_DECISION_EVALUATIONS)
-      .readonly(),
-    objections: z
-      .array(DecisionObjectionDataSchema)
-      .max(MAX_DECISION_OBJECTIONS)
-      .readonly(),
-    resolutions: z
-      .array(DecisionResolutionDataSchema)
-      .max(MAX_DECISION_OBJECTIONS)
-      .readonly(),
-    ballots: z
-      .array(ApprovalBallotDataSchema)
-      .max(MAX_DECISION_PARTICIPANTS)
-      .readonly(),
+    participantIds: decisionArray(AgentIdSchema, MAX_DECISION_PARTICIPANTS),
+    proposalIds: decisionArray(DecisionRecordIdSchema, MAX_DECISION_PROPOSALS),
+    evaluationIds: decisionArray(
+      DecisionRecordIdSchema,
+      MAX_DECISION_EVALUATIONS
+    ),
+    objections: decisionArray(
+      DecisionObjectionDataSchema,
+      MAX_DECISION_OBJECTIONS
+    ),
+    resolutions: decisionArray(
+      DecisionResolutionDataSchema,
+      MAX_DECISION_OBJECTIONS
+    ),
+    ballots: decisionArray(ApprovalBallotDataSchema, MAX_DECISION_PARTICIPANTS),
     winningProposalId: DecisionRecordIdSchema.nullable(),
     decidedBy: AgentIdSchema.nullable(),
   })

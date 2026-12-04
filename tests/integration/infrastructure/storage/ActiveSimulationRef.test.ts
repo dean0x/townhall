@@ -1,7 +1,17 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
+import { ActiveSimulationRef } from '../../../../src/infrastructure/storage/ActiveSimulationRef';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { NotFoundError, StorageError } from '../../../../src/shared/errors';
@@ -37,6 +47,53 @@ describe('Active simulation reference', () => {
     await writeFile(join(basePath, 'refs'), 'not a directory');
 
     expect(expectErr(await repository.getActive())).toBeInstanceOf(
+      StorageError
+    );
+  });
+
+  it('accepts a line ending but rejects an oversized HEAD', async () => {
+    const refs = join(basePath, 'refs');
+    const head = join(refs, 'HEAD');
+    const hash = 'a'.repeat(64);
+    await mkdir(refs);
+    await writeFile(head, `${hash}\r\n`);
+    expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(hash);
+    await writeFile(head, `${hash}${' '.repeat(1024)}`);
+    expect(expectErr(await repository.hasActive())).toBeInstanceOf(
+      StorageError
+    );
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'rejects a linked refs directory',
+    async () => {
+      const dir = join(basePath, 'other');
+      const hash = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+      await mkdir(dir);
+      await writeFile(join(dir, 'HEAD'), hash);
+      await symlink(dir, join(basePath, 'refs'));
+      expect(
+        expectErr(await ActiveSimulationRef.read(basePath))
+      ).toBeInstanceOf(StorageError);
+      expect(
+        expectErr(await ActiveSimulationRef.write(basePath, hash, 'switch'))
+      ).toBeInstanceOf(StorageError);
+      expect(expectErr(await repository.clearActive())).toBeInstanceOf(
+        StorageError
+      );
+      expect(await readFile(join(dir, 'HEAD'), 'utf8')).toBe(hash);
+    }
+  );
+
+  it('keeps the reference and removes the temporary file if a switch fails', async () => {
+    const refs = join(basePath, 'refs');
+    await mkdir(join(refs, 'HEAD'), { recursive: true });
+    const hash = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+    expect(
+      expectErr(await ActiveSimulationRef.write(basePath, hash, 'switch'))
+    ).toBeInstanceOf(StorageError);
+    expect(await readdir(refs)).toEqual(['HEAD']);
+    expect(expectErr(await repository.clearActive())).toBeInstanceOf(
       StorageError
     );
   });

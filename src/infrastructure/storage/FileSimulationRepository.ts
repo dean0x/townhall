@@ -6,10 +6,7 @@
 
 import { inject, injectable } from 'tsyringe';
 import { SimulationTypeFactory } from '../../core/simulation/SimulationType';
-import {
-  type AgentId,
-  AgentIdGenerator,
-} from '../../core/value-objects/AgentId';
+import { AgentIdGenerator } from '../../core/value-objects/AgentId';
 import {
   type SimulationId,
   SimulationIdGenerator,
@@ -20,13 +17,14 @@ import {
   NotFoundError,
   SimulationTypeMismatchError,
   StorageError,
+  type ValidationError,
 } from '../../shared/errors';
-import { err, ok, propagateError, type Result } from '../../shared/result';
+import { err, ok, propagateError, Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
 import {
-  type ArgumentId,
   ArgumentIdGenerator,
   type CloseVote,
+  createCloseVote,
   DebateSimulation,
   parseDebateStatus,
 } from '../../simulations/debate';
@@ -38,6 +36,35 @@ import {
   parseStorageData,
   SimulationDataSchema,
 } from './schemas';
+
+function parseEntries<T, U>(
+  entries: readonly T[],
+  parse: (entry: T) => Result<U, ValidationError>
+): Result<U[], ValidationError> {
+  const values: U[] = [];
+  for (const entry of entries) {
+    const result = parse(entry);
+    if (result.isErr()) return err(result.error);
+    values.push(result.value);
+  }
+  return ok(values);
+}
+
+function parseCloseVote(
+  data: DebateSimulationData['votesToClose'][number]
+): Result<CloseVote, ValidationError> {
+  return Result.combine([
+    AgentIdGenerator.fromString(data.agentId),
+    TimestampGenerator.fromString(data.timestamp),
+  ]).map(([agentId, timestamp]) =>
+    createCloseVote({
+      agentId,
+      timestamp,
+      vote: data.vote,
+      ...(data.reason !== undefined && { reason: data.reason }),
+    })
+  );
+}
 
 @injectable()
 export class FileSimulationRepository implements IDebateRepository {
@@ -83,10 +110,17 @@ export class FileSimulationRepository implements IDebateRepository {
   > {
     const result = await this.storage.retrieve('simulations', id);
     if (result.isErr()) {
-      return err(new NotFoundError('Simulation', id));
+      return err(
+        result.error.operation === 'not_found'
+          ? new NotFoundError('Simulation', id)
+          : new StorageError(
+              `Simulation: ${result.error.message}`,
+              result.error.operation
+            )
+      );
     }
 
-    return this.deserializeSimulation(result.value.data);
+    return this.deserializeSimulation(id, result.value.data);
   }
 
   public async getActive(): Promise<
@@ -173,20 +207,14 @@ export class FileSimulationRepository implements IDebateRepository {
 
     const simulations: DebateSimulation[] = [];
     for (const simResult of results) {
-      if (simResult.isOk()) {
-        const deserializeResult = this.deserializeSimulation(
-          simResult.value.data
-        );
-        if (deserializeResult.isErr()) {
-          const error = deserializeResult.error;
-          return err(
-            error instanceof SimulationTypeMismatchError
-              ? new StorageError('Expected debate data', 'deserialize')
-              : error
-          );
-        }
-        simulations.push(deserializeResult.value);
+      if (simResult.isErr()) return err(simResult.error);
+      const { id, data } = simResult.value;
+      const simulation = this.deserializeSimulation(id, data);
+      if (simulation.isErr()) {
+        if (simulation.error instanceof SimulationTypeMismatchError) continue;
+        return err(simulation.error);
       }
+      simulations.push(simulation.value);
     }
 
     return ok(simulations);
@@ -218,6 +246,7 @@ export class FileSimulationRepository implements IDebateRepository {
    * Returns Result to allow callers to handle corruption gracefully
    */
   private deserializeSimulation(
+    expectedId: string,
     rawData: unknown
   ): Result<DebateSimulation, StorageError | SimulationTypeMismatchError> {
     // STEP 1: Schema validation with Zod (parse, don't validate)
@@ -239,90 +268,34 @@ export class FileSimulationRepository implements IDebateRepository {
       );
     }
 
-    // STEP 2: Domain validation - Validate SimulationId format
-    const idResult = SimulationIdGenerator.fromHash(data.id);
-    if (idResult.isErr()) {
+    if (data.id !== expectedId) {
       return err(
         new StorageError(
-          `Invalid simulation ID '${data.id}': ${idResult.error.message}`,
+          'Simulation ID does not match its record',
           'deserialize'
         )
       );
     }
 
-    // Domain validation: Validate Timestamp format
-    const timestampResult = TimestampGenerator.fromString(data.createdAt);
-    if (timestampResult.isErr()) {
-      return err(
-        new StorageError(
-          `Invalid timestamp '${data.createdAt}': ${timestampResult.error.message}`,
-          'deserialize'
+    return Result.combine([
+      SimulationIdGenerator.fromHash(data.id),
+      TimestampGenerator.fromString(data.createdAt),
+      parseDebateStatus(data.status),
+      parseEntries(data.participantIds, AgentIdGenerator.fromString),
+      parseEntries(data.argumentIds, ArgumentIdGenerator.fromHash),
+      parseEntries(data.votesToClose, parseCloseVote),
+    ])
+      .andThen(([id, createdAt, status, participants, argumentsList, votes]) =>
+        DebateSimulation.reconstitute(
+          id,
+          data.topic,
+          createdAt,
+          status,
+          participants,
+          argumentsList,
+          votes
         )
-      );
-    }
-
-    // Domain validation: Validate DebateStatus
-    const statusResult = parseDebateStatus(data.status);
-    if (statusResult.isErr()) {
-      return err(
-        new StorageError(
-          `Invalid status '${data.status}': ${statusResult.error.message}`,
-          'deserialize'
-        )
-      );
-    }
-
-    // Domain validation: Validate participant IDs (UUID format)
-    const validatedParticipantIds: AgentId[] = [];
-    for (const participantId of data.participantIds) {
-      const result = AgentIdGenerator.fromString(participantId);
-      if (result.isErr()) {
-        return err(
-          new StorageError(
-            `Invalid participant ID '${participantId}': ${result.error.message}`,
-            'deserialize'
-          )
-        );
-      }
-      validatedParticipantIds.push(result.value);
-    }
-
-    // Domain validation: Validate argument IDs (SHA-256 hash format)
-    const validatedArgumentIds: ArgumentId[] = [];
-    for (const argumentId of data.argumentIds) {
-      const result = ArgumentIdGenerator.fromHash(argumentId);
-      if (result.isErr()) {
-        return err(
-          new StorageError(
-            `Invalid argument ID '${argumentId}': ${result.error.message}`,
-            'deserialize'
-          )
-        );
-      }
-      validatedArgumentIds.push(result.value);
-    }
-
-    // Reconstitute with validated data
-    const reconstituteResult = DebateSimulation.reconstitute(
-      idResult.value,
-      data.topic,
-      timestampResult.value,
-      statusResult.value,
-      validatedParticipantIds,
-      validatedArgumentIds,
-      data.votesToClose as CloseVote[]
-    );
-
-    // Map domain validation errors to StorageError
-    if (reconstituteResult.isErr()) {
-      return err(
-        new StorageError(
-          `Failed to deserialize simulation: ${reconstituteResult.error.message}`,
-          'deserialize'
-        )
-      );
-    }
-
-    return ok(reconstituteResult.value);
+      )
+      .mapErr((error) => new StorageError(error.message, 'deserialize'));
   }
 }
