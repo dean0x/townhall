@@ -19,10 +19,7 @@ import {
   ObjectionSeverity,
 } from '../../../../src/simulations/decision/entities/Objection';
 import { Proposal } from '../../../../src/simulations/decision/entities/Proposal';
-import {
-  canTransitionTo,
-  DecisionStatus,
-} from '../../../../src/simulations/decision/value-objects/DecisionStatus';
+import { DecisionStatus } from '../../../../src/simulations/decision/value-objects/DecisionStatus';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
@@ -399,10 +396,74 @@ describe('decision transitions', () => {
     }
   });
 
-  it('has no abandon transition from decided', () => {
-    expect(
-      canTransitionTo(DecisionStatus.DECIDED, DecisionStatus.ABANDONED)
-    ).toBe(false);
+  it('rejects abandon from decided and keeps the decision unchanged', () => {
+    const voting = expectOk(withProposals(2).transitionToVoting());
+    const winner = proposal(voting, 0).id;
+    const decided = expectOk(
+      voting.decide({ winningProposalId: winner, decidedBy: author })
+    );
+
+    expect(expectErr(decided.abandon())).toBeInstanceOf(BusinessRuleError);
+    expect(decided).toMatchObject({
+      status: DecisionStatus.DECIDED,
+      winningProposalId: winner,
+      decidedBy: author,
+    });
+  });
+});
+
+describe('decide', () => {
+  it.each([true, false])('closes voting with a winner: %s', (hasWinner) => {
+    const voting = expectOk(withProposals(2).transitionToVoting());
+    const winningProposalId = hasWinner ? proposal(voting, 0).id : null;
+
+    const decided = expectOk(
+      voting.decide({ winningProposalId, decidedBy: author })
+    );
+
+    expect(decided).toMatchObject({
+      status: DecisionStatus.DECIDED,
+      winningProposalId,
+      decidedBy: author,
+    });
+    expect(Object.isFrozen(decided)).toBe(true);
+    expect(voting).toMatchObject({
+      status: DecisionStatus.VOTING,
+      winningProposalId: null,
+      decidedBy: null,
+    });
+  });
+
+  it('rejects a decision outside voting', () => {
+    const evaluating = withProposals(2);
+    const abandoned = expectOk(evaluating.abandon());
+    const voting = expectOk(evaluating.transitionToVoting());
+    const input = { winningProposalId: null, decidedBy: author };
+    const decided = expectOk(voting.decide(input));
+
+    for (const sim of [create(), evaluating, abandoned, decided]) {
+      expect(expectErr(sim.decide(input))).toBeInstanceOf(BusinessRuleError);
+    }
+  });
+
+  it('rejects a decision from a non-participant', () => {
+    const voting = expectOk(withProposals(2).transitionToVoting());
+
+    const result = voting.decide({
+      winningProposalId: null,
+      decidedBy: reviewer,
+    });
+
+    expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+  });
+
+  it('rejects a winner that is not a proposal of the decision', () => {
+    const voting = expectOk(withProposals(2).transitionToVoting());
+    const winningProposalId = proposal(voting, 3).id;
+
+    const result = voting.decide({ winningProposalId, decidedBy: author });
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
   });
 });
 

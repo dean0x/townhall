@@ -69,6 +69,8 @@ interface DecisionState {
   readonly evaluationIds: readonly EvaluationId[];
   readonly objections: readonly DecisionObjectionRecord[];
   readonly resolutions: readonly DecisionObjectionResolution[];
+  readonly winningProposalId: ProposalId | null;
+  readonly decidedBy: AgentId | null;
 }
 
 const MAX_TOPIC_LENGTH = 500;
@@ -92,8 +94,6 @@ export class DecisionSimulation
   implements ISimulation<DecisionSimulationConfig, DecisionStatus>
 {
   public readonly type = SimulationTypeFactory.DECISION;
-  public readonly winningProposalId: ProposalId | null = null;
-  public readonly decidedBy: AgentId | null = null;
 
   private constructor(
     public readonly id: SimulationId,
@@ -105,7 +105,9 @@ export class DecisionSimulation
     public readonly proposalIds: readonly ProposalId[] = EMPTY_LIST,
     public readonly evaluationIds: readonly EvaluationId[] = EMPTY_LIST,
     public readonly objections: readonly DecisionObjectionRecord[] = EMPTY_LIST,
-    public readonly resolutions: readonly DecisionObjectionResolution[] = EMPTY_LIST
+    public readonly resolutions: readonly DecisionObjectionResolution[] = EMPTY_LIST,
+    public readonly winningProposalId: ProposalId | null = null,
+    public readonly decidedBy: AgentId | null = null
   ) {
     Object.freeze(this);
   }
@@ -315,6 +317,43 @@ export class DecisionSimulation
   }
 
   /**
+   * Close the vote with a proposal from this decision or with no winner.
+   * @example sim.decide({ winningProposalId: proposal.id, decidedBy: agentId })
+   */
+  public decide({
+    winningProposalId,
+    decidedBy,
+  }: {
+    readonly winningProposalId: ProposalId | null;
+    readonly decidedBy: AgentId;
+  }): UpdateResult {
+    if (!canTransitionTo(this.status, DecisionStatus.DECIDED)) {
+      return err(new BusinessRuleError('Only a decision in voting can close'));
+    }
+    if (!this.participantIds.includes(decidedBy)) {
+      return err(new BusinessRuleError('Only a participant can decide'));
+    }
+    if (
+      winningProposalId !== null &&
+      !this.proposalIds.includes(winningProposalId)
+    ) {
+      return err(
+        new ValidationError(
+          'Winning proposal is not recorded in this decision',
+          'winningProposalId'
+        )
+      );
+    }
+    return ok(
+      this.withChanges({
+        status: DecisionStatus.DECIDED,
+        winningProposalId,
+        decidedBy,
+      })
+    );
+  }
+
+  /**
    * Abandon a decision in any open status.
    * @example sim.abandon()
    */
@@ -405,7 +444,11 @@ export class DecisionSimulation
     return ok(Object.freeze([...this.participantIds, agentId]));
   }
 
-  private withChanges(changes: Partial<DecisionState>): DecisionSimulation {
+  private withChanges({
+    winningProposalId = this.winningProposalId,
+    decidedBy = this.decidedBy,
+    ...changes
+  }: Partial<DecisionState>): DecisionSimulation {
     return new DecisionSimulation(
       this.id,
       this.topic,
@@ -416,7 +459,9 @@ export class DecisionSimulation
       changes.proposalIds ?? this.proposalIds,
       changes.evaluationIds ?? this.evaluationIds,
       changes.objections ?? this.objections,
-      changes.resolutions ?? this.resolutions
+      changes.resolutions ?? this.resolutions,
+      winningProposalId,
+      decidedBy
     );
   }
 }
