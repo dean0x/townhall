@@ -10,6 +10,7 @@ import type { ILogger } from '../../../application/ports/ILogger';
 import { type DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import { escapeControlChars } from '../../../shared/text';
+import { escapeControl } from '../output/escape';
 
 export interface CommandContext {
   logger: ILogger;
@@ -124,7 +125,9 @@ export abstract class BaseCommand {
    */
   protected handleError(error: DomainError): void {
     const errorPrefix = '❌';
-    const message = escapeControlChars(error.message);
+    const message = this.optionsSchema
+      ? escapeControl(error.message)
+      : escapeControlChars(error.message);
 
     // Log the error
     this.context.logger.error('Command failed', error);
