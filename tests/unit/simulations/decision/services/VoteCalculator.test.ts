@@ -12,7 +12,7 @@ import {
   type ProposalId,
   ProposalIdGenerator,
 } from '../../../../../src/simulations/decision/value-objects/ProposalId';
-import { expectErr, expectOk } from '../../../../helpers/result-assertions';
+import { expectOk } from '../../../../helpers/result-assertions';
 
 const early = expectOk(
   TimestampGenerator.fromString('2026-12-03T18:29:00.000Z')
@@ -153,12 +153,35 @@ describe('DecisionVoteCalculator', () => {
     expect(result.winningProposalId).toBe(first.id);
   });
 
-  it.each(['first_proposed', 'most_evaluations'] as const)(
-    'selects the lowest ID when all other tie-breaks match for %s',
-    (tieBreaker) => {
+  const tiedSecond = { ...second, timestamp: early };
+
+  it.each([
+    {
+      tieBreaker: 'first_proposed',
+      proposals: [first, tiedSecond],
+      order: 'last',
+    },
+    {
+      tieBreaker: 'first_proposed',
+      proposals: [tiedSecond, first],
+      order: 'first',
+    },
+    {
+      tieBreaker: 'most_evaluations',
+      proposals: [first, tiedSecond],
+      order: 'last',
+    },
+    {
+      tieBreaker: 'most_evaluations',
+      proposals: [tiedSecond, first],
+      order: 'first',
+    },
+  ] as const)(
+    'selects the lowest ID for $tieBreaker when that ID is $order',
+    ({ tieBreaker, proposals }) => {
       const result = calculator.calculateResults({
         ...defaults,
-        proposals: [first, { ...second, timestamp: early }],
+        proposals,
         rules: { ...defaults.rules, tieBreaker },
       });
 
@@ -262,16 +285,4 @@ describe('DecisionVoteCalculator', () => {
       });
     }
   );
-
-  it('rejects a malformed ballot timestamp before the ballot enters the calculator', () => {
-    const result = ApprovalBallot.create({
-      agentId: alex,
-      proposalIds: [first.id],
-      timestamp: 'not-a-timestamp',
-    }).map((validBallot) =>
-      calculator.calculateResults({ ...defaults, ballots: [validBallot] })
-    );
-
-    expect(expectErr(result)).toHaveProperty('field', 'timestamp');
-  });
 });

@@ -40,6 +40,12 @@ describe('decision voting rules', () => {
     expect(expectOk(validateDecisionVotingRules(input))).toEqual(input);
   });
 
+  it('accepts an approval threshold of 1', () => {
+    const input = { ...defaults, approvalThreshold: 1 };
+
+    expect(expectOk(validateDecisionVotingRules(input))).toEqual(input);
+  });
+
   it.each([
     ['approvalThreshold', 0],
     ['approvalThreshold', 1.01],
