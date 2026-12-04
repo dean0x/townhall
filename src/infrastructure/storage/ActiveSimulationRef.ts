@@ -13,6 +13,22 @@ import { hasErrorCode } from './NodeSystemError';
 // Allow whitespace around the 64-byte hash. Bound the read even if the file changes.
 const MAX_HEAD_BYTES = 1024;
 
+function parseHeadId(
+  hash: string,
+  operation: 'read' | 'write'
+): Result<SimulationId, StorageError> {
+  const id = SimulationIdGenerator.fromHash(hash);
+  if (id.isErr() || id.value !== id.value.toLowerCase()) {
+    return err(
+      new StorageError(
+        'Invalid HEAD: expected a lowercase SHA-256 ID',
+        operation
+      )
+    );
+  }
+  return ok(id.value);
+}
+
 async function headPath(basePath: string, operation: 'read' | 'write') {
   const refs = join(basePath, 'refs');
   if (!(await lstat(refs)).isDirectory()) {
@@ -43,10 +59,9 @@ export const ActiveSimulationRef = Object.freeze({
         if (bytesRead !== info.size) {
           return err(new StorageError('Incomplete HEAD read', 'read'));
         }
-        return SimulationIdGenerator.fromHash(
-          buffer.toString('utf8', 0, bytesRead).trim()
-        ).mapErr(
-          (error) => new StorageError(`Invalid HEAD: ${error.message}`, 'read')
+        return parseHeadId(
+          buffer.toString('utf8', 0, bytesRead).trim(),
+          'read'
         );
       } finally {
         await file.close();
@@ -69,6 +84,9 @@ export const ActiveSimulationRef = Object.freeze({
     id: SimulationId,
     action: 'set' | 'switch'
   ): Promise<Result<void, StorageError>> {
+    const parsedId = parseHeadId(id, 'write');
+    if (parsedId.isErr()) return err(parsedId.error);
+
     try {
       const refs = join(basePath, 'refs');
       await mkdir(refs, { recursive: true });
@@ -78,7 +96,7 @@ export const ActiveSimulationRef = Object.freeze({
       const file = await open(next, 'wx', 0o600);
       try {
         try {
-          await file.writeFile(id, 'utf8');
+          await file.writeFile(parsedId.value, 'utf8');
         } finally {
           await file.close();
         }

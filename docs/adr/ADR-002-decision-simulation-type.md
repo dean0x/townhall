@@ -49,7 +49,7 @@ container.register(Tokens.SimulationTypeRegistry.symbol, {
 
 Use one `refs/HEAD` per repository for all simulation types. Save the new simulation before you update HEAD. After the update succeeds, the new simulation becomes active. The previous simulation stays in storage.
 
-HEAD holds one SHA-256 ID. The reader accepts whitespace around the ID and a maximum file size of 1 KiB. A checkout replaces the complete reference. A missing reference or record returns `NotFoundError`. An invalid reference or record returns `StorageError`.
+HEAD holds one lowercase SHA-256 ID. The reader accepts whitespace around the ID and a maximum file size of 1 KiB. A checkout replaces the complete reference. A missing reference or record returns `NotFoundError`. An invalid reference or record returns `StorageError`.
 
 If a type-specific lookup finds a different simulation type, return `SimulationTypeMismatchError` with `expectedType` and `actualType`. Both repository interfaces declare this error for `findById` and `getActive`. The debate file repository rejects decision records.
 

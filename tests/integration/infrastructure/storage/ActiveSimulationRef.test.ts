@@ -33,15 +33,44 @@ describe('Active simulation reference', () => {
     await rm(basePath, { recursive: true, force: true });
   });
 
-  it('returns a read error for non-hex HEAD text', async () => {
+  it.each(['z', 'A'])('rejects HEAD text made of %s', async (character) => {
     const refsDir = join(basePath, 'refs');
     await mkdir(refsDir);
-    await writeFile(join(refsDir, 'HEAD'), 'z'.repeat(64));
+    await writeFile(join(refsDir, 'HEAD'), character.repeat(64));
 
-    expect(expectErr(await repository.getActive())).toBeInstanceOf(
+    expect(expectErr(await ActiveSimulationRef.read(basePath))).toBeInstanceOf(
       StorageError
     );
   });
+
+  it.each(['bad', 'A'.repeat(64)])(
+    'leaves HEAD unchanged when a write rejects ID %s',
+    async (hash) => {
+      const current = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+      const invalid = expectOk(
+        SimulationIdGenerator.fromTopicAndTimestamp(
+          'Test topic',
+          '2024-01-15',
+          {
+            hash: () => hash,
+            randomBytes: (size) => new Uint8Array(size),
+          }
+        )
+      );
+      expectOk(await ActiveSimulationRef.write(basePath, current, 'set'));
+
+      const result = await ActiveSimulationRef.write(
+        basePath,
+        invalid,
+        'switch'
+      );
+
+      expect(await readFile(join(basePath, 'refs', 'HEAD'), 'utf8')).toBe(
+        current
+      );
+      expect(expectErr(result)).toMatchObject({ operation: 'write' });
+    }
+  );
 
   it('returns a read error when the refs path is not a directory', async () => {
     await writeFile(join(basePath, 'refs'), 'not a directory');
