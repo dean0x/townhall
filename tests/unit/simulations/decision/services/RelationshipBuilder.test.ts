@@ -8,6 +8,11 @@ import {
 import * as decision from '../../../../../src/simulations/decision';
 import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
+const maxRelationships =
+  decision.MAX_DECISION_EVALUATIONS +
+  decision.MAX_DECISION_OBJECTIONS +
+  2 * decision.MAX_DECISION_PROPOSALS * (decision.MAX_DECISION_PROPOSALS - 1);
+
 const base = {
   simulationId: expectOk(SimulationIdGenerator.fromHash('0'.repeat(64))),
 };
@@ -91,23 +96,143 @@ describe('DecisionRelationshipBuilder', () => {
     );
   });
 
-  it('rejects a new edge or a query if the graph exceeds its bound', () => {
-    const builder = makeBuilder();
+  it('creates the last edge that fits the decision limit', () => {
+    const edges = new Array<never>(maxRelationships - 1);
+
+    const result = makeBuilder().createRelationship(
+      evaluation,
+      first,
+      'evaluates',
+      edges
+    );
+
+    expect(result.isOk()).toBe(true);
+  });
+
+  it('rejects a new edge when the decision is at the edge limit', () => {
+    const edges = new Array<never>(maxRelationships);
+
+    const result = makeBuilder().createRelationship(
+      evaluation,
+      first,
+      'evaluates',
+      edges
+    );
+
+    expect(expectErr(result)).toMatchObject({
+      field: 'relationships',
+      message: `Decision can have at most ${maxRelationships} relationships`,
+    });
+  });
+
+  it('queries a decision at the edge limit', () => {
+    const edges = new Array<never>(maxRelationships);
     const proposalId = expectOk(
       decision.ProposalIdGenerator.fromHash(first.id)
     );
-    const oversized = new Array<never>(1_000_000);
+
+    const result = makeBuilder().findTargeting(proposalId, edges);
+
+    expect(expectOk(result)).toEqual([]);
+  });
+
+  it('rejects a query when the decision exceeds the edge limit', () => {
+    const edges = new Array<never>(maxRelationships + 1);
+    const proposalId = expectOk(
+      decision.ProposalIdGenerator.fromHash(first.id)
+    );
+
+    const result = makeBuilder().getRelatedEntities(proposalId, edges);
+
+    expect(expectErr(result)).toMatchObject({
+      field: 'relationships',
+      message: `Decision can have at most ${maxRelationships} relationships`,
+    });
+  });
+
+  it('rejects a new edge when one supplied edge exceeds the target limit', () => {
+    const builder = makeBuilder();
+    const prior = expectOk(
+      builder.createRelationship(third, second, 'supersedes', [])
+    );
+    const edges = [{ ...prior, toIds: new Array<never>(maxRelationships + 1) }];
+
+    const result = builder.createRelationship(
+      second,
+      first,
+      'supersedes',
+      edges
+    );
+
+    expect(result.isErr()).toBe(true);
+    expect(expectErr(result)).toMatchObject({
+      field: 'relationships',
+      message: `Decision can have at most ${maxRelationships} relationship targets`,
+    });
+  });
+
+  it('rejects a new edge when the sum of supplied targets leaves no room', () => {
+    const builder = makeBuilder();
+    const prior = expectOk(
+      builder.createRelationship(third, second, 'depends_on', [])
+    );
+    const edges = [
+      { ...prior, toIds: new Array<never>(maxRelationships - 1) },
+      prior,
+    ];
 
     const result = builder.createRelationship(
       evaluation,
       first,
       'evaluates',
-      oversized
+      edges
     );
-    expect(expectErr(result)).toBeInstanceOf(ValidationError);
-    expect(
-      expectErr(builder.getRelatedEntities(proposalId, oversized)).field
-    ).toBe('relationships');
+
+    expect(result.isErr()).toBe(true);
+    expect(expectErr(result)).toMatchObject({
+      field: 'relationships',
+      message: `Decision can have at most ${maxRelationships} relationship targets`,
+    });
+  });
+
+  it('rejects a query when one supplied edge exceeds the target limit', () => {
+    const builder = makeBuilder();
+    const prior = expectOk(
+      builder.createRelationship(third, second, 'depends_on', [])
+    );
+    const edges = [{ ...prior, toIds: new Array<never>(maxRelationships + 1) }];
+    const proposalId = expectOk(
+      decision.ProposalIdGenerator.fromHash(first.id)
+    );
+
+    const result = builder.findTargeting(proposalId, edges);
+
+    expect(result.isErr()).toBe(true);
+    expect(expectErr(result)).toMatchObject({
+      field: 'relationships',
+      message: `Decision can have at most ${maxRelationships} relationship targets`,
+    });
+  });
+
+  it('finds an edge by its second target', () => {
+    const builder = makeBuilder();
+    const towardSecond = expectOk(
+      builder.createRelationship(third, second, 'depends_on', [])
+    );
+    const towardFirst = expectOk(
+      builder.createRelationship(third, first, 'depends_on', [])
+    );
+    const edge = {
+      ...towardSecond,
+      toIds: [...towardSecond.toIds, ...towardFirst.toIds],
+    };
+    const proposalId = expectOk(
+      decision.ProposalIdGenerator.fromHash(first.id)
+    );
+
+    const result = builder.findTargeting(proposalId, [edge]);
+
+    expect(expectOk(result)).toEqual([edge]);
   });
 
   it('rejects the edge that closes an indirect supersession cycle', () => {
@@ -124,7 +249,22 @@ describe('DecisionRelationshipBuilder', () => {
       oldEdges
     );
 
-    expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+    const error = expectErr(result);
+    expect(error).toBeInstanceOf(BusinessRuleError);
+    expect(error.message).toBe('Circular reference detected in relationships');
+  });
+
+  it('accepts a supersession edge that extends an acyclic chain', () => {
+    const builder = makeBuilder();
+    const prior = expectOk(
+      builder.createRelationship(third, second, 'supersedes', [])
+    );
+
+    const result = builder.createRelationship(second, first, 'supersedes', [
+      prior,
+    ]);
+
+    expect(result.isOk()).toBe(true);
   });
 
   it('does not count a dependency as part of a supersession cycle', () => {

@@ -43,7 +43,7 @@ interface RelatedEntities {
   readonly supersededBy: ProposalId | null;
 }
 
-// Each proposal pair can have one edge of each proposal relationship type.
+// The cap adds the evaluation and objection limits to twice the number of ordered proposal pairs.
 const MAX_RELATIONSHIPS =
   MAX_DECISION_EVALUATIONS +
   MAX_DECISION_OBJECTIONS +
@@ -75,14 +75,8 @@ export class DecisionRelationshipBuilder {
     type: DecisionRelationshipType,
     relationships: readonly DecisionRelationship[]
   ): Result<DecisionRelationship, ValidationError | BusinessRuleError> {
-    if (relationships.length >= MAX_RELATIONSHIPS) {
-      return err(
-        new ValidationError('Too many decision relationships', 'relationships')
-      );
-    }
-
-    return this.validator
-      .validate(source, [target], type)
+    return checkRelationshipLimits(relationships, MAX_RELATIONSHIPS - 1)
+      .andThen(() => this.validator.validate(source, [target], type))
       .andThen(() => ActionIdFactory.fromHash(source.id))
       .andThen((fromId) =>
         ActionIdFactory.fromHash(target.id).map((toId) =>
@@ -105,14 +99,9 @@ export class DecisionRelationshipBuilder {
     proposalId: ProposalId,
     relationships: readonly DecisionRelationship[]
   ): Result<readonly DecisionRelationship[], ValidationError> {
-    if (relationships.length > MAX_RELATIONSHIPS) {
-      return err(
-        new ValidationError('Too many decision relationships', 'relationships')
-      );
-    }
-    return ActionIdFactory.fromHash(proposalId).map((id) =>
-      Object.freeze(this.graph.findTargeting(id, relationships))
-    );
+    return checkRelationshipLimits(relationships, MAX_RELATIONSHIPS)
+      .andThen(() => ActionIdFactory.fromHash(proposalId))
+      .map((id) => Object.freeze(this.graph.findTargeting(id, relationships)));
   }
 
   /** List incoming actions. If several proposals supersede this one, return the first. */
@@ -150,4 +139,34 @@ export class DecisionRelationshipBuilder {
       })
     );
   }
+}
+
+function checkRelationshipLimits(
+  relationships: readonly DecisionRelationship[],
+  limit: number
+): Result<void, ValidationError> {
+  if (relationships.length > limit) {
+    return err(
+      new ValidationError(
+        `Decision can have at most ${MAX_RELATIONSHIPS} relationships`,
+        'relationships'
+      )
+    );
+  }
+
+  let targetCount = 0;
+  const exceedsTargetLimit = relationships.some(({ toIds }) => {
+    targetCount += toIds.length;
+    return targetCount > limit;
+  });
+
+  if (exceedsTargetLimit) {
+    return err(
+      new ValidationError(
+        `Decision can have at most ${MAX_RELATIONSHIPS} relationship targets`,
+        'relationships'
+      )
+    );
+  }
+  return ok(undefined);
 }
