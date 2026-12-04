@@ -13,7 +13,7 @@ import { Citation } from '../../core/entities/Citation';
 import type { ICitationRepository } from '../../core/repositories/ICitationRepository';
 import type { ICryptoService } from '../../core/services/ICryptoService';
 import type { CitationId } from '../../core/value-objects/CitationId';
-import { ValidationError } from '../../shared/errors';
+import { NotFoundError, ValidationError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import { Tokens } from '../../shared/tokens';
 import type { IDebateRepository } from '../../simulations/debate/repositories';
@@ -46,6 +46,9 @@ export class CreateCitationHandler
     // Get current simulation ID
     const activeSimResult = await this.simulationRepo.getActive();
     if (activeSimResult.isErr()) {
+      if (!(activeSimResult.error instanceof NotFoundError)) {
+        return err(activeSimResult.error);
+      }
       return err(
         new ValidationError(
           'No active simulation. Use "townhall simulate" first.'
