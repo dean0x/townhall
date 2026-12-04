@@ -252,6 +252,14 @@ describe('StructuredLogger', () => {
       expect(logged.context.field).toBe('email');
     });
 
+    it('keeps a diagnostic with format characters on one visible line', () => {
+      logger.error('Command failed', new Error('Park\u2028plan\u202e'));
+
+      const output = consoleErrorSpy.mock.calls[0]?.[0];
+      expect(output).toContain('Park\\u2028plan\\u202e');
+      expect(output).not.toMatch(/[\u2028\u202e]/u);
+    });
+
     it('should handle errors without additional context', () => {
       const error = new Error('Simple error');
 

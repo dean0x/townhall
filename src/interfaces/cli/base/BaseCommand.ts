@@ -9,7 +9,6 @@ import type { ZodType } from 'zod';
 import type { ILogger } from '../../../application/ports/ILogger';
 import { type DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
-import { escapeControlChars } from '../../../shared/text';
 import { escapeControl } from '../output/escape';
 
 export interface CommandContext {
@@ -35,6 +34,13 @@ export abstract class BaseCommand {
   public build(): Command {
     // Setup command-specific options
     this.setupOptions(this.command);
+    if (this.optionsSchema) {
+      this.command.configureOutput({
+        // Commander adds one final line feed to each diagnostic.
+        outputError: (message, write) =>
+          write(`${escapeControl(message.slice(0, -1))}\n`),
+      });
+    }
 
     // Set up the action with proper error handling
     this.command.action(async (...args) => {
@@ -93,7 +99,7 @@ export abstract class BaseCommand {
         error instanceof Error ? error.message : 'Unknown error occurred';
       this.context.logger.error(
         'Unexpected error in command execution',
-        error as Error
+        error instanceof Error ? error : undefined
       );
       return err(new ValidationError(errorMessage));
     }
@@ -125,9 +131,7 @@ export abstract class BaseCommand {
    */
   protected handleError(error: DomainError): void {
     const errorPrefix = '❌';
-    const message = this.optionsSchema
-      ? escapeControl(error.message)
-      : escapeControlChars(error.message);
+    const message = escapeControl(error.message);
 
     // Log the error
     this.context.logger.error('Command failed', error);
@@ -156,9 +160,9 @@ export abstract class BaseCommand {
         console.error(`${errorPrefix} Error: ${message}`);
     }
 
-    // Exit if configured to do so (default for CLI)
+    // Let Node finish writes to stdout and stderr before it exits.
     if (this.context.exitOnError !== false) {
-      process.exit(1);
+      process.exitCode = 1;
     }
   }
 

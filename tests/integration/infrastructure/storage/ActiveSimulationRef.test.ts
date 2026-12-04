@@ -215,6 +215,20 @@ describe('Active simulation reference', () => {
     expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(b);
   });
 
+  it('keeps HEAD if clear cannot read the moved reference', async () => {
+    const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    expectOk(await ActiveSimulationRef.write(basePath, id, 'set'));
+    vi.mocked(fs.open)
+      .mockImplementationOnce(actualFs.open)
+      .mockRejectedValueOnce(new Error('Read failed'));
+
+    expect(expectErr(await repository.clearActive(id))).toBeInstanceOf(
+      StorageError
+    );
+    expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(id);
+    expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
+  });
+
   it('returns a storage error and keeps HEAD if removal fails', async () => {
     const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
     expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));

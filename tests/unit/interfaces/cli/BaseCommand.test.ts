@@ -102,6 +102,8 @@ describe('BaseCommand', () => {
   let consoleLogSpy: MockInstance<typeof console.log>;
   let processExitSpy: MockInstance<typeof process.exit>;
 
+  const initialExitCode = process.exitCode;
+
   beforeEach(() => {
     mockLogger = {
       info: vi.fn(),
@@ -125,6 +127,7 @@ describe('BaseCommand', () => {
   });
 
   afterEach(() => {
+    process.exitCode = initialExitCode;
     vi.restoreAllMocks();
   });
 
@@ -238,14 +241,13 @@ describe('BaseCommand', () => {
         err(new ConflictError('Decision is already closed'))
       );
 
-      await expect(
-        command.build().parseAsync([], { from: 'user' })
-      ).rejects.toThrow('process.exit called');
+      await command.build().parseAsync([], { from: 'user' });
 
       expect(consoleErrorSpy).toHaveBeenCalledExactlyOnceWith(
         '❌ Conflict: Decision is already closed'
       );
-      expect(processExitSpy).toHaveBeenCalledExactlyOnceWith(1);
+      expect(process.exitCode).toBe(1);
+      expect(processExitSpy).not.toHaveBeenCalled();
     });
 
     it('should display success messages properly', () => {
@@ -328,18 +330,6 @@ describe('BaseCommand', () => {
         handleError(error);
         expect(consoleErrorSpy).toHaveBeenCalledWith(expected);
       });
-    });
-
-    it('should exit process when exitOnError is true', () => {
-      context.exitOnError = true;
-      testCommand = new TestCommand(context);
-
-      const handleError = testCommand.handleError.bind(testCommand);
-
-      expect(() => handleError(new ValidationError('Test error'))).toThrow(
-        'process.exit called'
-      );
-      expect(processExitSpy).toHaveBeenCalledWith(1);
     });
 
     it('should not exit process when exitOnError is false', () => {

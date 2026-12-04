@@ -152,6 +152,17 @@ describe('LogCommand', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it('shows a rejected type value on one line', async () => {
+    const { command, execute, consoleError } = setup();
+    await expect(
+      command.parseAsync(['--type', 'park\u2028plan\nnotes'], { from: 'user' })
+    ).rejects.toMatchObject({ code: 'commander.invalidArgument' });
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('park\\u2028plan\\u000anotes')
+    );
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['type', ''],
     ['extra', 'true'],

@@ -31,14 +31,21 @@ export function hasControlChars(
   return false;
 }
 
-/** Escape C0, DEL, and C1 controls as visible Unicode escape sequences. */
+const invisibleFormatChar = new RegExp(INVISIBLE_FORMAT_CHARS.source, 'u');
+
+function visibleCode(code: number): string {
+  return `\\u${code.toString(16).padStart(4, '0')}`;
+}
+
+/** Show control and invisible format characters as visible Unicode codes. */
 export function escapeControlChars(text: string): string {
   let escaped = '';
   for (let index = 0, count = text.length; index < count; index++) {
     const code = text.charCodeAt(index);
-    escaped += isControlCode(code)
-      ? `\\u${code.toString(16).padStart(4, '0')}`
-      : text.charAt(index);
+    escaped += isControlCode(code) ? visibleCode(code) : text.charAt(index);
   }
-  return escaped;
+  if (!invisibleFormatChar.test(escaped)) return escaped;
+  return escaped.replace(INVISIBLE_FORMAT_CHARS, (character) =>
+    visibleCode(character.charCodeAt(0))
+  );
 }

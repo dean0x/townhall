@@ -199,6 +199,7 @@ export const ActiveSimulationRef = Object.freeze({
 
       const before = await check();
       if (before.isErr()) return before;
+      // Check the file that the rename moved. A switch can follow the first read.
       const claim = join(refs, `HEAD-${randomUUID()}`);
       const moved = await allowMissing(rename(head, claim).then(() => true));
       if (!moved) return ok(undefined);

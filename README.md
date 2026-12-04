@@ -161,9 +161,9 @@ Options:
 - `--acknowledgement <text>`: Optional acknowledgement
 
 ### `townhall log`
-View debate history.
+View the history of the active debate or decision. A decision log shows proposals, evaluations, and objections in time order.
 
-Options:
+Options for debates only:
 - `--graph`: Show argument relationships as tree
 - `--agent <uuid>`: Filter by specific agent
 - `--type <type>`: Filter by argument type
