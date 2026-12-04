@@ -3,6 +3,10 @@
  */
 
 export {
+  DECISION_RELATIONSHIP_TYPES,
+  type DecisionRelationshipType,
+} from './DecisionRelationshipType';
+export {
   canTransitionTo,
   DECISION_STATUSES,
   DecisionStatus,
