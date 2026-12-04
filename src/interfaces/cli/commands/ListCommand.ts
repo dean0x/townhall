@@ -1,105 +1,95 @@
-/**
- * ARCHITECTURE: Interface layer - List command
- * Pattern: Simple read command with repository injection
- * Rationale: Lists all simulations (Git-like branch listing)
- */
-
-import type { Command } from 'commander';
+import { z } from 'zod';
+import type { ISimulationCatalog } from '../../../core/repositories/ISimulationCatalog';
+import type { SimulationSummary } from '../../../core/simulation/ISimulation';
 import {
   type DomainError,
   NotFoundError,
-  type ValidationError,
+  StorageError,
 } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
-import { escapeControlChars } from '../../../shared/text';
-import type { IDebateRepository } from '../../../simulations/debate/repositories';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { escapeControl } from '../output/escape';
 
 export class ListCommand extends BaseCommand {
+  protected override readonly optionsSchema = z.tuple([z.strictObject({})]);
+
   constructor(
-    private readonly simulationRepo: IDebateRepository,
+    private readonly catalog: Pick<
+      ISimulationCatalog,
+      'getActiveSummary' | 'listSummaries'
+    >,
     context: CommandContext
   ) {
     super('list', 'List all simulations', context);
   }
 
-  protected setupOptions(_command: Command): void {
-    // No options needed for basic list command
-  }
+  protected setupOptions(): void {}
 
-  protected validateOptions(): Result<undefined, ValidationError> {
-    // No validation needed
+  protected validateOptions() {
     return ok(undefined);
   }
 
-  protected async execute(
-    _validatedOptions: undefined
-  ): Promise<Result<void, DomainError>> {
-    this.context.logger.info('Listing all simulations');
+  protected async execute(): Promise<Result<void, DomainError>> {
+    const listed = await this.catalog.listSummaries();
+    if (listed.isErr()) return err(listed.error);
 
-    // Get active simulation ID (if any)
-    const activeResult = await this.simulationRepo.getActive();
-    if (
-      activeResult.isErr() &&
-      !(activeResult.error instanceof NotFoundError)
-    ) {
-      console.warn(
-        `Warning: ${escapeControlChars(activeResult.error.message)}`
-      );
+    const active = await this.catalog.getActiveSummary();
+    if (active.isErr() && !(active.error instanceof NotFoundError)) {
+      console.warn(`Warning: ${escapeControl(active.error.message)}`);
     }
-    const activeId = activeResult.isOk() ? activeResult.value.id : null;
-
-    // Get all simulations
-    const listResult = await this.simulationRepo.listAll();
-    if (listResult.isErr()) {
-      return err(listResult.error);
-    }
-
-    const simulations = listResult.value;
-
-    if (simulations.length === 0) {
+    const activeId = active.isOk() ? active.value.id : null;
+    const entries = listed.value;
+    if (entries.length === 0) {
       console.log('No simulations found.');
       console.log('');
       console.log('To start a new simulation:');
       console.log('  townhall simulate debate <topic>');
+      console.log('  townhall simulate decision <topic>');
       return ok(undefined);
     }
 
-    // Display simulations
+    const summaries = entries
+      .filter((entry): entry is SimulationSummary => !('error' in entry))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     console.log('Simulations:');
     console.log('');
-
-    // Sort by creation date (newest first)
-    const sorted = [...simulations].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-
-    for (const sim of sorted) {
-      const isActive = activeId === sim.id;
-      const marker = isActive ? '* ' : '  ';
-      const statusEmoji =
-        sim.status === 'active' ? '🟢' : sim.status === 'closed' ? '🔴' : '⚪';
-
-      console.log(`${marker}${statusEmoji} ${sim.id}`);
-      console.log(`   Topic: ${sim.topic}`);
-      console.log(
-        `   Status: ${sim.status} | Arguments: ${sim.getArgumentCount()} | Participants: ${sim.participantIds.length}`
-      );
-      console.log(`   Created: ${new Date(sim.createdAt).toLocaleString()}`);
-      console.log('');
+    for (const summary of summaries) {
+      this.displaySummary(summary, summary.id === activeId);
     }
-
-    if (activeId) {
+    if (summaries.some(({ id }) => id === activeId)) {
       console.log('* = checked out');
       console.log('');
     }
 
-    this.context.logger.info('Simulations listed successfully', {
-      count: simulations.length,
-      activeId,
-    });
-
+    let incomplete = false;
+    for (const entry of entries) {
+      if ('error' in entry) {
+        incomplete = true;
+        console.error(
+          `❌ ${escapeControl(entry.id)}: ${escapeControl(entry.error.message)}`
+        );
+      }
+    }
+    if (incomplete) {
+      return err(
+        new StorageError('Some simulations could not be listed.', 'list')
+      );
+    }
     return ok(undefined);
+  }
+
+  private displaySummary(summary: SimulationSummary, active: boolean): void {
+    const { id, type, topic, status, participantCount, createdAt } = summary;
+    const marker = active ? '* ' : '  ';
+    let statusEmoji = '⚪';
+    if (status === 'active') statusEmoji = '🟢';
+    if (status === 'closed') statusEmoji = '🔴';
+    console.log(`${marker}${statusEmoji} ${escapeControl(id)}`);
+    console.log(`   Topic: ${escapeControl(topic)}`);
+    console.log(
+      `   Type: ${escapeControl(type)} | Status: ${escapeControl(status)} | Participants: ${participantCount}`
+    );
+    console.log(`   Created: ${new Date(createdAt).toLocaleString()}`);
+    console.log('');
   }
 }

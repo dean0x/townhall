@@ -1,73 +1,109 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { StructuredLogger } from '../../../../src/infrastructure/logging/StructuredLogger';
+import type { GetDecisionResult } from '../../../../src/application/handlers/decision/GetDecisionHandler';
+import type { SimulationSummary } from '../../../../src/core/simulation/ISimulation';
+import { SimulationTypeFactory } from '../../../../src/core/simulation/SimulationType';
+import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
+import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { StatusCommand } from '../../../../src/interfaces/cli/commands/StatusCommand';
-import {
-  NotFoundError,
-  SimulationTypeMismatchError,
-  StorageError,
-} from '../../../../src/shared/errors';
-import { err } from '../../../../src/shared/result';
-import { hasControlChars } from '../../../../src/shared/text';
-import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
+import { NotFoundError, StorageError } from '../../../../src/shared/errors';
+import { err, ok } from '../../../../src/shared/result';
+import { DecisionStatus } from '../../../../src/simulations/decision';
+import { createDecisionHandlerFakes } from '../../../helpers/decision-handler-fakes';
+import { expectOk } from '../../../helpers/result-assertions';
+
+const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+const createdAt = expectOk(
+  TimestampGenerator.fromString('2026-12-04T12:00:00.000Z')
+);
+const summary: SimulationSummary = {
+  id,
+  type: SimulationTypeFactory.DECISION,
+  topic: 'Park design',
+  status: DecisionStatus.EVALUATING,
+  createdAt,
+  participantCount: 4,
+};
+
+function setup() {
+  const { logger } = createDecisionHandlerFakes();
+  const getActive = vi.fn().mockResolvedValue(ok(summary));
+  const catalog = { getActiveSummary: getActive };
+  const bus = { execute: vi.fn() };
+  const command = new StatusCommand(catalog, { findById: vi.fn() }, bus, {
+    logger,
+    exitOnError: false,
+  }).build();
+  const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  return { command, getActive, bus, output, errors };
+}
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('StatusCommand', () => {
-  afterEach(() => vi.restoreAllMocks());
+  it('shows the decision fields from the query on separate lines', async () => {
+    const { command, bus, output } = setup();
+    const result: GetDecisionResult = {
+      simulationId: id,
+      topic: 'Park​\ndesign',
+      createdAt,
+      status: DecisionStatus.EVALUATING,
+      phase: 'objection_resolution',
+      participantCount: 4,
+      proposalCount: 3,
+      evaluationCount: 2,
+      openBlockingObjectionCount: 2,
+      ballotCount: 1,
+      winningProposalId: null,
+    };
+    bus.execute.mockResolvedValue(ok(result));
 
-  it.each([
-    {
-      error: new SimulationTypeMismatchError('debate', 'decision'),
-      output: '❌ Error: Active simulation is a decision. Run checkout.',
-    },
-    {
-      error: new StorageError('Cannot read HEAD', 'getActive'),
-      output: '❌ Storage error: Cannot read HEAD',
-    },
-    {
-      error: new StorageError('Cannot read HEAD\nNext\u0085line', 'read'),
-      output: '❌ Storage error: Cannot read HEAD\\u000aNext\\u0085line',
-    },
-    {
-      error: new NotFoundError('Simulation', 'active'),
-      output: 'No simulation checked out.',
-    },
-  ])(
-    'prints $output when the active simulation lookup fails',
-    async ({ error, output }) => {
-      const simulationRepo: IDebateRepository = {
-        save: vi.fn(),
-        findById: vi.fn(),
-        getActive: vi.fn().mockResolvedValue(err(error)),
-        setActive: vi.fn(),
-        switchActive: vi.fn(),
-        hasActive: vi.fn(),
-        clearActive: vi.fn(),
-        listAll: vi.fn(),
-        exists: vi.fn(),
-        delete: vi.fn(),
-      };
-      const consoleError = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
-      const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => {});
-      vi.spyOn(console, 'info').mockImplementation(() => {});
-      const command = new StatusCommand(simulationRepo, {
-        logger: new StructuredLogger(),
-        exitOnError: false,
-      }).build();
+    await command.parseAsync([], { from: 'user' });
 
-      await command.parseAsync([], { from: 'user' });
+    expect(output.mock.calls.flat()).toEqual(
+      expect.arrayContaining([
+        '  Topic: Park\\u200b\\u000adesign',
+        '  Status: evaluating',
+        '  Phase: objection_resolution',
+        '  Proposals: 3',
+        '  Open blocking objections: 2',
+        '  Votes: 1 ballots of 4 participants',
+      ])
+    );
+  });
 
-      if (error instanceof NotFoundError) {
-        expect(consoleLog).toHaveBeenCalledWith(output);
-        expect(consoleError).not.toHaveBeenCalled();
-        return;
-      }
+  it('shows a decision hint when the active simulation is absent', async () => {
+    const { command, getActive, output, errors } = setup();
+    getActive.mockResolvedValue(err(new NotFoundError('Simulation', 'active')));
 
-      expect(
-        consoleError.mock.calls.some(([line]) => hasControlChars(String(line)))
-      ).toBe(false);
-      expect(consoleError).toHaveBeenLastCalledWith(output);
-      expect(consoleLog).not.toHaveBeenCalled();
-    }
-  );
+    await command.parseAsync([], { from: 'user' });
+
+    expect(output).toHaveBeenCalledWith('No simulation checked out.');
+    expect(output).toHaveBeenCalledWith('  townhall simulate decision <topic>');
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('shows the active lookup error on one line', async () => {
+    const { command, getActive, output, errors } = setup();
+    getActive.mockResolvedValue(
+      err(new StorageError('Cannot read​ HEAD\nNext\u0085line', 'read'))
+    );
+
+    await command.parseAsync([], { from: 'user' });
+
+    expect(errors).toHaveBeenCalledWith(
+      '❌ Storage error: Cannot read\\u200b HEAD\\u000aNext\\u0085line'
+    );
+    expect(output).not.toHaveBeenCalled();
+  });
+
+  it('rejects an extra option', async () => {
+    const { command, getActive, errors } = setup();
+    command.setOptionValue('extra', true);
+    await command.parseAsync([], { from: 'user' });
+    expect(getActive).not.toHaveBeenCalled();
+    expect(errors).toHaveBeenCalledWith(
+      expect.stringContaining('Invalid input:')
+    );
+  });
 });
