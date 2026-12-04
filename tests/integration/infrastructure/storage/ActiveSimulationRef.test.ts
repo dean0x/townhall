@@ -133,6 +133,29 @@ describe('Active simulation reference', () => {
     );
   });
 
+  it.each<'set' | 'switch'>(['set', 'switch'])(
+    'reports a possible reference change if the final check fails after %s',
+    async (action) => {
+      const id = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+      vi.mocked(fs.rename).mockImplementationOnce(async (from, to) => {
+        await actualFs.rename(from, to);
+        vi.mocked(fs.realpath).mockRejectedValueOnce(new Error('Check failed'));
+      });
+
+      const error = expectErr(
+        await ActiveSimulationRef.write(basePath, id, action)
+      );
+
+      expect(error).toMatchObject({
+        operation: 'write',
+        message:
+          'The refs directory changed. The active reference may have changed.',
+      });
+      expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(id);
+      expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
+    }
+  );
+
   it('leaves HEAD on B when the file adapter clears A', async () => {
     const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
     const b = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
@@ -246,19 +269,67 @@ describe('Active simulation reference', () => {
     expect(await readFile(join(refs, 'HEAD'), 'utf8')).toBe(id);
   });
 
-  it('returns a storage error and keeps HEAD if removal fails', async () => {
-    const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
-    expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));
-    vi.mocked(fs.unlink).mockRejectedValueOnce(
-      Object.assign(new Error('Permission denied'), { code: 'EACCES' })
-    );
+  it.each([false, true])(
+    'names the claim if restore fails (earlier folder check fails: %s)',
+    async (checkFails) => {
+      const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      const refs = join(basePath, 'refs');
+      expectOk(await ActiveSimulationRef.write(basePath, id, 'set'));
+      if (checkFails) {
+        vi.mocked(fs.rename).mockImplementationOnce(async (from, to) => {
+          await actualFs.rename(from, to);
+          vi.mocked(fs.realpath).mockRejectedValueOnce(new Error());
+        });
+      } else {
+        vi.mocked(fs.unlink).mockRejectedValueOnce(new Error('Removal failed'));
+      }
+      vi.mocked(fs.link).mockImplementationOnce(async () => {
+        vi.mocked(fs.realpath).mockRejectedValueOnce(
+          new Error('Final check failed')
+        );
+        throw Object.assign(new Error('Restore not permitted'), {
+          code: 'EPERM',
+        });
+      });
 
-    expect(expectErr(await repository.clearActive(a))).toBeInstanceOf(
-      StorageError
-    );
-    expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(a);
-    expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
-  });
+      const error = expectErr(await ActiveSimulationRef.clear(basePath, id));
+      const files = await readdir(refs);
+
+      expect(files).toEqual([expect.stringMatching(/^HEAD-[\da-f-]{36}$/)]);
+      expect(
+        expectErr(await ActiveSimulationRef.read(basePath))
+      ).toBeInstanceOf(NotFoundError);
+      expect(error).toBeInstanceOf(StorageError);
+      expect(error.message).toContain('The refs directory changed');
+      expect(error.message).toContain(
+        `Failed to restore HEAD from ${files[0]}: Restore not permitted`
+      );
+      if (!checkFails) expect(error.message).toContain('Removal failed');
+    }
+  );
+
+  it.each([false, true])(
+    'keeps HEAD if claim removal fails (subsequent folder check fails: %s)',
+    async (checkFails) => {
+      const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      expectOk(await ActiveSimulationRef.write(basePath, id, 'set'));
+      vi.mocked(fs.unlink).mockImplementationOnce(async () => {
+        if (checkFails) {
+          vi.mocked(fs.realpath).mockRejectedValueOnce(new Error());
+        }
+        throw Object.assign(new Error('Removal failed'), { code: 'EACCES' });
+      });
+
+      const error = expectErr(await ActiveSimulationRef.clear(basePath, id));
+
+      expect(error).toBeInstanceOf(StorageError);
+      expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(id);
+      expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
+      expect(error.message).toContain('Removal failed');
+      if (checkFails)
+        expect(error.message).toContain('The refs directory changed');
+    }
+  );
 
   it('returns NotFound when HEAD does not exist', async () => {
     expect(expectErr(await repository.getActive())).toBeInstanceOf(

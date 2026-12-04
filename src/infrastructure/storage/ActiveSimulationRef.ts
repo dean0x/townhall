@@ -9,13 +9,13 @@ import {
   rename,
   unlink,
 } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   type SimulationId,
   SimulationIdGenerator,
 } from '../../core/value-objects/SimulationId';
 import { NotFoundError, StorageError } from '../../shared/errors';
-import { err, ok, type Result } from '../../shared/result';
+import { err, ok, type Result, tryCatchAsync } from '../../shared/result';
 import { hasErrorCode } from './NodeSystemError';
 
 // Allow whitespace around the 64-byte hash. Bound the read even if the file changes.
@@ -41,11 +41,19 @@ function parseHeadId(
   return ok(id.value);
 }
 
+function errorDetail(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown error';
+}
+
 function storageFailure(action: RefAction, error: unknown): StorageError {
   return new StorageError(
-    `Failed to ${action} active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
+    `Failed to ${action} active simulation: ${errorDetail(error)}`,
     action === 'read' ? 'read' : 'write'
   );
+}
+
+function mergeErrors(a: StorageError, b: StorageError): StorageError {
+  return new StorageError(`${a.message}. ${b.message}`, a.operation);
 }
 
 function sameFile(first: BigIntStats, second: BigIntStats): boolean {
@@ -82,6 +90,7 @@ async function withRefs<T>(
       return err(new StorageError('Expected a refs directory', operation));
     }
 
+    let checkFailed = false;
     const check: CheckRefs = async () => {
       const current = await lstat(refs, { bigint: true }).catch(
         () => undefined
@@ -93,13 +102,27 @@ async function withRefs<T>(
       ) {
         return ok(undefined);
       }
+      checkFailed = true;
       return err(new StorageError('The refs directory changed', operation));
     };
     const result = await access(canonical, check).catch((error: unknown) =>
       err(storageFailure(action, error))
     );
+    const earlierCheckFailed = checkFailed;
     const checked = await check();
-    return checked.isErr() ? err(checked.error) : result;
+    if (checked.isOk()) return result;
+    if (action === 'clear' && result.isErr()) {
+      return earlierCheckFailed
+        ? result
+        : err(mergeErrors(checked.error, result.error));
+    }
+    if (!create || result.isErr()) return err(checked.error);
+    return err(
+      new StorageError(
+        `${checked.error.message}. The active reference may have changed.`,
+        operation
+      )
+    );
   } catch (error) {
     return err(storageFailure(action, error));
   }
@@ -135,13 +158,32 @@ async function readHead(
   }
 }
 
-async function restoreHead(claim: string, head: string): Promise<void> {
+async function restoreHead(
+  claim: string,
+  head: string
+): Promise<Result<void, StorageError>> {
   try {
     await link(claim, head);
   } catch (error) {
-    if (!hasErrorCode(error, 'EEXIST')) throw error;
+    if (!hasErrorCode(error, 'EEXIST')) {
+      return err(
+        new StorageError(
+          `Failed to restore HEAD from ${basename(claim)}: ${errorDetail(error)}`,
+          'write'
+        )
+      );
+    }
   }
-  await allowMissing(unlink(claim));
+  return tryCatchAsync(
+    async () => {
+      await allowMissing(unlink(claim));
+    },
+    (error) =>
+      new StorageError(
+        `Failed to remove claim ${basename(claim)}: ${errorDetail(error)}`,
+        'write'
+      )
+  );
 }
 
 export const ActiveSimulationRef = Object.freeze({
@@ -208,25 +250,27 @@ export const ActiveSimulationRef = Object.freeze({
       const claimed = await readHead(claim, 'write').catch((error: unknown) =>
         err(storageFailure('clear', error))
       );
-      const after = await check();
-      if (after.isErr()) {
-        // Keep the folder check error if the restore fails.
-        await restoreHead(claim, head).catch(() => undefined);
-        return after;
-      }
-      let result = claimed.map(() => undefined);
-      if (claimed.isOk() && claimed.value === expectedId) {
+      let checked = await check();
+      let result = claimed.map<void>(() => undefined);
+      if (checked.isOk() && claimed.isOk() && claimed.value === expectedId) {
         try {
           await allowMissing(unlink(claim));
           return ok(undefined);
         } catch (error) {
           result = err(storageFailure('clear', error));
         }
-        const checked = await check();
-        if (checked.isErr()) return checked;
+        checked = await check();
       }
-      await restoreHead(claim, head);
-      return result;
+      if (checked.isErr()) {
+        result = result.isOk()
+          ? checked
+          : err(mergeErrors(checked.error, result.error));
+      }
+      const restored = await restoreHead(claim, head);
+      if (restored.isOk()) return result;
+      return result.isOk()
+        ? restored
+        : err(mergeErrors(result.error, restored.error));
     });
   },
 });

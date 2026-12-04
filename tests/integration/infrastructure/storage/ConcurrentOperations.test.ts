@@ -512,6 +512,7 @@ description: Test agent ${i}
         if (hasActiveResult.isOk()) {
           expect(hasActiveResult.value).toBe(false);
         }
+        expect(await fs.readdir(join(testDir, 'refs'))).toEqual([]);
       }
     });
   });
