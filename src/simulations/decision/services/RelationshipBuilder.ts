@@ -1,5 +1,6 @@
 import type {
   IRelationship,
+  IRelationshipValidator,
   RelationshipGraph,
 } from '../../../core/relationships';
 import { ActionIdFactory } from '../../../core/simulation/IAction';
@@ -7,15 +8,18 @@ import {
   type BusinessRuleError,
   ValidationError,
 } from '../../../shared/errors';
-import { combineResults, err, ok, type Result } from '../../../shared/result';
+import {
+  combineResults,
+  err,
+  ok,
+  propagateError,
+  type Result,
+} from '../../../shared/result';
 import {
   MAX_DECISION_EVALUATIONS,
   MAX_DECISION_OBJECTIONS,
   MAX_DECISION_PROPOSALS,
 } from '../DecisionSimulationConfig';
-import { EVALUATION_ACTION_TYPE } from '../entities/Evaluation';
-import { OBJECTION_ACTION_TYPE } from '../entities/Objection';
-import { PROPOSAL_ACTION_TYPE } from '../entities/Proposal';
 import type { DecisionRelationshipType } from '../value-objects/DecisionRelationshipType';
 import {
   type EvaluationId,
@@ -29,10 +33,7 @@ import {
   type ProposalId,
   ProposalIdGenerator,
 } from '../value-objects/ProposalId';
-import type {
-  DecisionActionRef,
-  DecisionRelationshipValidator,
-} from './RelationshipValidator';
+import type { DecisionActionRef } from './RelationshipValidator';
 
 type DecisionRelationship = IRelationship<DecisionRelationshipType>;
 
@@ -41,13 +42,6 @@ interface RelatedEntities {
   readonly objections: readonly ObjectionId[];
   readonly supersededBy: ProposalId | null;
 }
-
-const sourceTypes = {
-  evaluates: EVALUATION_ACTION_TYPE,
-  objects_to: OBJECTION_ACTION_TYPE,
-  supersedes: PROPOSAL_ACTION_TYPE,
-  depends_on: PROPOSAL_ACTION_TYPE,
-} satisfies Record<DecisionRelationshipType, string>;
 
 // Each proposal pair can have one edge of each proposal relationship type.
 const MAX_RELATIONSHIPS =
@@ -67,22 +61,23 @@ export class DecisionRelationshipBuilder {
       RelationshipGraph,
       'detectCycles' | 'findTargeting'
     >,
-    private readonly validator: Pick<DecisionRelationshipValidator, 'validate'>
+    private readonly validator: IRelationshipValidator<
+      DecisionActionRef,
+      DecisionActionRef,
+      DecisionRelationshipType
+    >
   ) {}
 
-  /** Pass all existing edges in the decision when you add a supersession. */
+  /** Pass all edges in the decision so the builder can check its size and supersession cycles. */
   public createRelationship(
     source: DecisionActionRef,
     target: DecisionActionRef,
     type: DecisionRelationshipType,
     relationships: readonly DecisionRelationship[]
   ): Result<DecisionRelationship, ValidationError | BusinessRuleError> {
-    if (sourceTypes[type] !== source.actionType) {
+    if (relationships.length >= MAX_RELATIONSHIPS) {
       return err(
-        new ValidationError(
-          `${type} requires a ${sourceTypes[type]} source`,
-          'source'
-        )
+        new ValidationError('Too many decision relationships', 'relationships')
       );
     }
 
@@ -96,14 +91,6 @@ export class DecisionRelationshipBuilder {
       )
       .andThen((edge) => {
         if (type !== 'supersedes') return ok(edge);
-        if (relationships.length >= MAX_RELATIONSHIPS) {
-          return err(
-            new ValidationError(
-              'Too many decision relationships',
-              'relationships'
-            )
-          );
-        }
         const supersessions = relationships.filter(
           (item) => item.type === 'supersedes'
         );
@@ -133,34 +120,34 @@ export class DecisionRelationshipBuilder {
     proposalId: ProposalId,
     relationships: readonly DecisionRelationship[]
   ): Result<RelatedEntities, ValidationError> {
-    return this.findTargeting(proposalId, relationships).andThen((incoming) => {
-      const supersession = incoming.find(({ type }) => type === 'supersedes');
-      const evaluations = combineResults(
-        incoming
-          .filter(({ type }) => type === 'evaluates')
-          .map(({ fromId }) => EvaluationIdGenerator.fromHash(fromId))
-      );
-      const objections = combineResults(
-        incoming
-          .filter(({ type }) => type === 'objects_to')
-          .map(({ fromId }) => ObjectionIdGenerator.fromHash(fromId))
-      );
-      const supersededBy =
-        supersession === undefined
-          ? ok(null)
-          : ProposalIdGenerator.fromHash(supersession.fromId);
+    const incoming = this.findTargeting(proposalId, relationships);
+    if (incoming.isErr()) return propagateError(incoming);
+    const evaluations = combineResults(
+      incoming.value
+        .filter(({ type }) => type === 'evaluates')
+        .map(({ fromId }) => EvaluationIdGenerator.fromHash(fromId))
+    );
+    if (evaluations.isErr()) return propagateError(evaluations);
+    const objections = combineResults(
+      incoming.value
+        .filter(({ type }) => type === 'objects_to')
+        .map(({ fromId }) => ObjectionIdGenerator.fromHash(fromId))
+    );
+    if (objections.isErr()) return propagateError(objections);
+    const supersession = incoming.value.find(
+      ({ type }) => type === 'supersedes'
+    );
+    const supersededBy =
+      supersession === undefined
+        ? ok(null)
+        : ProposalIdGenerator.fromHash(supersession.fromId);
 
-      return evaluations.andThen((evaluationIds) =>
-        objections.andThen((objectionIds) =>
-          supersededBy.map((supersedingId) =>
-            Object.freeze({
-              evaluations: Object.freeze(evaluationIds),
-              objections: Object.freeze(objectionIds),
-              supersededBy: supersedingId,
-            })
-          )
-        )
-      );
-    });
+    return supersededBy.map((supersedingId) =>
+      Object.freeze({
+        evaluations: Object.freeze(evaluations.value),
+        objections: Object.freeze(objections.value),
+        supersededBy: supersedingId,
+      })
+    );
   }
 }

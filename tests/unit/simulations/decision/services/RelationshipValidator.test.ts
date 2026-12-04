@@ -9,7 +9,10 @@ import {
   OBJECTION_ACTION_TYPE,
   PROPOSAL_ACTION_TYPE,
 } from '../../../../../src/simulations/decision';
-import { DecisionRelationshipValidator } from '../../../../../src/simulations/decision/services/RelationshipValidator';
+import {
+  type DecisionActionRef,
+  DecisionRelationshipValidator,
+} from '../../../../../src/simulations/decision/services/RelationshipValidator';
 import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 
 const validator = new DecisionRelationshipValidator();
@@ -20,8 +23,23 @@ const proposal = {
   agentId: expectOk(
     AgentIdGenerator.fromString('00000000-0000-4000-8000-000000000001')
   ),
-};
+} as const;
 const anotherProposal = { ...proposal, id: 'c'.repeat(64) };
+const evaluation = {
+  ...proposal,
+  id: 'd'.repeat(64),
+  actionType: EVALUATION_ACTION_TYPE,
+  targetProposalId: proposal.id,
+} as const;
+const objection = {
+  ...evaluation,
+  id: 'e'.repeat(64),
+  actionType: OBJECTION_ACTION_TYPE,
+} as const;
+const targetedActions: [DecisionRelationshipType, DecisionActionRef][] = [
+  ['evaluates', evaluation],
+  ['objects_to', objection],
+];
 
 describe('DecisionRelationshipType', () => {
   it('lists only the four decision relationship types', () => {
@@ -35,13 +53,40 @@ describe('DecisionRelationshipType', () => {
 });
 
 describe('DecisionRelationshipValidator', () => {
-  it.each<[DecisionRelationshipType, string]>([
-    ['evaluates', EVALUATION_ACTION_TYPE],
-    ['objects_to', OBJECTION_ACTION_TYPE],
-  ])('allows %s when the agent owns both actions', (type, actionType) => {
-    const source = { ...anotherProposal, actionType };
+  it.each(targetedActions)(
+    'allows %s when the agent owns both actions',
+    (type, source) => {
+      expect(validator.validate(source, [proposal], type).isOk()).toBe(true);
+    }
+  );
 
-    expect(validator.validate(source, [proposal], type).isOk()).toBe(true);
+  it.each(targetedActions)(
+    'rejects %s to a proposal other than the one named by the action',
+    (type, source) => {
+      const result = validator.validate(source, [anotherProposal], type);
+
+      expect(expectErr(result).field).toBe('targets');
+    }
+  );
+
+  it('rejects multiple targets for one evaluation', () => {
+    const result = validator.validate(
+      evaluation,
+      [proposal, proposal],
+      'evaluates'
+    );
+
+    expect(expectErr(result).field).toBe('targets');
+  });
+
+  it('rejects a proposal as the source of an objection', () => {
+    const result = validator.validate(
+      anotherProposal,
+      [proposal],
+      'objects_to'
+    );
+
+    expect(expectErr(result).field).toBe('source');
   });
 
   it.each<DecisionRelationshipType>(['supersedes', 'depends_on'])(
@@ -75,12 +120,6 @@ describe('DecisionRelationshipValidator', () => {
   });
 
   it('rejects a non-proposal target after a valid target', () => {
-    const evaluation = {
-      ...proposal,
-      id: 'e'.repeat(64),
-      actionType: EVALUATION_ACTION_TYPE,
-    };
-
     const result = validator.validate(
       proposal,
       [anotherProposal, evaluation],

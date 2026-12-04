@@ -11,11 +11,21 @@ import { expectErr, expectOk } from '../../../../helpers/result-assertions';
 const base = {
   simulationId: expectOk(SimulationIdGenerator.fromHash('0'.repeat(64))),
 };
-const first = { ...base, id: 'a'.repeat(64), actionType: 'proposal' };
+const first = { ...base, id: 'a'.repeat(64), actionType: 'proposal' } as const;
 const second = { ...first, id: 'b'.repeat(64) };
 const third = { ...first, id: 'c'.repeat(64) };
-const evaluation = { ...base, id: 'd'.repeat(64), actionType: 'evaluation' };
-const objection = { ...base, id: 'e'.repeat(64), actionType: 'objection' };
+const evaluation = {
+  ...base,
+  id: 'd'.repeat(64),
+  actionType: 'evaluation',
+  targetProposalId: first.id,
+} as const;
+const objection = {
+  ...base,
+  id: 'e'.repeat(64),
+  actionType: 'objection',
+  targetProposalId: first.id,
+} as const;
 
 function makeBuilder() {
   expect(decision.DecisionRelationshipBuilder).toBeTypeOf('function');
@@ -66,19 +76,38 @@ describe('DecisionRelationshipBuilder', () => {
   });
 
   it.each<[decision.DecisionActionRef, decision.DecisionActionRef]>([
-    [{ ...evaluation, id: 'short' }, first],
-    [evaluation, { ...first, id: 'A'.repeat(64) }],
+    [{ ...second, id: 'short' }, first],
+    [second, { ...first, id: 'A'.repeat(64) }],
   ])('rejects an invalid source or target hash', (source, target) => {
     const result = makeBuilder().createRelationship(
       source,
       target,
-      'evaluates',
+      'depends_on',
       []
     );
 
     expect(expectErr(result).message).toContain(
       'Invalid SHA-256 hash format for ActionId'
     );
+  });
+
+  it('rejects a new edge or a query if the graph exceeds its bound', () => {
+    const builder = makeBuilder();
+    const proposalId = expectOk(
+      decision.ProposalIdGenerator.fromHash(first.id)
+    );
+    const oversized = new Array<never>(1_000_000);
+
+    const result = builder.createRelationship(
+      evaluation,
+      first,
+      'evaluates',
+      oversized
+    );
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(
+      expectErr(builder.getRelatedEntities(proposalId, oversized)).field
+    ).toBe('relationships');
   });
 
   it('rejects the edge that closes an indirect supersession cycle', () => {
@@ -117,7 +146,15 @@ describe('DecisionRelationshipBuilder', () => {
       expectOk(builder.createRelationship(evaluation, first, 'evaluates', [])),
       expectOk(builder.createRelationship(objection, first, 'objects_to', [])),
       expectOk(builder.createRelationship(second, first, 'supersedes', [])),
-      expectOk(builder.createRelationship(evaluation, third, 'evaluates', [])),
+      expectOk(builder.createRelationship(third, first, 'supersedes', [])),
+      expectOk(
+        builder.createRelationship(
+          { ...evaluation, id: 'f'.repeat(64), targetProposalId: third.id },
+          third,
+          'evaluates',
+          []
+        )
+      ),
       expectOk(builder.createRelationship(first, third, 'depends_on', [])),
     ]);
     const proposalId = expectOk(
