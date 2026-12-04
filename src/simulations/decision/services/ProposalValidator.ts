@@ -98,6 +98,13 @@ export class ProposalValidator {
   }
 }
 
+/** Trim, apply NFC, fold case (uppercase then lowercase), apply NFC again, and collapse whitespace. */
 function normalizeTitle(title: string): string {
-  return title.trim().normalize('NFC').toLowerCase().replace(/\s+/gu, ' ');
+  return title
+    .trim()
+    .normalize('NFC')
+    .toUpperCase()
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/\s+/gu, ' ');
 }

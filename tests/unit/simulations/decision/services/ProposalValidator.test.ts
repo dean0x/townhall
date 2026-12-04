@@ -58,7 +58,7 @@ function setup(requireNoBlockingObjections = true) {
 }
 
 describe('ProposalValidator.validateProposal', () => {
-  it('rejects a title equal after trim, NFC, lowercase and whitespace collapse', () => {
+  it('rejects a title equal after trim, NFC, case fold, NFC and whitespace collapse', () => {
     const { validator } = setup();
     const existing = [{ title: 'Café plan' }];
     const candidate = { title: '  CAFÉ   PLAN ', textContent: 'New text.' };
@@ -66,6 +66,36 @@ describe('ProposalValidator.validateProposal', () => {
     expect(
       expectErr(validator.validateProposal(candidate, existing, config)).field
     ).toBe('title');
+  });
+
+  it.each([
+    ['Straße', 'STRASSE'],
+    ['ΟΔΟΣ', 'οδοσ'],
+    ['ǰ', 'J̌'],
+  ])('rejects %j as a duplicate of %j after case fold', (title, recorded) => {
+    const { validator } = setup();
+    const candidate = { title, textContent: 'New text.' };
+
+    const result = validator.validateProposal(
+      candidate,
+      [{ title: recorded }],
+      config
+    );
+
+    expect(expectErr(result).message).toContain('already recorded');
+  });
+
+  it('accepts a title that stays distinct after case fold', () => {
+    const { validator } = setup();
+    const candidate = { title: 'Straßen', textContent: 'New text.' };
+
+    const result = validator.validateProposal(
+      candidate,
+      [{ title: 'STRASSE' }],
+      config
+    );
+
+    expect(result.isOk()).toBe(true);
   });
 
   it('accepts distinct titles and counts Unicode code points at the configured limit', () => {
