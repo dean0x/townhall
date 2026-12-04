@@ -48,6 +48,7 @@ import {
   CreateDecisionHandler,
   FinalizeDecisionHandler,
   GetDecisionHandler,
+  GetDecisionLogHandler,
   GetProposalEvaluationsHandler,
   GetVotingStatusHandler,
   ListProposalsHandler,
@@ -264,6 +265,9 @@ export function configureContainer(): typeof container {
   container.register(Tokens.DecisionGetHandler.symbol, {
     useClass: GetDecisionHandler,
   });
+  container.register(Tokens.DecisionGetLogHandler.symbol, {
+    useClass: GetDecisionLogHandler,
+  });
   container.register(Tokens.DecisionListProposalsHandler.symbol, {
     useClass: ListProposalsHandler,
   });
@@ -362,6 +366,10 @@ export function configureContainer(): typeof container {
         resolve(Tokens.GetCitationStatsHandler)
       );
       queryBus.register('GetDecisionQuery', resolve(Tokens.DecisionGetHandler));
+      queryBus.register(
+        'GetDecisionLogQuery',
+        resolve(Tokens.DecisionGetLogHandler)
+      );
       queryBus.register(
         'ListProposalsQuery',
         resolve(Tokens.DecisionListProposalsHandler)
