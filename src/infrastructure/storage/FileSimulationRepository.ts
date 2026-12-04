@@ -39,7 +39,39 @@ import {
 } from './schemas';
 
 type LookupError = NotFoundError | StorageError | SimulationTypeMismatchError;
-const READ_BATCH_SIZE = 32;
+export const SIMULATION_READ_BATCH_SIZE = 32;
+
+export async function readSimulationData(
+  storage: Pick<ObjectStorage, 'retrieve' | 'validateId'>,
+  id: string
+): Promise<Result<SimulationData, NotFoundError | StorageError>> {
+  if (storage.validateId(id).isErr()) {
+    return err(new NotFoundError('Simulation', id));
+  }
+  const stored = await storage.retrieve('simulations', id);
+  if (stored.isErr()) {
+    return err(
+      stored.error.operation === 'not_found'
+        ? new NotFoundError('Simulation', id)
+        : new StorageError(
+            `Simulation: ${stored.error.message}`,
+            stored.error.operation
+          )
+    );
+  }
+  const parsed = parseStorageData(
+    SimulationDataSchema,
+    stored.value.data,
+    'simulation'
+  );
+  if (parsed.isErr()) return parsed;
+  if (parsed.value.id !== id) {
+    return err(
+      new StorageError('Simulation ID does not match its record', 'deserialize')
+    );
+  }
+  return parsed;
+}
 
 export abstract class FileSimulationStore<
   T,
@@ -58,11 +90,14 @@ export abstract class FileSimulationStore<
     data: Extract<SimulationData, { type: TType }>
   ): Result<T, StorageError>;
 
-  private decode(
-    expectedId: string,
-    raw: unknown
-  ): Result<T, StorageError | SimulationTypeMismatchError> {
-    const parsed = parseStorageData(SimulationDataSchema, raw, 'simulation');
+  private matchesType(
+    data: SimulationData
+  ): data is Extract<SimulationData, { type: TType }> {
+    return data.type === this.type;
+  }
+
+  public async findById(id: string): Promise<Result<T, LookupError>> {
+    const parsed = await readSimulationData(this.storage, id);
     if (parsed.isErr()) return err(parsed.error);
     const data = parsed.value;
     if (!this.matchesType(data)) {
@@ -73,38 +108,7 @@ export abstract class FileSimulationStore<
         )
       );
     }
-    if (data.id !== expectedId) {
-      return err(
-        new StorageError(
-          'Simulation ID does not match its record',
-          'deserialize'
-        )
-      );
-    }
     return this.deserialize(data);
-  }
-
-  private matchesType(
-    data: SimulationData
-  ): data is Extract<SimulationData, { type: TType }> {
-    return data.type === this.type;
-  }
-
-  public async findById(id: string): Promise<Result<T, LookupError>> {
-    if (this.storage.validateId(id).isErr())
-      return err(new NotFoundError('Simulation', id));
-    const stored = await this.storage.retrieve('simulations', id);
-    if (stored.isErr()) {
-      return err(
-        stored.error.operation === 'not_found'
-          ? new NotFoundError('Simulation', id)
-          : new StorageError(
-              `Simulation: ${stored.error.message}`,
-              stored.error.operation
-            )
-      );
-    }
-    return this.decode(id, stored.value.data);
   }
 
   public async getActive(): Promise<Result<T, LookupError>> {
@@ -167,10 +171,14 @@ export abstract class FileSimulationStore<
     if (listed.isErr()) return propagateError(listed);
     const ids = listed.value;
     const simulations: T[] = [];
-    for (let offset = 0; offset < ids.length; offset += READ_BATCH_SIZE) {
+    for (
+      let offset = 0;
+      offset < ids.length;
+      offset += SIMULATION_READ_BATCH_SIZE
+    ) {
       const batch = await Promise.all(
         ids
-          .slice(offset, offset + READ_BATCH_SIZE)
+          .slice(offset, offset + SIMULATION_READ_BATCH_SIZE)
           .map((id) => this.findById(id))
       );
       for (const result of batch) {
@@ -256,7 +264,9 @@ export class FileSimulationRepository
     return ok(simulation.id);
   }
 
-  protected deserialize(
+  protected readonly deserialize = FileSimulationRepository.deserialize;
+
+  public static deserialize(
     data: DebateSimulationData
   ): Result<DebateSimulation, StorageError> {
     return Result.combine([

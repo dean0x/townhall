@@ -117,7 +117,9 @@ export class FileDecisionRepository
     );
   }
 
-  protected deserialize(
+  protected readonly deserialize = FileDecisionRepository.deserialize;
+
+  public static deserialize(
     data: DecisionData
   ): Result<DecisionSimulation, StorageError> {
     return parseStorageData(decisionFields, data, 'decision').andThen(
