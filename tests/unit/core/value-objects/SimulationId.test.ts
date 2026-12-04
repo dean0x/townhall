@@ -21,6 +21,22 @@ describe('SimulationIdGenerator', () => {
     );
   });
 
+  it('gives a debate with a type prefix and a decision different IDs', () => {
+    const debate = SimulationIdGenerator.fromTopicAndTimestamp(
+      'decision:X',
+      timestamp,
+      crypto
+    );
+    const decision = SimulationIdGenerator.fromTypedTopicAndTimestamp(
+      'decision',
+      'X',
+      timestamp,
+      crypto
+    );
+
+    expect(expectOk(decision)).not.toBe(expectOk(debate));
+  });
+
   it('includes the type in the SHA-256 input for the same topic and timestamp', () => {
     const decision = SimulationIdGenerator.fromTypedTopicAndTimestamp(
       'decision',
@@ -36,10 +52,10 @@ describe('SimulationIdGenerator', () => {
     );
 
     expect(expectOk(decision)).toBe(
-      '961506e7ee17003114dcc67f3582557b40c2991505ecf73c89ccbca9ea242f76'
+      '9cd775b25d68c54d597c97434f5389439e6dc3b00f32c6a2cf01c1a793c31811'
     );
     expect(expectOk(debate)).toBe(
-      'f7f9843099dc771cecd19806376a9a5fac9d73445baa96fbc5aefb27cfffbc7e'
+      '80ac89cacaeb9329ec658da5aca07e519539d7190d41d569aa80058eb1e6a077'
     );
   });
 
@@ -60,6 +76,19 @@ describe('SimulationIdGenerator', () => {
     const result = SimulationIdGenerator.fromHash(['ab'.repeat(32)]);
 
     expect(expectErr(result)).toBeInstanceOf(ValidationError);
+  });
+
+  it('returns a simulation ID validation error if the input exceeds the JSON size limit', () => {
+    const result = SimulationIdGenerator.fromTypedTopicAndTimestamp(
+      'decision',
+      'x'.repeat(65_537),
+      timestamp,
+      crypto
+    );
+
+    const error = expectErr(result);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error.field).toBe('simulationId');
   });
 
   it('returns a validation error if the hash service fails', () => {

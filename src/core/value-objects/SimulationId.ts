@@ -7,6 +7,7 @@
  * Rationale: Core layer must remain framework-agnostic and testable
  */
 
+import { canonicalJson } from '../../shared/canonicalJson';
 import { ValidationError } from '../../shared/errors';
 import { err, ok, type Result, tryCatch } from '../../shared/result';
 import type { Brand } from '../../shared/types';
@@ -53,17 +54,20 @@ export const SimulationIdGenerator = Object.freeze({
     );
   },
 
-  /** Include the type in the hash input. Return a lowercase ID for storage. */
+  /**
+   * Hash the canonical JSON array [type, topic, timestamp].
+   * Return a lowercase ID for storage.
+   */
   fromTypedTopicAndTimestamp(
     type: SimulationTypeName,
     topic: string,
     timestamp: string,
     cryptoService: Pick<ICryptoService, 'hash'>
   ): Result<SimulationId, ValidationError> {
-    return hashContent(
-      () => `${type}:${topic}:${timestamp}`,
-      cryptoService
-    ).andThen((hash) => parseHash(hash, 'lowercase'));
+    return canonicalJson([type, topic, timestamp])
+      .mapErr((error) => new ValidationError(error.message, 'simulationId'))
+      .andThen((content) => hashContent(() => content, cryptoService))
+      .andThen((hash) => parseHash(hash, 'lowercase'));
   },
 
   fromHash(hash: unknown): Result<SimulationId, ValidationError> {
