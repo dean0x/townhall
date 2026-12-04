@@ -19,15 +19,23 @@ import {
 } from '../../simulations/debate';
 import { registerDebateSimulationType } from '../../simulations/debate/register';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import {
+  DecisionRelationshipBuilder,
+  DecisionRelationshipValidator,
+  DecisionVoteCalculator,
+  ProposalValidator,
+} from '../../simulations/decision';
 import { registerDecisionSimulationType } from '../../simulations/decision/register';
+import { DecisionTokens } from '../../simulations/decision/tokens';
 
 /**
- * Merged tokens for CLI use - combines framework and debate tokens.
+ * Merged tokens for CLI use - combines framework and simulation tokens.
  * This is the single place where cross-boundary token merging happens.
  */
 export const Tokens = {
   ...FrameworkTokens,
   ...DebateTokens,
+  ...DecisionTokens,
 } as const;
 
 import { CheckoutSimulationHandler } from '../../application/handlers/CheckoutSimulationHandler';
@@ -35,6 +43,19 @@ import { CheckoutSimulationHandler } from '../../application/handlers/CheckoutSi
 import { CommandBus } from '../../application/handlers/CommandBus';
 import { CreateArgumentHandler } from '../../application/handlers/CreateArgumentHandler';
 import { CreateCitationHandler } from '../../application/handlers/CreateCitationHandler';
+import {
+  CastApprovalVoteHandler,
+  CreateDecisionHandler,
+  FinalizeDecisionHandler,
+  GetDecisionHandler,
+  GetProposalEvaluationsHandler,
+  GetVotingStatusHandler,
+  ListProposalsHandler,
+  RaiseObjectionHandler,
+  ResolveObjectionHandler,
+  SubmitEvaluationHandler,
+  SubmitProposalHandler,
+} from '../../application/handlers/decision';
 import { GetArgumentChainHandler } from '../../application/handlers/GetArgumentChainHandler';
 import { GetArgumentHandler } from '../../application/handlers/GetArgumentHandler';
 import { GetCitationHandler } from '../../application/handlers/GetCitationHandler';
@@ -46,13 +67,23 @@ import { QueryBus } from '../../application/handlers/QueryBus';
 import { SubmitConcessionHandler } from '../../application/handlers/SubmitConcessionHandler';
 import { SubmitRebuttalHandler } from '../../application/handlers/SubmitRebuttalHandler';
 import { VoteToCloseHandler } from '../../application/handlers/VoteToCloseHandler';
+import { RelationshipGraph } from '../../core/relationships';
 import { createSimulationTypeRegistry } from '../../core/simulation';
+import { GenericVoteCalculator } from '../../core/voting';
 import { NodeCryptoService } from '../../infrastructure/crypto/NodeCryptoService';
 import { InMemoryEventBus } from '../../infrastructure/events/InMemoryEventBus';
 import { StructuredLogger } from '../../infrastructure/logging/StructuredLogger';
+import { FileDecisionRecordRepository } from '../../infrastructure/storage/decision/FileDecisionRecordRepository';
+import { FileDecisionRepository } from '../../infrastructure/storage/decision/FileDecisionRepository';
+import {
+  evaluationRecordCodec,
+  objectionRecordCodec,
+  proposalRecordCodec,
+} from '../../infrastructure/storage/decision/schemas';
 import { FileAgentRepository } from '../../infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../infrastructure/storage/FileArgumentRepository';
 import { FileCitationRepository } from '../../infrastructure/storage/FileCitationRepository';
+import { FileSimulationCatalog } from '../../infrastructure/storage/FileSimulationCatalog';
 import { FileSimulationRepository } from '../../infrastructure/storage/FileSimulationRepository';
 import { HashResolver } from '../../infrastructure/storage/HashResolver';
 // Infrastructure
@@ -101,8 +132,23 @@ export function configureContainer(): typeof container {
     useClass: SystemTimestampService,
   });
 
+  const decisionRelationships = new DecisionRelationshipBuilder(
+    new RelationshipGraph(),
+    new DecisionRelationshipValidator()
+  );
+  container.register(Tokens.DecisionRelationshipBuilder.symbol, {
+    useValue: decisionRelationships,
+  });
+  container.register(Tokens.DecisionProposalValidator.symbol, {
+    useValue: new ProposalValidator(decisionRelationships),
+  });
+  container.register(Tokens.DecisionVoteCalculator.symbol, {
+    useValue: new DecisionVoteCalculator(new GenericVoteCalculator()),
+  });
+
   // Infrastructure - Storage and repositories
-  const objectStorage = new ObjectStorage('.townhall');
+  const basePath = '.townhall';
+  const objectStorage = new ObjectStorage(basePath);
   container.register(Tokens.ObjectStorage.symbol, {
     useValue: objectStorage,
   });
@@ -115,7 +161,35 @@ export function configureContainer(): typeof container {
     useClass: FileArgumentRepository,
   });
   container.register(Tokens.SimulationRepository.symbol, {
-    useClass: FileSimulationRepository,
+    useValue: new FileSimulationRepository(objectStorage, basePath),
+  });
+  container.register(Tokens.DecisionRepository.symbol, {
+    useValue: new FileDecisionRepository(objectStorage, basePath),
+  });
+  container.register(Tokens.SimulationCatalog.symbol, {
+    useValue: new FileSimulationCatalog(objectStorage, basePath),
+  });
+  const crypto = resolve(Tokens.CryptoService);
+  container.register(Tokens.DecisionProposalRepository.symbol, {
+    useValue: new FileDecisionRecordRepository(
+      objectStorage,
+      crypto,
+      proposalRecordCodec
+    ),
+  });
+  container.register(Tokens.DecisionEvaluationRepository.symbol, {
+    useValue: new FileDecisionRecordRepository(
+      objectStorage,
+      crypto,
+      evaluationRecordCodec
+    ),
+  });
+  container.register(Tokens.DecisionObjectionRepository.symbol, {
+    useValue: new FileDecisionRecordRepository(
+      objectStorage,
+      crypto,
+      objectionRecordCodec
+    ),
   });
   container.register(Tokens.AgentRepository.symbol, {
     useClass: FileAgentRepository,
@@ -166,6 +240,40 @@ export function configureContainer(): typeof container {
     useClass: GetCitationStatsHandler,
   });
 
+  container.register(Tokens.DecisionCreateHandler.symbol, {
+    useClass: CreateDecisionHandler,
+  });
+  container.register(Tokens.DecisionProposeHandler.symbol, {
+    useClass: SubmitProposalHandler,
+  });
+  container.register(Tokens.DecisionEvaluateHandler.symbol, {
+    useClass: SubmitEvaluationHandler,
+  });
+  container.register(Tokens.DecisionObjectHandler.symbol, {
+    useClass: RaiseObjectionHandler,
+  });
+  container.register(Tokens.DecisionResolveHandler.symbol, {
+    useClass: ResolveObjectionHandler,
+  });
+  container.register(Tokens.DecisionApproveHandler.symbol, {
+    useClass: CastApprovalVoteHandler,
+  });
+  container.register(Tokens.DecisionDecideHandler.symbol, {
+    useClass: FinalizeDecisionHandler,
+  });
+  container.register(Tokens.DecisionGetHandler.symbol, {
+    useClass: GetDecisionHandler,
+  });
+  container.register(Tokens.DecisionListProposalsHandler.symbol, {
+    useClass: ListProposalsHandler,
+  });
+  container.register(Tokens.DecisionGetProposalEvaluationsHandler.symbol, {
+    useClass: GetProposalEvaluationsHandler,
+  });
+  container.register(Tokens.DecisionGetVotingStatusHandler.symbol, {
+    useClass: GetVotingStatusHandler,
+  });
+
   // Application layer - buses with handler registration
   container.register(Tokens.CommandBus.symbol, {
     useFactory: () => {
@@ -203,6 +311,34 @@ export function configureContainer(): typeof container {
         'CreateCitationCommand',
         resolve(Tokens.CreateCitationHandler)
       );
+      commandBus.register(
+        'CreateDecisionCommand',
+        resolve(Tokens.DecisionCreateHandler)
+      );
+      commandBus.register(
+        'SubmitProposalCommand',
+        resolve(Tokens.DecisionProposeHandler)
+      );
+      commandBus.register(
+        'SubmitEvaluationCommand',
+        resolve(Tokens.DecisionEvaluateHandler)
+      );
+      commandBus.register(
+        'RaiseObjectionCommand',
+        resolve(Tokens.DecisionObjectHandler)
+      );
+      commandBus.register(
+        'ResolveObjectionCommand',
+        resolve(Tokens.DecisionResolveHandler)
+      );
+      commandBus.register(
+        'CastApprovalVoteCommand',
+        resolve(Tokens.DecisionApproveHandler)
+      );
+      commandBus.register(
+        'FinalizeDecisionCommand',
+        resolve(Tokens.DecisionDecideHandler)
+      );
       return commandBus;
     },
   });
@@ -224,6 +360,19 @@ export function configureContainer(): typeof container {
       queryBus.register(
         'GetCitationStatsQuery',
         resolve(Tokens.GetCitationStatsHandler)
+      );
+      queryBus.register('GetDecisionQuery', resolve(Tokens.DecisionGetHandler));
+      queryBus.register(
+        'ListProposalsQuery',
+        resolve(Tokens.DecisionListProposalsHandler)
+      );
+      queryBus.register(
+        'GetProposalEvaluationsQuery',
+        resolve(Tokens.DecisionGetProposalEvaluationsHandler)
+      );
+      queryBus.register(
+        'GetVotingStatusQuery',
+        resolve(Tokens.DecisionGetVotingStatusHandler)
       );
       return queryBus;
     },
