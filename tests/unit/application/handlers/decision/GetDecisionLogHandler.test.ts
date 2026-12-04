@@ -21,12 +21,17 @@ function setup() {
     simulationId: decision.id,
     agentId: first.agentId,
     targetProposalId: first.id,
-    textContent: 'Check the cost.',
-    timestamp: first.timestamp,
   };
   const evaluation = expectOk(
     Evaluation.create(
-      { ...fields, sentiment: EvaluationSentiment.SUPPORTIVE },
+      {
+        ...fields,
+        sentiment: EvaluationSentiment.SUPPORTIVE,
+        textContent: 'Trees give shade.',
+        timestamp: TimestampGenerator.fromDate(
+          new Date('2026-12-04T11:30:00Z')
+        ),
+      },
       cryptoService
     )
   );
@@ -35,6 +40,7 @@ function setup() {
       {
         ...fields,
         severity: ObjectionSeverity.BLOCKING,
+        textContent: 'Check the cost.',
         timestamp: TimestampGenerator.fromDate(
           new Date('2026-12-04T11:00:00Z')
         ),
@@ -70,6 +76,10 @@ function setup() {
   return {
     handler,
     query: { simulationId: decision.id },
+    topic: decision.topic,
+    first,
+    evaluation,
+    objection,
     batches: [
       { read: objections, id: objection.id },
       { read: proposals, id: first.id },
@@ -81,12 +91,33 @@ function setup() {
 
 describe('GetDecisionLogHandler', () => {
   it('merges only listed records in time order from one batch per type', async () => {
-    const { handler, query, batches } = setup();
+    const { handler, query, topic, first, evaluation, objection, batches } =
+      setup();
     const log = expectOk(await handler.handle(query));
 
-    expect(log.entries.map(({ id }) => id)).toEqual(
-      batches.map(({ id }) => id)
-    );
+    expect(log).toEqual({
+      topic,
+      entries: [
+        {
+          id: objection.id,
+          kind: 'objection',
+          text: 'Check the cost.',
+          timestamp: objection.timestamp,
+        },
+        {
+          id: evaluation.id,
+          kind: 'evaluation',
+          text: 'Trees give shade.',
+          timestamp: evaluation.timestamp,
+        },
+        {
+          id: first.id,
+          kind: 'proposal',
+          text: 'Plant trees',
+          timestamp: first.timestamp,
+        },
+      ],
+    });
     for (const { read, id } of batches) {
       expect(read).toHaveBeenCalledExactlyOnceWith([id]);
     }

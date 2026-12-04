@@ -230,9 +230,18 @@ describe('LogCommand', () => {
     ]);
   });
 
-  it('reports a debate option on a decision without a query', async () => {
-    const { command, execute, consoleError } = setup(history, 'decision');
-    await command.parseAsync(['--json'], { from: 'user' });
+  it.each([
+    ['--json'],
+    ['--graph'],
+    ['--agent', 'd9428888-122b-4d77-8d4d-ea239a7e14e8'],
+    ['--type', 'deductive'],
+    ['--limit', '2'],
+  ])('rejects %s on a decision without a query', async (...args) => {
+    const { command, execute, consoleError } = setup(
+      { topic: 'Lamp tests', entries: [] },
+      'decision'
+    );
+    await command.parseAsync(args, { from: 'user' });
     expect(consoleError).toHaveBeenCalledWith(
       expect.stringContaining('Log options apply only to debates')
     );

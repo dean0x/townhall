@@ -332,13 +332,14 @@ describe('BaseCommand', () => {
       });
     });
 
-    it('should not exit process when exitOnError is false', () => {
-      context.exitOnError = false;
-      testCommand = new TestCommand(context);
+    it('keeps the process exit code when exitOnError is false', () => {
+      const command = new TestCommand({ ...context, exitOnError: false });
+      const exitCode = 7;
+      process.exitCode = exitCode;
 
-      const handleError = testCommand.handleError.bind(testCommand);
+      command.handleError(new ValidationError('Test error'));
 
-      handleError(new ValidationError('Test error'));
+      expect(process.exitCode).toBe(exitCode);
       expect(processExitSpy).not.toHaveBeenCalled();
     });
   });
