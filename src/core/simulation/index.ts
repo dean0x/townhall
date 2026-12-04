@@ -7,6 +7,7 @@
 
 export {
   type ActionId,
+  ActionIdFactory,
   type ActionSummary,
   type IAction,
   isAction,

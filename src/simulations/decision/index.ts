@@ -37,16 +37,24 @@ export {
   Proposal,
 } from './entities';
 
-export { DecisionVoteCalculator } from './services';
+export {
+  type DecisionActionRef,
+  DecisionRelationshipBuilder,
+  DecisionRelationshipValidator,
+  DecisionVoteCalculator,
+  ProposalValidator,
+} from './services';
 
 /** Dependency injection tokens for decision simulations. */
 export { DecisionTokens } from './tokens';
 
-/** Decision status, voting rules, and action IDs. */
+/** Decision status, relationship types, voting rules, and action IDs. */
 export {
   canTransitionTo,
+  DECISION_RELATIONSHIP_TYPES,
   DECISION_STATUSES,
   DEFAULT_DECISION_VOTING_RULES,
+  type DecisionRelationshipType,
   DecisionStatus,
   type DecisionTieBreaker,
   type DecisionVotingRules,

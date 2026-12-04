@@ -9,6 +9,7 @@
  * - Brainstorm: Idea, BuildOn, Categorize
  */
 
+import { createContentIdFactory } from '../../shared/contentId';
 import type { Brand } from '../../shared/types';
 import type { AgentId } from '../value-objects/AgentId';
 import type { SimulationId } from '../value-objects/SimulationId';
@@ -20,6 +21,12 @@ import type { Timestamp } from '../value-objects/Timestamp';
  * Specific simulations may create narrower subtypes (e.g., ArgumentId).
  */
 export type ActionId = Brand<string, 'ActionId'>;
+
+/**
+ * Create and parse generic content-addressed action IDs.
+ * @example ActionIdFactory.fromHash(proposalId)
+ */
+export const ActionIdFactory = createContentIdFactory('ActionId');
 
 /**
  * Base interface that all actions must implement.
