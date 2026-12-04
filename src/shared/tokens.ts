@@ -26,7 +26,13 @@ import type { ICommandBus } from '../application/handlers/CommandBus';
 import type { CreateArgumentHandler } from '../application/handlers/CreateArgumentHandler';
 import type { CreateCitationHandler } from '../application/handlers/CreateCitationHandler';
 import type {
+  CastApprovalVoteHandler,
   CreateDecisionHandler,
+  FinalizeDecisionHandler,
+  GetDecisionHandler,
+  GetProposalEvaluationsHandler,
+  GetVotingStatusHandler,
+  ListProposalsHandler,
   RaiseObjectionHandler,
   ResolveObjectionHandler,
   SubmitEvaluationHandler,
@@ -124,6 +130,12 @@ const FrameworkTokens = {
   DecisionResolveHandler: createToken<ResolveObjectionHandler>(
     'DecisionResolveHandler'
   ),
+  DecisionApproveHandler: createToken<CastApprovalVoteHandler>(
+    'DecisionApproveHandler'
+  ),
+  DecisionDecideHandler: createToken<FinalizeDecisionHandler>(
+    'DecisionDecideHandler'
+  ),
 
   // Query Handlers
   GetDebateHistoryHandler: createToken<GetDebateHistoryHandler>(
@@ -136,6 +148,17 @@ const FrameworkTokens = {
   GetCitationHandler: createToken<GetCitationHandler>('GetCitationHandler'),
   GetCitationStatsHandler: createToken<GetCitationStatsHandler>(
     'GetCitationStatsHandler'
+  ),
+  DecisionGetHandler: createToken<GetDecisionHandler>('DecisionGetHandler'),
+  DecisionListProposalsHandler: createToken<ListProposalsHandler>(
+    'DecisionListProposalsHandler'
+  ),
+  DecisionGetProposalEvaluationsHandler:
+    createToken<GetProposalEvaluationsHandler>(
+      'DecisionGetProposalEvaluationsHandler'
+    ),
+  DecisionGetVotingStatusHandler: createToken<GetVotingStatusHandler>(
+    'DecisionGetVotingStatusHandler'
   ),
 } as const;
 

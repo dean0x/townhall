@@ -8,7 +8,13 @@ import { readDataField } from '../dataFields';
 
 export type DecisionTieBreaker = 'first_proposed' | 'most_evaluations';
 
-/** Approval rules for a decision, with the core participation fields. */
+/**
+ * Approval rules for a decision, with the core participation fields.
+ * If `requireUnanimity` is true, every cast ballot must list the winner.
+ * The approval threshold still applies. If `allowAbstention` is true, a
+ * missing ballot does not break unanimity. If it is false, every participant
+ * must vote. With unanimity, every participant must then list the winner.
+ */
 export interface DecisionVotingRules extends VotingRules {
   readonly approvalThreshold: number;
   readonly tieBreaker: DecisionTieBreaker;

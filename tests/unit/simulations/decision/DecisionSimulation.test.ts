@@ -507,12 +507,17 @@ describe('recordBallot', () => {
 });
 
 describe('decide', () => {
-  function startVote(participantCount: number, minimumParticipation: number) {
+  function startVote(
+    participantCount: number,
+    minimumParticipation: number,
+    allowAbstention = true
+  ) {
     const config = {
       ...DEFAULT_DECISION_CONFIG,
       votingRules: {
         ...DEFAULT_DECISION_CONFIG.votingRules,
         minimumParticipation,
+        allowAbstention,
       },
     };
     let sim = withProposals(2, create(config));
@@ -591,6 +596,19 @@ describe('decide', () => {
     });
 
     expect(expectOk(result).status).toBe(DecisionStatus.DECIDED);
+  });
+
+  it('requires every ballot when abstention is not allowed', () => {
+    const voting = startVote(2, 0.5, false);
+    const winner = proposal(voting, 0).id;
+    const oneBallot = recordApproval(voting, winner);
+    const bothBallots = recordApproval(oneBallot, winner, reviewer);
+    const input = { winningProposalId: winner, decidedBy: author };
+
+    expect(oneBallot.decide(input).isErr()).toBe(true);
+    expect(expectOk(bothBallots.decide(input)).status).toBe(
+      DecisionStatus.DECIDED
+    );
   });
 
   it('rejects a decision outside voting', () => {

@@ -11,6 +11,7 @@ import { ok } from '../../src/shared/result';
 import {
   DEFAULT_DECISION_CONFIG,
   DecisionSimulation,
+  type DecisionVotingRules,
   Proposal,
 } from '../../src/simulations/decision';
 import type {
@@ -70,7 +71,10 @@ export function createDecisionHandlerFakes() {
   };
 }
 
-export function createDecisionWriteHandlerFakes(minProposalsBeforeVoting = 2) {
+export function createDecisionWriteHandlerFakes(
+  minProposalsBeforeVoting = 2,
+  votingRules: Partial<DecisionVotingRules> = {}
+) {
   const fakes = createDecisionHandlerFakes();
   const agent = expectOk(
     Agent.create({
@@ -93,20 +97,24 @@ export function createDecisionWriteHandlerFakes(minProposalsBeforeVoting = 2) {
       topic: 'Park design',
       createdAt: timestamp,
       cryptoService: fakes.cryptoService,
-      config: { ...DEFAULT_DECISION_CONFIG, minProposalsBeforeVoting },
+      config: {
+        ...DEFAULT_DECISION_CONFIG,
+        minProposalsBeforeVoting,
+        votingRules: { ...DEFAULT_DECISION_CONFIG.votingRules, ...votingRules },
+      },
     })
   );
   fakes.decisionRepo.getActive.mockResolvedValue(ok(decision));
   fakes.decisionRepo.save.mockImplementation(async ({ id }) => ok(id));
 
-  function proposal(title: string) {
+  function proposal(title: string, agentId = agent.id) {
     return expectOk(
       Proposal.create(
         {
           title,
           textContent: 'Use the space near the entrance.',
           simulationId: decision.id,
-          agentId: agent.id,
+          agentId,
           timestamp,
         },
         fakes.cryptoService
@@ -115,6 +123,21 @@ export function createDecisionWriteHandlerFakes(minProposalsBeforeVoting = 2) {
   }
 
   return { ...fakes, agent, agentRepo, decision, proposal };
+}
+
+export function createDecisionQueryFakes() {
+  const fakes = createDecisionWriteHandlerFakes();
+  const first = fakes.proposal('Plant trees');
+  const second = fakes.proposal(
+    'Build a path',
+    AgentIdGenerator.generate(fakes.cryptoService)
+  );
+  const unlisted = fakes.proposal('Add a pond');
+  const evaluating = expectOk(
+    expectOk(fakes.decision.recordProposal(first)).recordProposal(second)
+  );
+  fakes.decisionRepo.getActive.mockResolvedValue(ok(evaluating));
+  return { ...fakes, first, second, unlisted, evaluating };
 }
 
 export function createDecisionRecordRepositoryFake<
