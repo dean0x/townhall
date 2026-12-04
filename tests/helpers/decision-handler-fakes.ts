@@ -36,7 +36,9 @@ export function createDecisionHandlerFakes() {
       ok(undefined)
     ),
     hasActive: vi.fn<IDecisionRepository['hasActive']>(),
-    clearActive: vi.fn<IDecisionRepository['clearActive']>(),
+    clearActive: vi
+      .fn<IDecisionRepository['clearActive']>()
+      .mockResolvedValue(ok(undefined)),
     listAll: vi.fn<IDecisionRepository['listAll']>(),
     exists: vi.fn<IDecisionRepository['exists']>(),
     delete: vi.fn<IDecisionRepository['delete']>(),

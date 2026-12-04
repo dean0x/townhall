@@ -103,7 +103,6 @@ function setup({
     ok(new Map([[evaluation.id, evaluation]]))
   );
   decisionRepo.getActive.mockResolvedValue(ok(active));
-  decisionRepo.clearActive.mockResolvedValue(ok(undefined));
   const handler = new FinalizeDecisionHandler(
     fakes.agentRepo,
     decisionRepo,
@@ -137,6 +136,23 @@ function expectNoFinalize({
 }
 
 describe('FinalizeDecisionHandler', () => {
+  it('keeps the new decision active when HEAD changes during finalize', async () => {
+    const { active, command, decisionRepo, handler } = setup();
+    const next = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+    let head: string | undefined = active.id;
+    decisionRepo.save.mockImplementation(async () => {
+      head = next;
+      return ok(active.id);
+    });
+    decisionRepo.clearActive.mockImplementation(async (expectedId) => {
+      if (expectedId === undefined || expectedId === head) head = undefined;
+      return ok(undefined);
+    });
+
+    expectOk(await handler.handle(command));
+    expect(head).toBe(next);
+  });
+
   it.each([
     { name: 'a winner at the minimum', rules: {}, winner: true },
     {
@@ -185,7 +201,9 @@ describe('FinalizeDecisionHandler', () => {
       expect(decisionRepo.save).toHaveBeenCalledBefore(
         decisionRepo.clearActive
       );
-      expect(decisionRepo.clearActive).toHaveBeenCalledExactlyOnceWith();
+      expect(decisionRepo.clearActive).toHaveBeenCalledExactlyOnceWith(
+        active.id
+      );
       expect(decisionRepo.clearActive).toHaveBeenCalledBefore(eventBus.publish);
       expect(eventBus.publish).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({

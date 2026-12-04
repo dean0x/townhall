@@ -107,7 +107,7 @@ describe('Active simulation reference', () => {
       expect(
         expectErr(await ActiveSimulationRef.write(basePath, hash, 'switch'))
       ).toBeInstanceOf(StorageError);
-      expect(expectErr(await repository.clearActive())).toBeInstanceOf(
+      expect(expectErr(await repository.clearActive(hash))).toBeInstanceOf(
         StorageError
       );
       expect(await readFile(join(dir, 'HEAD'), 'utf8')).toBe(hash);
@@ -122,9 +122,18 @@ describe('Active simulation reference', () => {
       expectErr(await ActiveSimulationRef.write(basePath, hash, 'switch'))
     ).toBeInstanceOf(StorageError);
     expect(await readdir(refs)).toEqual(['HEAD']);
-    expect(expectErr(await repository.clearActive())).toBeInstanceOf(
+    expect(expectErr(await repository.clearActive(hash))).toBeInstanceOf(
       StorageError
     );
+  });
+
+  it('leaves HEAD on B when the file adapter clears A', async () => {
+    const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    const b = expectOk(SimulationIdGenerator.fromHash('b'.repeat(64)));
+    expectOk(await ActiveSimulationRef.write(basePath, b, 'set'));
+
+    expectOk(await repository.clearActive(a));
+    expect(expectOk(await ActiveSimulationRef.read(basePath))).toBe(b);
   });
 
   it('returns NotFound when HEAD does not exist', async () => {

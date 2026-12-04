@@ -116,10 +116,21 @@ export const ActiveSimulationRef = Object.freeze({
     }
   },
 
-  async clear(basePath: string): Promise<Result<void, StorageError>> {
+  async clear(
+    basePath: string,
+    expectedId: SimulationId
+  ): Promise<Result<void, StorageError>> {
+    const current = await ActiveSimulationRef.read(basePath);
+    if (current.isErr()) {
+      return current.error instanceof NotFoundError
+        ? ok(undefined)
+        : err(current.error);
+    }
+    if (current.value !== expectedId) return ok(undefined);
+
     try {
       const path = await headPath(basePath, 'write');
-      if (path.isErr()) return err(path.error);
+      if (path.isErr()) return path;
       await unlink(path.value);
       return ok(undefined);
     } catch (error) {

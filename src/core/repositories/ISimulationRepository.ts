@@ -100,9 +100,9 @@ export interface ISimulationRepository<
   hasActive(): Promise<Result<boolean, StorageError>>;
 
   /**
-   * Clear the active simulation reference.
+   * Clear the active reference only if it names the expected simulation.
    */
-  clearActive(): Promise<Result<void, StorageError>>;
+  clearActive(expectedId: SimulationId): Promise<Result<void, StorageError>>;
 
   /**
    * List stored simulations of this repository's type.

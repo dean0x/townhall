@@ -34,8 +34,163 @@ import type { ObjectStorage } from './ObjectStorage';
 import {
   type DebateSimulationData,
   parseStorageData,
+  type SimulationData,
   SimulationDataSchema,
 } from './schemas';
+
+type LookupError = NotFoundError | StorageError | SimulationTypeMismatchError;
+const READ_BATCH_SIZE = 32;
+
+export abstract class FileSimulationStore<
+  T,
+  TType extends SimulationData['type'],
+> {
+  constructor(
+    protected readonly storage: Pick<
+      ObjectStorage,
+      'store' | 'retrieve' | 'validateId' | 'exists' | 'list' | 'delete'
+    >,
+    private readonly basePath: string,
+    private readonly type: TType
+  ) {}
+
+  protected abstract deserialize(
+    data: Extract<SimulationData, { type: TType }>
+  ): Result<T, StorageError>;
+
+  private decode(
+    expectedId: string,
+    raw: unknown
+  ): Result<T, StorageError | SimulationTypeMismatchError> {
+    const parsed = parseStorageData(SimulationDataSchema, raw, 'simulation');
+    if (parsed.isErr()) return err(parsed.error);
+    const data = parsed.value;
+    if (!this.matchesType(data)) {
+      return err(
+        new SimulationTypeMismatchError(
+          SimulationTypeFactory.create(this.type),
+          SimulationTypeFactory.create(data.type)
+        )
+      );
+    }
+    if (data.id !== expectedId) {
+      return err(
+        new StorageError(
+          'Simulation ID does not match its record',
+          'deserialize'
+        )
+      );
+    }
+    return this.deserialize(data);
+  }
+
+  private matchesType(
+    data: SimulationData
+  ): data is Extract<SimulationData, { type: TType }> {
+    return data.type === this.type;
+  }
+
+  public async findById(id: string): Promise<Result<T, LookupError>> {
+    if (this.storage.validateId(id).isErr())
+      return err(new NotFoundError('Simulation', id));
+    const stored = await this.storage.retrieve('simulations', id);
+    if (stored.isErr()) {
+      return err(
+        stored.error.operation === 'not_found'
+          ? new NotFoundError('Simulation', id)
+          : new StorageError(
+              `Simulation: ${stored.error.message}`,
+              stored.error.operation
+            )
+      );
+    }
+    return this.decode(id, stored.value.data);
+  }
+
+  public async getActive(): Promise<Result<T, LookupError>> {
+    const ref = await ActiveSimulationRef.read(this.basePath);
+    return ref.isErr() ? propagateError(ref) : this.findById(ref.value);
+  }
+
+  public async setActive(
+    id: SimulationId
+  ): Promise<Result<void, NotFoundError | StorageError | ConflictError>> {
+    const existsResult = await this.storage.exists('simulations', id);
+    if (existsResult.isErr()) {
+      return propagateError(existsResult);
+    }
+    if (!existsResult.value) {
+      return err(new NotFoundError('Simulation', id));
+    }
+    const hasActiveResult = await this.hasActive();
+    if (hasActiveResult.isErr()) {
+      return propagateError(hasActiveResult);
+    }
+    if (hasActiveResult.value) {
+      return err(new ConflictError('Another simulation is already active'));
+    }
+    return ActiveSimulationRef.write(this.basePath, id, 'set');
+  }
+
+  public async switchActive(
+    id: SimulationId
+  ): Promise<Result<void, NotFoundError | StorageError>> {
+    const existsResult = await this.storage.exists('simulations', id);
+    if (existsResult.isErr()) {
+      return propagateError(existsResult);
+    }
+    if (!existsResult.value) {
+      return err(new NotFoundError('Simulation', id));
+    }
+    return ActiveSimulationRef.write(this.basePath, id, 'switch');
+  }
+
+  public async hasActive(): Promise<Result<boolean, StorageError>> {
+    const ref = await ActiveSimulationRef.read(this.basePath);
+    if (ref.isErr()) {
+      if (ref.error instanceof NotFoundError) {
+        return ok(false);
+      }
+      return err(ref.error);
+    }
+    return this.storage.exists('simulations', ref.value);
+  }
+
+  public clearActive(
+    expectedId: SimulationId
+  ): Promise<Result<void, StorageError>> {
+    return ActiveSimulationRef.clear(this.basePath, expectedId);
+  }
+
+  public async listAll(): Promise<Result<T[], StorageError>> {
+    const listed = await this.storage.list('simulations');
+    if (listed.isErr()) return propagateError(listed);
+    const ids = listed.value;
+    const simulations: T[] = [];
+    for (let offset = 0; offset < ids.length; offset += READ_BATCH_SIZE) {
+      const batch = await Promise.all(
+        ids
+          .slice(offset, offset + READ_BATCH_SIZE)
+          .map((id) => this.findById(id))
+      );
+      for (const result of batch) {
+        if (result.isOk()) simulations.push(result.value);
+        else if (result.error instanceof StorageError) return err(result.error);
+      }
+    }
+    return ok(simulations);
+  }
+
+  public exists(id: SimulationId): Promise<Result<boolean, StorageError>> {
+    return this.storage.exists('simulations', id);
+  }
+
+  public async delete(id: SimulationId): Promise<Result<void, StorageError>> {
+    const cleared = await this.clearActive(id);
+    if (cleared.isErr()) return cleared;
+    return this.storage.delete('simulations', id);
+  }
+}
 
 function parseEntries<T, U>(
   entries: readonly T[],
@@ -67,15 +222,16 @@ function parseCloseVote(
 }
 
 @injectable()
-export class FileSimulationRepository implements IDebateRepository {
-  private readonly basePath: string;
-
+export class FileSimulationRepository
+  extends FileSimulationStore<DebateSimulation, 'debate'>
+  implements IDebateRepository
+{
   constructor(
     @inject(Tokens.ObjectStorage.symbol)
-    private readonly storage: ObjectStorage,
+    storage: ObjectStorage,
     basePath: string = '.townhall'
   ) {
-    this.basePath = basePath;
+    super(storage, basePath, 'debate');
   }
 
   public async save(
@@ -100,200 +256,9 @@ export class FileSimulationRepository implements IDebateRepository {
     return ok(simulation.id);
   }
 
-  public async findById(
-    id: string
-  ): Promise<
-    Result<
-      DebateSimulation,
-      NotFoundError | StorageError | SimulationTypeMismatchError
-    >
-  > {
-    if (this.storage.validateId(id).isErr()) {
-      return err(new NotFoundError('Simulation', id));
-    }
-    return this.readSimulation(id);
-  }
-
-  private async readSimulation(
-    id: string
-  ): Promise<
-    Result<
-      DebateSimulation,
-      NotFoundError | StorageError | SimulationTypeMismatchError
-    >
-  > {
-    const result = await this.storage.retrieve('simulations', id);
-    if (result.isErr()) {
-      return err(
-        result.error.operation === 'not_found'
-          ? new NotFoundError('Simulation', id)
-          : new StorageError(
-              `Simulation: ${result.error.message}`,
-              result.error.operation
-            )
-      );
-    }
-
-    return this.deserializeSimulation(id, result.value.data);
-  }
-
-  public async getActive(): Promise<
-    Result<
-      DebateSimulation,
-      NotFoundError | StorageError | SimulationTypeMismatchError
-    >
-  > {
-    const ref = await ActiveSimulationRef.read(this.basePath);
-    if (ref.isErr()) {
-      return propagateError(ref);
-    }
-    return this.readSimulation(ref.value);
-  }
-
-  public async setActive(
-    id: SimulationId
-  ): Promise<Result<void, NotFoundError | StorageError | ConflictError>> {
-    // Verify simulation exists
-    const existsResult = await this.storage.exists('simulations', id);
-    if (existsResult.isErr()) {
-      return propagateError(existsResult);
-    }
-
-    if (!existsResult.value) {
-      return err(new NotFoundError('Simulation', id));
-    }
-
-    // Check if another simulation is already active
-    const hasActiveResult = await this.hasActive();
-    if (hasActiveResult.isErr()) {
-      return propagateError(hasActiveResult);
-    }
-
-    if (hasActiveResult.value) {
-      return err(new ConflictError('Another debate is already active'));
-    }
-
-    return ActiveSimulationRef.write(this.basePath, id, 'set');
-  }
-
-  public async switchActive(
-    id: SimulationId
-  ): Promise<Result<void, NotFoundError | StorageError>> {
-    // Verify simulation exists
-    const existsResult = await this.storage.exists('simulations', id);
-    if (existsResult.isErr()) {
-      return propagateError(existsResult);
-    }
-
-    if (!existsResult.value) {
-      return err(new NotFoundError('Simulation', id));
-    }
-
-    return ActiveSimulationRef.write(this.basePath, id, 'switch');
-  }
-
-  public async hasActive(): Promise<Result<boolean, StorageError>> {
-    const ref = await ActiveSimulationRef.read(this.basePath);
-    if (ref.isErr()) {
-      if (ref.error instanceof NotFoundError) {
-        return ok(false);
-      }
-      return err(ref.error);
-    }
-    return this.storage.exists('simulations', ref.value);
-  }
-
-  public async clearActive(): Promise<Result<void, StorageError>> {
-    return ActiveSimulationRef.clear(this.basePath);
-  }
-
-  public async listAll(): Promise<Result<DebateSimulation[], StorageError>> {
-    const listResult = await this.storage.list('simulations');
-    if (listResult.isErr()) {
-      return propagateError(listResult);
-    }
-
-    // PERFORMANCE: Fetch all simulations in parallel instead of sequentially
-    const retrievePromises = listResult.value
-      .filter((id) => this.storage.validateId(id).isOk())
-      .map((id) => this.storage.retrieve('simulations', id));
-    const results = await Promise.all(retrievePromises);
-
-    const simulations: DebateSimulation[] = [];
-    for (const simResult of results) {
-      if (simResult.isErr()) {
-        if (simResult.error.operation === 'not_found') continue;
-        return err(simResult.error);
-      }
-      const { id, data } = simResult.value;
-      const simulation = this.deserializeSimulation(id, data);
-      if (simulation.isErr()) {
-        if (simulation.error instanceof SimulationTypeMismatchError) continue;
-        return err(simulation.error);
-      }
-      simulations.push(simulation.value);
-    }
-
-    return ok(simulations);
-  }
-
-  public async exists(
-    id: SimulationId
-  ): Promise<Result<boolean, StorageError>> {
-    return this.storage.exists('simulations', id);
-  }
-
-  public async delete(id: SimulationId): Promise<Result<void, StorageError>> {
-    // Clear active reference if this was the active simulation
-    const activeResult = await this.getActive();
-    if (activeResult.isOk() && activeResult.value.id === id) {
-      const clearResult = await this.clearActive();
-      if (clearResult.isErr()) {
-        return clearResult;
-      }
-    }
-
-    return this.storage.delete('simulations', id);
-  }
-
-  /**
-   * Deserializes simulation data from storage
-   * ARCHITECTURE: Uses Zod for schema validation at storage boundary
-   * Pattern: Parse, don't validate - validates shape before domain logic
-   * Returns Result to allow callers to handle corruption gracefully
-   */
-  private deserializeSimulation(
-    expectedId: string,
-    rawData: unknown
-  ): Result<DebateSimulation, StorageError | SimulationTypeMismatchError> {
-    // STEP 1: Schema validation with Zod (parse, don't validate)
-    const parseResult = parseStorageData(
-      SimulationDataSchema,
-      rawData,
-      'simulation'
-    );
-    if (parseResult.isErr()) {
-      return propagateError(parseResult);
-    }
-    const data = parseResult.value;
-    if (data.type !== 'debate') {
-      return err(
-        new SimulationTypeMismatchError(
-          SimulationTypeFactory.DEBATE,
-          SimulationTypeFactory.create(data.type)
-        )
-      );
-    }
-
-    if (data.id !== expectedId) {
-      return err(
-        new StorageError(
-          'Simulation ID does not match its record',
-          'deserialize'
-        )
-      );
-    }
-
+  protected deserialize(
+    data: DebateSimulationData
+  ): Result<DebateSimulation, StorageError> {
     return Result.combine([
       SimulationIdGenerator.fromHash(data.id),
       TimestampGenerator.fromString(data.createdAt),

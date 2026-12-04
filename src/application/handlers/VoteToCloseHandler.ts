@@ -111,7 +111,7 @@ export class VoteToCloseHandler
       simulation = simulation.transitionTo(DebateStatus.CLOSED);
 
       // Clear active simulation
-      const clearResult = await this.simulationRepo.clearActive();
+      const clearResult = await this.simulationRepo.clearActive(simulation.id);
       if (clearResult.isErr()) {
         return err(clearResult.error);
       }

@@ -47,7 +47,7 @@ describe('VoteToCloseHandler', () => {
       setActive: vi.fn(),
       switchActive: vi.fn(),
       hasActive: vi.fn(),
-      clearActive: vi.fn(),
+      clearActive: vi.fn<IDebateRepository['clearActive']>(),
       listAll: vi.fn(),
       exists: vi.fn(),
       delete: vi.fn(),
@@ -181,7 +181,9 @@ describe('VoteToCloseHandler', () => {
         expect(result.value.reason).toBeDefined();
         expect(result.value.reason).toContain('Debate closed with consensus');
       }
-      expect(mockSimulationRepo.clearActive).toHaveBeenCalled();
+      expect(mockSimulationRepo.clearActive).toHaveBeenCalledWith(
+        simulation.id
+      );
       expect(mockSimulationRepo.save).toHaveBeenCalled();
     });
 

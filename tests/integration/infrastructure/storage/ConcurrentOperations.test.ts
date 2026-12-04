@@ -498,7 +498,7 @@ description: Test agent ${i}
         const clearResults = await Promise.all(
           Array(10)
             .fill(null)
-            .map(() => simulationRepo.clearActive())
+            .map(() => simulationRepo.clearActive(sim.id))
         );
 
         // All should succeed (clearing an already-cleared HEAD is ok)

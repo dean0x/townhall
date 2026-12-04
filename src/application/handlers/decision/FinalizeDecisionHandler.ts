@@ -147,7 +147,7 @@ export class FinalizeDecisionHandler
     simulationId: SimulationId
   ): Promise<string | undefined> {
     try {
-      const cleared = await this.decisionRepo.clearActive();
+      const cleared = await this.decisionRepo.clearActive(simulationId);
       if (cleared.isOk()) return undefined;
     } catch {
       // A rejected cleanup also leaves the saved decision in place.
