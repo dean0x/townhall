@@ -80,14 +80,19 @@ export class ListCommand extends BaseCommand {
 
   private displaySummary(summary: SimulationSummary, active: boolean): void {
     const { id, type, topic, status, participantCount, createdAt } = summary;
+    const { actionCount } = summary;
     const marker = active ? '* ' : '  ';
     let statusEmoji = '⚪';
     if (status === 'active') statusEmoji = '🟢';
     if (status === 'closed') statusEmoji = '🔴';
     console.log(`${marker}${statusEmoji} ${escapeControl(id)}`);
     console.log(`   Topic: ${escapeControl(topic)}`);
+    const argumentsDetail =
+      type === 'debate' && actionCount !== undefined
+        ? ` | Arguments: ${actionCount}`
+        : '';
     console.log(
-      `   Type: ${escapeControl(type)} | Status: ${escapeControl(status)} | Participants: ${participantCount}`
+      `   Type: ${escapeControl(type)} | Status: ${escapeControl(status)}${argumentsDetail} | Participants: ${participantCount}`
     );
     console.log(`   Created: ${new Date(createdAt).toLocaleString()}`);
     console.log('');

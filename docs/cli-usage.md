@@ -364,7 +364,8 @@ Options for debates only:
 
 ### townhall checkout
 
-Switch to a different debate or decision. If the command cannot load the target, it does not change the active simulation.
+Switch to a different debate or decision. The details for a debate include the argument count.
+If the command cannot load the target, it does not change the active simulation.
 
 ```bash
 townhall checkout <simulation-id>
@@ -375,9 +376,11 @@ Arguments:
 
 ### townhall list
 
-List stored debates and decisions. The `*` mark identifies the active simulation.
+List stored debates and decisions. The list shows the argument count for each debate.
+The `*` mark identifies the active simulation.
 If the active lookup gives a storage error, the command shows a warning and omits the mark.
 If HEAD is absent, the command omits the mark without a warning.
+If a record disappears after the folder read, the command skips it.
 If a record is damaged, the command shows the readable records and one error line for each damaged record.
 It exits with code 1.
 

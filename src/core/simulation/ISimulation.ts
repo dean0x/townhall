@@ -64,4 +64,5 @@ export interface SimulationSummary {
   readonly status: string;
   readonly createdAt: Timestamp;
   readonly participantCount: number;
+  readonly actionCount?: number;
 }

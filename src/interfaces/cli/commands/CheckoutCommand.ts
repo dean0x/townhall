@@ -51,11 +51,14 @@ export class CheckoutCommand extends BaseCommand {
       );
     }
 
-    const { id, type, topic, status } = result.value;
+    const { id, type, topic, status, actionCount } = result.value;
     this.displaySuccess(`Switched to simulation '${escapeControl(id)}'`, {
       Type: escapeControl(type),
       Topic: escapeControl(topic),
       Status: escapeControl(status),
+      ...(type === 'debate' && actionCount !== undefined
+        ? { Arguments: actionCount }
+        : {}),
     });
     this.context.logger.info('Checkout completed successfully', {
       simulationId: escapeControl(id),

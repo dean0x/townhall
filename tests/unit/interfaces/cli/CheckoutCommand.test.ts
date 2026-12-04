@@ -42,6 +42,29 @@ describe('CheckoutCommand', () => {
     );
   });
 
+  it('shows the full details for a debate', async () => {
+    const { bus, command, output } = setup();
+    bus.execute.mockResolvedValue(
+      ok({
+        id,
+        type: 'debate',
+        topic: 'Park rules',
+        status: 'active',
+        actionCount: 3,
+      })
+    );
+
+    await command.parseAsync([id], { from: 'user' });
+
+    expect(output.mock.calls).toEqual([
+      [`✓ Switched to simulation '${id}'`],
+      ['  Type: debate'],
+      ['  Topic: Park rules'],
+      ['  Status: active'],
+      ['  Arguments: 3'],
+    ]);
+  });
+
   it('trims the ID and shows the decision topic on one line', async () => {
     const { bus, command, output } = setup();
     bus.execute.mockResolvedValue(
@@ -52,6 +75,11 @@ describe('CheckoutCommand', () => {
       { simulationId: id },
       'CheckoutSimulationCommand'
     );
-    expect(output).toHaveBeenCalledWith('  Topic: Park\\u200b\\u000aplan');
+    expect(output.mock.calls).toEqual([
+      [`✓ Switched to simulation '${id}'`],
+      ['  Type: decision'],
+      ['  Topic: Park\\u200b\\u000aplan'],
+      ['  Status: voting'],
+    ]);
   });
 });
