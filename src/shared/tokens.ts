@@ -46,6 +46,7 @@ import type { IAgentRepository } from '../core/repositories/IAgentRepository';
 import type { ICitationRepository } from '../core/repositories/ICitationRepository';
 import type { ICryptoService } from '../core/services/ICryptoService';
 import type { ITimestampService } from '../core/services/ITimestampService';
+import type { SimulationTypeRegistry } from '../core/simulation/SimulationTypeRegistry';
 import type { HashResolver } from '../infrastructure/storage/HashResolver';
 // Infrastructure
 import type { ObjectStorage } from '../infrastructure/storage/ObjectStorage';
@@ -63,6 +64,9 @@ const FrameworkTokens = {
   // Core Services
   CryptoService: createToken<ICryptoService>('CryptoService'),
   TimestampService: createToken<ITimestampService>('TimestampService'),
+  SimulationTypeRegistry: createToken<SimulationTypeRegistry>(
+    'SimulationTypeRegistry'
+  ),
 
   // Infrastructure
   ObjectStorage: createToken<ObjectStorage>('ObjectStorage'),

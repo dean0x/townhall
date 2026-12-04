@@ -5,7 +5,7 @@
 
 import 'reflect-metadata';
 import { container } from 'tsyringe';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
 import type { InitializeDebateCommand } from '../../src/application/commands/InitializeDebateCommand';
 import type { ICommandBus } from '../../src/application/handlers/CommandBus';
@@ -18,8 +18,54 @@ import {
   configureContainer,
   Tokens,
 } from '../../src/interfaces/cli/container-config';
+import { ConflictError } from '../../src/shared/errors';
 import { resolve } from '../../src/shared/injection';
+import { err } from '../../src/shared/result';
 import { ArgumentType } from '../../src/simulations/debate';
+import * as debateRegistration from '../../src/simulations/debate/register';
+import * as decisionRegistration from '../../src/simulations/decision/register';
+
+describe('Simulation type registry contract', () => {
+  beforeEach(() => container.clearInstances());
+  afterEach(() => vi.restoreAllMocks());
+
+  it('binds one registry with both simulation types to its token', () => {
+    const configured = configureContainer();
+
+    expect(configured.isRegistered(Symbol.for('SimulationTypeRegistry'))).toBe(
+      true
+    );
+    const registry = resolve(Tokens.SimulationTypeRegistry);
+    expect(registry.getTypeNames()).toEqual(['debate', 'decision']);
+    expect(resolve(Tokens.SimulationTypeRegistry)).toBe(registry);
+  });
+
+  it.each([
+    {
+      type: 'debate',
+      spyOnRegistration: () =>
+        vi.spyOn(debateRegistration, 'registerDebateSimulationType'),
+    },
+    {
+      type: 'decision',
+      spyOnRegistration: () =>
+        vi.spyOn(decisionRegistration, 'registerDecisionSimulationType'),
+    },
+  ])(
+    'logs the $type registration error and stops startup',
+    ({ type, spyOnRegistration }) => {
+      const error = new ConflictError(`Duplicate ${type} type`);
+      spyOnRegistration().mockReturnValueOnce(err(error));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      expect(configureContainer).toThrow(error);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(error.message));
+      expect(container.isRegistered(Symbol.for('SimulationTypeRegistry'))).toBe(
+        false
+      );
+    }
+  );
+});
 
 describe('Command/Query Handler Contracts', () => {
   let commandBus: ICommandBus;
