@@ -27,6 +27,8 @@ import type { CreateArgumentHandler } from '../application/handlers/CreateArgume
 import type { CreateCitationHandler } from '../application/handlers/CreateCitationHandler';
 import type {
   CreateDecisionHandler,
+  RaiseObjectionHandler,
+  ResolveObjectionHandler,
   SubmitEvaluationHandler,
   SubmitProposalHandler,
 } from '../application/handlers/decision';
@@ -115,6 +117,12 @@ const FrameworkTokens = {
   ),
   DecisionEvaluateHandler: createToken<SubmitEvaluationHandler>(
     'DecisionEvaluateHandler'
+  ),
+  DecisionObjectHandler: createToken<RaiseObjectionHandler>(
+    'DecisionObjectHandler'
+  ),
+  DecisionResolveHandler: createToken<ResolveObjectionHandler>(
+    'DecisionResolveHandler'
   ),
 
   // Query Handlers
