@@ -25,7 +25,8 @@ const maxLengths = {
 /** Trim decision text and check its control characters and Unicode code point count. */
 export function normalizeDecisionText(
   value: unknown,
-  field: keyof typeof maxLengths
+  field: keyof typeof maxLengths,
+  limit = maxLengths[field]
 ): Result<string, ValidationError> {
   if (typeof value !== 'string') {
     return err(new ValidationError(`${field} must be text`, field));
@@ -39,7 +40,7 @@ export function normalizeDecisionText(
   }
 
   const text = value.trim();
-  const maxLength = maxLengths[field];
+  const maxLength = Math.min(limit, maxLengths[field]);
   if (
     text.length === 0 ||
     text.length > 2 * maxLength ||

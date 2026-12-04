@@ -58,6 +58,13 @@ describe('Injection token contract', () => {
     );
   });
 
+  it.each(['DecisionRelationshipBuilder', 'DecisionProposalValidator'])(
+    'defines the %s token',
+    (name) => {
+      expect(DecisionTokens).toHaveProperty(`${name}.description`, name);
+    }
+  );
+
   it('uses flat decision tokens with a Decision prefix on keys and descriptions', () => {
     expectDecisionTokens(DecisionTokens);
   });

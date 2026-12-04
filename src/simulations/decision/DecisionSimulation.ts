@@ -285,16 +285,18 @@ export class DecisionSimulation
   }
 
   /**
-   * Check if any objection of blocking severity has no resolution.
-   * @example sim.hasOpenBlockingObjections()
+   * Check for an unresolved blocker on one proposal or on the whole decision.
+   * @example sim.hasOpenBlockingObjections(proposal.id)
    */
-  public hasOpenBlockingObjections(): boolean {
+  public hasOpenBlockingObjections(targetId?: ProposalId): boolean {
     const resolved = new Set(
       this.resolutions.map(({ objectionId }) => objectionId)
     );
     return this.objections.some(
-      ({ objectionId, severity }) =>
-        severity === ObjectionSeverity.BLOCKING && !resolved.has(objectionId)
+      ({ objectionId, proposalId, severity }) =>
+        (targetId === undefined || targetId === proposalId) &&
+        severity === ObjectionSeverity.BLOCKING &&
+        !resolved.has(objectionId)
     );
   }
 

@@ -42,6 +42,7 @@ export {
   DecisionRelationshipBuilder,
   DecisionRelationshipValidator,
   DecisionVoteCalculator,
+  ProposalValidator,
 } from './services';
 
 /** Dependency injection tokens for decision simulations. */
