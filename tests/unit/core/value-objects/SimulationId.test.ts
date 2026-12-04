@@ -43,6 +43,25 @@ describe('SimulationIdGenerator', () => {
     );
   });
 
+  it('uses lowercase for new typed IDs and preserves the case of parsed IDs', () => {
+    const hash = 'AB'.repeat(32);
+    const generated = SimulationIdGenerator.fromTypedTopicAndTimestamp(
+      'decision',
+      topic,
+      timestamp,
+      { hash: () => hash }
+    );
+
+    expect(expectOk(generated)).toBe(hash.toLowerCase());
+    expect(expectOk(SimulationIdGenerator.fromHash(hash))).toBe(hash);
+  });
+
+  it('rejects a non-string hash without coercion', () => {
+    const result = SimulationIdGenerator.fromHash(['ab'.repeat(32)]);
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+  });
+
   it('returns a validation error if the hash service fails', () => {
     const result = SimulationIdGenerator.fromTypedTopicAndTimestamp(
       'decision',

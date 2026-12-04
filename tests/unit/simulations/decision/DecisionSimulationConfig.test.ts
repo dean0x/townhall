@@ -105,6 +105,20 @@ describe('decision simulation config', () => {
     expect(expectErr(result)).toBeInstanceOf(ValidationError);
   });
 
+  it('rejects inherited config fields', () => {
+    const result = validateDecisionConfig(Object.create(defaults));
+
+    expect(expectErr(result)).toMatchObject({ field: 'maxProposals' });
+  });
+
+  it('rejects an unknown symbol field', () => {
+    const input = { ...defaults, [Symbol('extra')]: 1 };
+
+    expect(expectErr(validateDecisionConfig(input))).toMatchObject({
+      field: 'config',
+    });
+  });
+
   it('rejects an accessor without calling it', () => {
     let reads = 0;
     const input = {

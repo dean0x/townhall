@@ -29,13 +29,17 @@ function hashContent(
   );
 }
 
-function fromHash(hash: string): Result<SimulationId, ValidationError> {
-  if (!/^[a-f0-9]{64}$/i.test(hash)) {
+function parseHash(
+  hash: unknown,
+  format: 'preserve' | 'lowercase'
+): Result<SimulationId, ValidationError> {
+  if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/i.test(hash)) {
     return err(
       new ValidationError('Invalid SHA-256 hash format', 'simulationId')
     );
   }
-  return ok(hash as SimulationId);
+  const id = format === 'lowercase' ? hash.toLowerCase() : hash;
+  return ok(id as SimulationId);
 }
 
 export const SimulationIdGenerator = Object.freeze({
@@ -49,6 +53,7 @@ export const SimulationIdGenerator = Object.freeze({
     );
   },
 
+  /** Include the type in the hash input. Return a lowercase ID for storage. */
   fromTypedTopicAndTimestamp(
     type: SimulationTypeName,
     topic: string,
@@ -58,10 +63,12 @@ export const SimulationIdGenerator = Object.freeze({
     return hashContent(
       () => `${type}:${topic}:${timestamp}`,
       cryptoService
-    ).andThen(fromHash);
+    ).andThen((hash) => parseHash(hash, 'lowercase'));
   },
 
-  fromHash,
+  fromHash(hash: unknown): Result<SimulationId, ValidationError> {
+    return parseHash(hash, 'preserve');
+  },
 
   getShortHash(id: SimulationId, length: number = 7): string {
     return id.slice(0, length);

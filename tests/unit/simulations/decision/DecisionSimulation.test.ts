@@ -7,6 +7,7 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../../../src/shared/errors';
+import { phaseOf } from '../../../../src/simulations/decision/DecisionPhase';
 import { DecisionSimulation } from '../../../../src/simulations/decision/DecisionSimulation';
 import { DEFAULT_DECISION_CONFIG } from '../../../../src/simulations/decision/DecisionSimulationConfig';
 import {
@@ -221,6 +222,26 @@ describe('decision actions', () => {
     expect(Object.isFrozen(objected.objections[0])).toBe(true);
   });
 
+  it('rejects repeated evaluations and objections without a second record', () => {
+    const start = withProposals(1);
+    const target = proposal(start, 0);
+    const assessment = evaluation(target);
+    const concern = objection(target);
+    const evaluated = expectOk(start.recordEvaluation(assessment));
+    const objected = expectOk(evaluated.recordObjection(concern));
+
+    expect(expectErr(objected.recordEvaluation(assessment))).toBeInstanceOf(
+      BusinessRuleError
+    );
+    expect(expectErr(objected.recordObjection(concern))).toBeInstanceOf(
+      BusinessRuleError
+    );
+    expect(objected.evaluationIds).toEqual([assessment.id]);
+    expect(objected.objections.map(({ objectionId }) => objectionId)).toEqual([
+      concern.id,
+    ]);
+  });
+
   it('can remove a participant before the vote without removing records', () => {
     const sim = withProposals(2);
     const next = expectOk(sim.removeParticipant(author));
@@ -270,18 +291,19 @@ describe('decision transitions', () => {
 
   it('freezes the participant set and rejects further edits when voting starts', () => {
     const evaluated = withProposals(2);
-    const voting = expectOk(evaluated.transitionToVoting());
-    const target = proposal(voting, 0);
-    const concern = objection(target);
+    const target = proposal(evaluated, 0);
+    const concern = objection(target, 1, ObjectionSeverity.CONCERN);
+    const objected = expectOk(evaluated.recordObjection(concern));
+    const voting = expectOk(objected.transitionToVoting());
 
     expect(voting.status).toBe(DecisionStatus.VOTING);
     expect(evaluated.status).toBe(DecisionStatus.EVALUATING);
-    expect(voting.participantIds).toEqual([author]);
+    expect(voting.participantIds).toEqual([author, reviewer]);
     expect(Object.isFrozen(voting.participantIds)).toBe(true);
     for (const result of [
       voting.recordProposal(proposal(voting, 2)),
       voting.recordEvaluation(evaluation(target)),
-      voting.recordObjection(concern),
+      voting.recordObjection(objection(target, 2)),
       voting.resolveObjection(concern.id, reviewer, 'Note', createdAt),
       voting.removeParticipant(author),
       voting.transitionToVoting(),
@@ -310,6 +332,30 @@ describe('decision transitions', () => {
       expect(objected.status).toBe(DecisionStatus.EVALUATING);
     }
   );
+
+  it('keeps the objection phase until the author resolves the last blocker', () => {
+    const sim = withProposals(2);
+    const target = proposal(sim, 0);
+    const first = objection(target, 1);
+    const second = objection(target, 2);
+    const one = expectOk(sim.recordObjection(first));
+    const two = expectOk(one.recordObjection(second));
+    const partial = expectOk(
+      two.resolveObjection(first.id, reviewer, 'Confirmed.', createdAt)
+    );
+
+    expect(phaseOf(partial)).toBe('objection_resolution');
+    expect(expectErr(partial.transitionToVoting())).toBeInstanceOf(
+      BusinessRuleError
+    );
+    const resolved = expectOk(
+      partial.resolveObjection(second.id, reviewer, 'Confirmed.', createdAt)
+    );
+    expect(phaseOf(resolved)).toBe('evaluation_period');
+    expect(expectOk(resolved.transitionToVoting()).status).toBe(
+      DecisionStatus.VOTING
+    );
+  });
 
   it('can enter voting with an open objection of concern severity', () => {
     const sim = withProposals(2);

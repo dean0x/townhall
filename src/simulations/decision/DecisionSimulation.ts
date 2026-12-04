@@ -80,6 +80,11 @@ type UpdateResult = Result<
 >;
 type DecisionRefError = ConflictError | NotFoundError | ValidationError;
 
+/**
+ * An immutable decision. Each accepted action returns the next state.
+ * Proposal, evaluation, and objection authors join before the vote.
+ * The vote fixes the participant list and closes the action records.
+ */
 export class DecisionSimulation
   implements ISimulation<DecisionSimulationConfig, DecisionStatus>
 {

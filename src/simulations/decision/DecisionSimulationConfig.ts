@@ -33,21 +33,35 @@ export function validateDecisionConfig(
   input: unknown
 ): Result<DecisionSimulationConfig, ValidationError> {
   try {
-    return parseConfig(input);
+    if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+      return err(
+        new ValidationError('Decision config must be an object', 'config')
+      );
+    }
+    const config = parseConfigFields(input);
+    if (config.isErr()) return config;
+
+    const fields = Reflect.ownKeys(input);
+    if (
+      fields.length !== Object.keys(DEFAULT_DECISION_CONFIG).length ||
+      fields.some((field) => !Object.hasOwn(DEFAULT_DECISION_CONFIG, field))
+    ) {
+      return err(
+        new ValidationError(
+          'Decision config must have only the supported fields',
+          'config'
+        )
+      );
+    }
+    return config;
   } catch {
     return err(new ValidationError('Could not read decision config', 'config'));
   }
 }
 
-function parseConfig(
-  input: unknown
+function parseConfigFields(
+  input: object
 ): Result<DecisionSimulationConfig, ValidationError> {
-  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
-    return err(
-      new ValidationError('Decision config must be an object', 'config')
-    );
-  }
-
   const maxProposals = readField(input, 'maxProposals');
   if (!isIntegerInRange(maxProposals, MAX_DECISION_PROPOSALS)) {
     return rangeError('maxProposals', MAX_DECISION_PROPOSALS);
@@ -79,19 +93,6 @@ function parseConfig(
       new ValidationError(
         'requireNoBlockingObjections must be a boolean',
         'requireNoBlockingObjections'
-      )
-    );
-  }
-
-  const fields = Reflect.ownKeys(input);
-  if (
-    fields.length !== Object.keys(DEFAULT_DECISION_CONFIG).length ||
-    fields.some((field) => !Object.hasOwn(DEFAULT_DECISION_CONFIG, field))
-  ) {
-    return err(
-      new ValidationError(
-        'Decision config must have only the supported fields',
-        'config'
       )
     );
   }
