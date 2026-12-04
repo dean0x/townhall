@@ -14,6 +14,7 @@ import {
 } from '../../../core/value-objects/AgentId';
 import { type DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
+import { escapeControlChars } from '../../../shared/text';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
 interface VoteOptions {
@@ -113,6 +114,9 @@ export class VoteCommand extends BaseCommand {
     } else {
       const remaining = voteResult.votesNeeded - voteResult.totalVotes;
       console.log(`${remaining} more vote(s) needed to close the debate`);
+    }
+    if (voteResult.warning !== undefined) {
+      console.warn(`Warning: ${escapeControlChars(voteResult.warning)}`);
     }
 
     this.context.logger.info('Vote cast successfully', {
