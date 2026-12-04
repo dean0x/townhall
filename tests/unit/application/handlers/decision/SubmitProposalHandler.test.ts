@@ -121,7 +121,7 @@ describe('SubmitProposalHandler', () => {
       decision.recordProposal(proposal('Build a path'))
     );
     decisionRepo.getActive.mockResolvedValueOnce(
-      evaluating.transitionToVoting()
+      ok(expectOk(evaluating.transitionToVoting()))
     );
 
     expect(expectErr(await handler.handle(command))).toBeInstanceOf(
@@ -183,7 +183,7 @@ describe('SubmitProposalHandler', () => {
       eventBus,
     } = setup();
     decisionRepo.getActive.mockResolvedValueOnce(
-      decision.recordProposal(proposal('Build a path'))
+      ok(expectOk(decision.recordProposal(proposal('Build a path'))))
     );
     const failure = new StorageError('Cannot read titles', 'findByIds');
     proposalRepo.findByIds.mockResolvedValueOnce(err(failure));
@@ -191,6 +191,18 @@ describe('SubmitProposalHandler', () => {
     expect(expectErr(await handler.handle(command))).toBe(failure);
     expect(proposalRepo.save).not.toHaveBeenCalled();
     expect(decisionRepo.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored proposal unlisted if the aggregate save fails', async () => {
+    const { handler, command, proposalRepo, decision, decisionRepo, eventBus } =
+      setup();
+    const failure = new StorageError('Cannot save decision', 'save');
+    decisionRepo.save.mockResolvedValueOnce(err(failure));
+
+    expect(expectErr(await handler.handle(command))).toBe(failure);
+    expect(proposalRepo.save).toHaveBeenCalledOnce();
+    expect(decision.proposalIds).toEqual([]);
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 

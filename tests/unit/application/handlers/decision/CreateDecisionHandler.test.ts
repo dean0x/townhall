@@ -105,6 +105,17 @@ describe('CreateDecisionHandler', () => {
     expect(decisionRepo.create).not.toHaveBeenCalled();
   });
 
+  it('returns a validation error when it cannot read the command', async () => {
+    const { handler, decisionRepo } = setup();
+    const { proxy, revoke } = Proxy.revocable(command, {});
+    revoke();
+
+    expect(expectErr(await handler.handle(proxy))).toBeInstanceOf(
+      ValidationError
+    );
+    expect(decisionRepo.create).not.toHaveBeenCalled();
+  });
+
   it('rejects a proposal minimum from an accessor without reading it', async () => {
     const { handler, decisionRepo } = setup();
     let reads = 0;
@@ -171,17 +182,24 @@ describe('CreateDecisionHandler', () => {
     });
   });
 
-  it('logs a publish failure and keeps the successful result', async () => {
-    const { handler, decisionRepo, eventBus, logger } = setup();
-    eventBus.publish.mockRejectedValueOnce(new Error('Bus unavailable'));
+  it.each([true, false])(
+    'keeps the saved result after a publish failure (logger available: %s)',
+    async (canLog) => {
+      const { handler, decisionRepo, eventBus, logger } = setup();
+      eventBus.publish.mockRejectedValueOnce(new Error('Bus unavailable'));
+      if (!canLog)
+        logger.warn.mockImplementationOnce(() => {
+          throw new Error('Log unavailable');
+        });
 
-    const { simulationId } = expectOk(await handler.handle(command));
+      const { simulationId } = expectOk(await handler.handle(command));
 
-    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
-      'Could not publish decision event',
-      { eventType: 'DecisionCreated', aggregateId: simulationId }
-    );
-    expect(decisionRepo.delete).not.toHaveBeenCalled();
-    expect(decisionRepo.clearActive).not.toHaveBeenCalled();
-  });
+      expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+        'Could not publish decision event',
+        { eventType: 'DecisionCreated', aggregateId: simulationId }
+      );
+      expect(decisionRepo.delete).not.toHaveBeenCalled();
+      expect(decisionRepo.clearActive).not.toHaveBeenCalled();
+    }
+  );
 });

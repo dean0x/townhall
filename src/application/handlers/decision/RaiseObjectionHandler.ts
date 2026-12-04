@@ -59,24 +59,23 @@ export class RaiseObjectionHandler
     if (active.isErr()) return err(active.error);
     const decision = active.value;
 
-    const created = decision
-      .resolveProposalRef(proposalRef)
-      .andThen((targetProposalId) =>
-        TimestampGenerator.fromString(this.timestampService.now()).andThen(
-          (timestamp) =>
-            Objection.create(
-              {
-                simulationId: decision.id,
-                agentId,
-                timestamp,
-                targetProposalId,
-                severity,
-                textContent,
-              },
-              this.cryptoService
-            )
-        )
-      );
+    const target = decision.resolveProposalRef(proposalRef);
+    if (target.isErr()) return err(target.error);
+    const created = TimestampGenerator.fromString(
+      this.timestampService.now()
+    ).andThen((timestamp) =>
+      Objection.create(
+        {
+          simulationId: decision.id,
+          agentId,
+          timestamp,
+          targetProposalId: target.value,
+          severity,
+          textContent,
+        },
+        this.cryptoService
+      )
+    );
     if (created.isErr()) return err(created.error);
     const objection = created.value;
 

@@ -40,7 +40,7 @@ export type DecisionEvent =
   | DecisionEventOf<'DecisionApprovalVoteCast', { agentId: AgentId }>
   | DecisionEventOf<
       'DecisionFinalized',
-      { winningProposalId: ProposalId; agentId: AgentId }
+      { winningProposalId: ProposalId | null; agentId: AgentId }
     >;
 
 /** Call only after all required saves succeed. Publication is best effort. */
@@ -52,9 +52,13 @@ export async function publishAfterSave(
   try {
     await eventBus.publish(event);
   } catch {
-    logger.warn('Could not publish decision event', {
-      eventType: event.eventType,
-      aggregateId: event.aggregateId,
-    });
+    try {
+      logger.warn('Could not publish decision event', {
+        eventType: event.eventType,
+        aggregateId: event.aggregateId,
+      });
+    } catch {
+      // The save is complete even if the warning also fails.
+    }
   }
 }

@@ -8,6 +8,7 @@ import { StorageError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import { Tokens } from '../../../shared/tokens';
 import {
+  type DecisionSimulation,
   type DecisionStatus,
   DecisionTokens,
   type IDecisionRecordRepository,
@@ -65,33 +66,12 @@ export class SubmitProposalHandler
     if (active.isErr()) return err(active.error);
     const decision = active.value;
 
-    const records = await this.proposalRepo.findByIds(decision.proposalIds);
-    if (records.isErr()) return err(records.error);
-    const existing: Pick<Proposal, 'title'>[] = [];
-    for (const id of decision.proposalIds) {
-      const proposal = records.value.get(id);
-      if (proposal === undefined) {
-        return err(
-          new StorageError('Could not read all active proposals', 'findByIds')
-        );
-      }
-      existing.push(proposal);
-    }
-
-    const fields = {
+    const created = await this.createProposal(decision, {
+      agentId,
       title,
       textContent,
       ...(category === undefined ? {} : { category }),
-    };
-    const created = this.validator
-      .validateProposal(fields, existing, decision.config)
-      .andThen(() => TimestampGenerator.fromString(this.timestampService.now()))
-      .andThen((timestamp) =>
-        Proposal.create(
-          { ...fields, simulationId: decision.id, agentId, timestamp },
-          this.cryptoService
-        )
-      );
+    });
     if (created.isErr()) return err(created.error);
     const proposal = created.value;
 
@@ -118,5 +98,33 @@ export class SubmitProposalHandler
       proposalId: proposal.id,
       status: updated.value.status,
     });
+  }
+
+  private async createProposal(
+    decision: DecisionSimulation,
+    fields: SubmitProposalCommand
+  ) {
+    const records = await this.proposalRepo.findByIds(decision.proposalIds);
+    if (records.isErr()) return err(records.error);
+    const existing: Pick<Proposal, 'title'>[] = [];
+    for (const id of decision.proposalIds) {
+      const proposal = records.value.get(id);
+      if (proposal === undefined) {
+        return err(
+          new StorageError('Could not read all active proposals', 'findByIds')
+        );
+      }
+      existing.push(proposal);
+    }
+
+    return this.validator
+      .validateProposal(fields, existing, decision.config)
+      .andThen(() => TimestampGenerator.fromString(this.timestampService.now()))
+      .andThen((timestamp) =>
+        Proposal.create(
+          { ...fields, simulationId: decision.id, timestamp },
+          this.cryptoService
+        )
+      );
   }
 }

@@ -59,24 +59,23 @@ export class SubmitEvaluationHandler
     if (active.isErr()) return err(active.error);
     const decision = active.value;
 
-    const created = decision
-      .resolveProposalRef(proposalRef)
-      .andThen((targetProposalId) =>
-        TimestampGenerator.fromString(this.timestampService.now()).andThen(
-          (timestamp) =>
-            Evaluation.create(
-              {
-                simulationId: decision.id,
-                agentId,
-                timestamp,
-                targetProposalId,
-                sentiment,
-                textContent,
-              },
-              this.cryptoService
-            )
-        )
-      );
+    const target = decision.resolveProposalRef(proposalRef);
+    if (target.isErr()) return err(target.error);
+    const created = TimestampGenerator.fromString(
+      this.timestampService.now()
+    ).andThen((timestamp) =>
+      Evaluation.create(
+        {
+          simulationId: decision.id,
+          agentId,
+          timestamp,
+          targetProposalId: target.value,
+          sentiment,
+          textContent,
+        },
+        this.cryptoService
+      )
+    );
     if (created.isErr()) return err(created.error);
     const evaluation = created.value;
 

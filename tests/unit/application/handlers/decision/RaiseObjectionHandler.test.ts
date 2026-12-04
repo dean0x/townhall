@@ -154,20 +154,20 @@ describe('RaiseObjectionHandler', () => {
     expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
-  it.each(['123456', '123456g'])(
-    'rejects the invalid proposal reference %s',
-    async (proposalRef) => {
-      const { handler, command, decisionRepo, objectionRepo, eventBus } =
-        setup();
+  it.each([
+    { proposalRef: '123456' },
+    { proposalRef: '123456g' },
+    { textContent: ' ' },
+  ])('rejects invalid objection fields %j', async (fields) => {
+    const { handler, command, decisionRepo, objectionRepo, eventBus } = setup();
 
-      expect(
-        expectErr(await handler.handle({ ...command, proposalRef }))
-      ).toBeInstanceOf(ValidationError);
-      expect(objectionRepo.save).not.toHaveBeenCalled();
-      expect(decisionRepo.save).not.toHaveBeenCalled();
-      expect(eventBus.publish).not.toHaveBeenCalled();
-    }
-  );
+    expect(
+      expectErr(await handler.handle({ ...command, ...fields }))
+    ).toBeInstanceOf(ValidationError);
+    expect(objectionRepo.save).not.toHaveBeenCalled();
+    expect(decisionRepo.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
 
   it('rejects a full proposal ID from another decision', async () => {
     const {

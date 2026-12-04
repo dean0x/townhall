@@ -135,17 +135,21 @@ describe('SubmitEvaluationHandler', () => {
     expect(evaluationRepo.save).not.toHaveBeenCalled();
   });
 
-  it.each(['123456', '123456g'])(
-    'rejects the invalid hex reference %s',
-    async (proposalRef) => {
-      const { handler, command, evaluationRepo } = setup();
+  it.each([
+    { proposalRef: '123456' },
+    { proposalRef: '123456g' },
+    { textContent: ' ' },
+  ])('rejects invalid evaluation fields %j', async (fields) => {
+    const { handler, command, evaluationRepo, decisionRepo, eventBus } =
+      setup();
 
-      expect(
-        expectErr(await handler.handle({ ...command, proposalRef }))
-      ).toBeInstanceOf(ValidationError);
-      expect(evaluationRepo.save).not.toHaveBeenCalled();
-    }
-  );
+    expect(
+      expectErr(await handler.handle({ ...command, ...fields }))
+    ).toBeInstanceOf(ValidationError);
+    expect(evaluationRepo.save).not.toHaveBeenCalled();
+    expect(decisionRepo.save).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
 
   it('rejects even a full proposal ID when the active aggregate does not list it', async () => {
     const {
