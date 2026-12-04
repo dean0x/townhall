@@ -1,4 +1,8 @@
-/** Decision aggregate, rules, and derived phase. */
+/** Decision ballot, aggregate, rules, and derived phase. */
+export {
+  ApprovalBallot,
+  type CreateApprovalBallotParams,
+} from './ApprovalBallot';
 export { type DecisionPhase, phaseOf } from './DecisionPhase';
 export {
   type CreateDecisionSimulationParams,
@@ -53,6 +57,8 @@ export {
   ObjectionIdGenerator,
   type ProposalId,
   ProposalIdGenerator,
+  type ProposalVoteResult,
   parseDecisionStatus,
+  type VotingResults,
   validateDecisionVotingRules,
 } from './value-objects';

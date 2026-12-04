@@ -16,6 +16,10 @@ import {
 import { err, ok, type Result } from '../../shared/result';
 import { hasControlChars } from '../../shared/text';
 import {
+  ApprovalBallot,
+  type CreateApprovalBallotParams,
+} from './ApprovalBallot';
+import {
   DEFAULT_DECISION_CONFIG,
   type DecisionSimulationConfig,
   MAX_DECISION_EVALUATIONS,
@@ -69,6 +73,7 @@ interface DecisionState {
   readonly evaluationIds: readonly EvaluationId[];
   readonly objections: readonly DecisionObjectionRecord[];
   readonly resolutions: readonly DecisionObjectionResolution[];
+  readonly ballots: readonly ApprovalBallot[];
   readonly winningProposalId: ProposalId | null;
   readonly decidedBy: AgentId | null;
 }
@@ -106,6 +111,7 @@ export class DecisionSimulation
     public readonly evaluationIds: readonly EvaluationId[] = EMPTY_LIST,
     public readonly objections: readonly DecisionObjectionRecord[] = EMPTY_LIST,
     public readonly resolutions: readonly DecisionObjectionResolution[] = EMPTY_LIST,
+    public readonly ballots: readonly ApprovalBallot[] = EMPTY_LIST,
     public readonly winningProposalId: ProposalId | null = null,
     public readonly decidedBy: AgentId | null = null
   ) {
@@ -317,6 +323,35 @@ export class DecisionSimulation
   }
 
   /**
+   * Record one ballot per participant during the vote.
+   * @example sim.recordBallot({ agentId, proposalIds: [proposal.id], timestamp })
+   */
+  public recordBallot(input: CreateApprovalBallotParams): UpdateResult {
+    if (this.status !== DecisionStatus.VOTING) {
+      return err(new BusinessRuleError('Ballots are allowed only in voting'));
+    }
+    return ApprovalBallot.create(input).andThen((ballot) => {
+      if (!this.participantIds.includes(ballot.agentId)) {
+        return err(new BusinessRuleError('Only a participant can vote'));
+      }
+      if (this.ballots.some(({ agentId }) => agentId === ballot.agentId)) {
+        return err(new BusinessRuleError('Agent has already voted'));
+      }
+      if (ballot.proposalIds.some((id) => !this.proposalIds.includes(id))) {
+        return err(
+          new ValidationError(
+            'Ballot proposal is not recorded in this decision',
+            'proposalIds'
+          )
+        );
+      }
+      return ok(
+        this.withChanges({ ballots: Object.freeze([...this.ballots, ballot]) })
+      );
+    });
+  }
+
+  /**
    * Close the vote with a proposal from this decision or with no winner.
    * @example sim.decide({ winningProposalId: proposal.id, decidedBy: agentId })
    */
@@ -460,6 +495,7 @@ export class DecisionSimulation
       changes.evaluationIds ?? this.evaluationIds,
       changes.objections ?? this.objections,
       changes.resolutions ?? this.resolutions,
+      changes.ballots ?? this.ballots,
       winningProposalId,
       decidedBy
     );
