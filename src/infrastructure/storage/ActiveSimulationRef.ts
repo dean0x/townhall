@@ -141,6 +141,7 @@ async function restoreHead(claim: string, head: string): Promise<void> {
   } catch (error) {
     if (!hasErrorCode(error, 'EEXIST')) throw error;
   }
+  await allowMissing(unlink(claim));
 }
 
 export const ActiveSimulationRef = Object.freeze({
@@ -208,7 +209,11 @@ export const ActiveSimulationRef = Object.freeze({
         err(storageFailure('clear', error))
       );
       const after = await check();
-      if (after.isErr()) return after;
+      if (after.isErr()) {
+        // Keep the folder check error if the restore fails.
+        await restoreHead(claim, head).catch(() => undefined);
+        return after;
+      }
       let result = claimed.map(() => undefined);
       if (claimed.isOk() && claimed.value === expectedId) {
         try {
@@ -221,7 +226,6 @@ export const ActiveSimulationRef = Object.freeze({
         if (checked.isErr()) return checked;
       }
       await restoreHead(claim, head);
-      await allowMissing(unlink(claim));
       return result;
     });
   },

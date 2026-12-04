@@ -229,6 +229,23 @@ describe('Active simulation reference', () => {
     expect(await readdir(join(basePath, 'refs'))).toEqual(['HEAD']);
   });
 
+  it('restores HEAD when the refs folder check fails during clear', async () => {
+    const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    const refs = join(basePath, 'refs');
+    expectOk(await ActiveSimulationRef.write(basePath, id, 'set'));
+    vi.mocked(fs.rename).mockImplementationOnce(async (from, to) => {
+      await actualFs.rename(from, to);
+      vi.mocked(fs.realpath).mockRejectedValueOnce(new Error('Check failed'));
+    });
+
+    const error = expectErr(await ActiveSimulationRef.clear(basePath, id));
+
+    expect(error).toBeInstanceOf(StorageError);
+    expect(error.message).toBe('The refs directory changed');
+    expect(await readdir(refs)).toEqual(['HEAD']);
+    expect(await readFile(join(refs, 'HEAD'), 'utf8')).toBe(id);
+  });
+
   it('returns a storage error and keeps HEAD if removal fails', async () => {
     const a = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
     expectOk(await ActiveSimulationRef.write(basePath, a, 'set'));
