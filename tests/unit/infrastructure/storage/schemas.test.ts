@@ -3,10 +3,7 @@
  * Tests schema validation and parsing utilities
  */
 
-import { describe, expect, it, vi } from 'vitest';
-import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
-import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { describe, expect, it } from 'vitest';
 import {
   AgentDataSchema,
   AgentIdSchema,
@@ -23,8 +20,6 @@ import {
   TimestampSchema,
 } from '../../../../src/infrastructure/storage/schemas';
 import { StorageError } from '../../../../src/shared/errors';
-import { ok } from '../../../../src/shared/result';
-import { expectOk } from '../../../helpers/result-assertions';
 
 describe('Storage Schemas', () => {
   describe('Primitive Schemas', () => {
@@ -340,27 +335,6 @@ describe('Storage Schemas', () => {
         success: true,
         data,
       });
-    });
-
-    it('rejects a decision at the debate read boundary during voting', async () => {
-      const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
-      const data = {
-        ...decision,
-        id,
-        status: 'voting',
-        createdAt: '2024-01-15T10:00:00.000Z',
-        participantIds: [],
-        ballots: [],
-        argumentIds: [],
-        votesToClose: [],
-      };
-      const storage = new ObjectStorage();
-      vi.spyOn(storage, 'retrieve').mockResolvedValue(
-        ok({ id, type: 'simulations', data, timestamp: data.createdAt })
-      );
-      const repository = new FileSimulationRepository(storage);
-
-      await expect(repository.findById(id)).resolves.toHaveProperty('error');
     });
 
     it('rejects a debate status in a decision', () => {

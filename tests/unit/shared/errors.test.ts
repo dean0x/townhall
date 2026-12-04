@@ -17,7 +17,7 @@ describe('SimulationTypeMismatchError', () => {
     expectTypeOf(error.expectedType).toEqualTypeOf<SimulationType>();
     expectTypeOf(error.actualType).toEqualTypeOf<SimulationType>();
     expect(error.message).toBe(
-      "Expected simulation type 'debate'. Found 'decision'. Run checkout."
+      'Active simulation is a decision. Run checkout.'
     );
   });
 });

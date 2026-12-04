@@ -44,7 +44,7 @@ export class SimulationTypeMismatchError extends DomainError {
     public readonly actualType: SimulationType
   ) {
     super(
-      `Expected simulation type '${expectedType}'. Found '${actualType}'. Run checkout.`,
+      `Active simulation is a ${actualType}. Run checkout.`,
       'SIMULATION_TYPE_MISMATCH'
     );
   }

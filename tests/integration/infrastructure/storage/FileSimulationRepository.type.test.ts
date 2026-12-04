@@ -1,0 +1,138 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { VoteToCloseHandler } from '../../../../src/application/handlers/VoteToCloseHandler';
+import { Agent } from '../../../../src/core/entities/Agent';
+import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
+import { StructuredLogger } from '../../../../src/infrastructure/logging/StructuredLogger';
+import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { SystemTimestampService } from '../../../../src/infrastructure/time/SystemTimestampService';
+import { SimulationTypeMismatchError } from '../../../../src/shared/errors';
+import {
+  DebateSimulation,
+  VoteCalculator,
+} from '../../../../src/simulations/debate';
+import { DEFAULT_DECISION_CONFIG } from '../../../../src/simulations/decision/DecisionSimulationConfig';
+import { DECISION_STATUSES } from '../../../../src/simulations/decision/value-objects/DecisionStatus';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
+
+const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+const agentId = expectOk(
+  AgentIdGenerator.fromString('d9428888-122b-4d77-8d4d-ea239a7e14e8')
+);
+const createdAt = '2024-01-15T10:00:00.000Z';
+const legacyDebate = {
+  id,
+  topic: 'Choose a park design',
+  createdAt,
+  status: 'voting',
+  participantIds: [agentId],
+  argumentIds: [],
+  votesToClose: [],
+};
+// Include debate fields to show that only the type distinguishes the read paths.
+const decision = {
+  ...legacyDebate,
+  type: 'decision',
+  config: DEFAULT_DECISION_CONFIG,
+  proposalIds: ['b'.repeat(64), 'c'.repeat(64)],
+  evaluationIds: [],
+  objections: [],
+  resolutions: [],
+  ballots: [],
+  winningProposalId: null,
+  decidedBy: null,
+};
+
+describe('FileSimulationRepository stored types', () => {
+  let basePath: string;
+  let storage: ObjectStorage;
+  let repository: FileSimulationRepository;
+
+  beforeEach(async () => {
+    basePath = await mkdtemp(join(tmpdir(), 'townhall-stored-type-'));
+    storage = new ObjectStorage(basePath);
+    repository = new FileSimulationRepository(storage, basePath);
+  });
+
+  afterEach(async () => {
+    await rm(basePath, { recursive: true, force: true });
+  });
+
+  it.each(DECISION_STATUSES)(
+    'rejects a decision with status %s on both debate read paths',
+    async (status) => {
+      expectOk(await storage.store('simulations', { ...decision, status }));
+      expectOk(await repository.switchActive(id));
+
+      for (const result of [
+        await repository.getActive(),
+        await repository.findById(id),
+      ]) {
+        expect(expectErr(result)).toBeInstanceOf(SimulationTypeMismatchError);
+      }
+    }
+  );
+
+  it('leaves an active decision unchanged after a debate vote command', async () => {
+    expectOk(await storage.store('simulations', decision));
+    expectOk(await repository.switchActive(id));
+    const agents = new FileAgentRepository(new StructuredLogger(), basePath);
+    const agent = expectOk(
+      Agent.create({
+        id: agentId,
+        name: 'Test agent',
+        type: 'human',
+        capabilities: ['debate'],
+        description: 'Test voter',
+        filePath: join(basePath, 'agents', `${agentId}.md`),
+      })
+    );
+    expectOk(await agents.saveToFile(agent));
+    const handler = new VoteToCloseHandler(
+      repository,
+      agents,
+      new VoteCalculator(),
+      new SystemTimestampService()
+    );
+    const recordPath = join(basePath, 'objects', 'simulations', `${id}.json`);
+    const before = await readFile(recordPath);
+
+    const result = await handler.handle({ agentId, vote: false });
+
+    expect(await readFile(recordPath)).toEqual(before);
+    expect(result.isErr()).toBe(true);
+  });
+
+  it('loads an untyped debate record from disk without a conversion step', async () => {
+    expectOk(await storage.store('simulations', legacyDebate));
+    expectOk(await repository.switchActive(id));
+
+    const simulation = expectOk(await repository.getActive());
+
+    expect(simulation).toBeInstanceOf(DebateSimulation);
+    expect(simulation).toMatchObject(legacyDebate);
+  });
+
+  it('writes the debate type to disk', async () => {
+    const simulation = expectOk(
+      DebateSimulation.create({
+        topic: 'Choose a park design',
+        createdAt,
+        cryptoService: new MockCryptoService(),
+      })
+    );
+
+    expectOk(await repository.save(simulation));
+
+    const saved = expectOk(
+      await storage.retrieve('simulations', simulation.id)
+    );
+    expect(saved.data).toHaveProperty('type', 'debate');
+  });
+});

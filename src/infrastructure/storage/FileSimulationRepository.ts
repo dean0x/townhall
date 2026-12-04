@@ -4,9 +4,8 @@
  * Rationale: Enforces single active debate constraint via filesystem
  */
 
-import { promises as fs } from 'node:fs';
-import { join } from 'node:path';
 import { inject, injectable } from 'tsyringe';
+import { SimulationTypeFactory } from '../../core/simulation/SimulationType';
 import {
   type AgentId,
   AgentIdGenerator,
@@ -19,6 +18,7 @@ import { TimestampGenerator } from '../../core/value-objects/Timestamp';
 import {
   ConflictError,
   NotFoundError,
+  SimulationTypeMismatchError,
   StorageError,
 } from '../../shared/errors';
 import { err, ok, propagateError, type Result } from '../../shared/result';
@@ -31,7 +31,7 @@ import {
   parseDebateStatus,
 } from '../../simulations/debate';
 import type { IDebateRepository } from '../../simulations/debate/repositories/IDebateRepository';
-import { hasErrorCode } from './NodeSystemError';
+import { ActiveSimulationRef } from './ActiveSimulationRef';
 import type { ObjectStorage } from './ObjectStorage';
 import {
   type DebateSimulationData,
@@ -54,7 +54,8 @@ export class FileSimulationRepository implements IDebateRepository {
   public async save(
     simulation: DebateSimulation
   ): Promise<Result<SimulationId, StorageError>> {
-    const data: Omit<DebateSimulationData, 'type'> = {
+    const data: DebateSimulationData = {
+      type: 'debate',
       id: simulation.id,
       topic: simulation.topic,
       createdAt: simulation.createdAt,
@@ -64,10 +65,7 @@ export class FileSimulationRepository implements IDebateRepository {
       votesToClose: [...simulation.votesToClose],
     };
 
-    const result = await this.storage.store(
-      'simulations',
-      data as unknown as Record<string, unknown>
-    );
+    const result = await this.storage.store('simulations', data);
     if (result.isErr()) {
       return propagateError(result);
     }
@@ -77,7 +75,12 @@ export class FileSimulationRepository implements IDebateRepository {
 
   public async findById(
     id: SimulationId
-  ): Promise<Result<DebateSimulation, NotFoundError | StorageError>> {
+  ): Promise<
+    Result<
+      DebateSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
+  > {
     const result = await this.storage.retrieve('simulations', id);
     if (result.isErr()) {
       return err(new NotFoundError('Simulation', id));
@@ -87,23 +90,16 @@ export class FileSimulationRepository implements IDebateRepository {
   }
 
   public async getActive(): Promise<
-    Result<DebateSimulation, NotFoundError | StorageError>
+    Result<
+      DebateSimulation,
+      NotFoundError | StorageError | SimulationTypeMismatchError
+    >
   > {
-    try {
-      const headPath = join(this.basePath, 'refs', 'HEAD');
-      const activeId = await fs.readFile(headPath, 'utf8');
-      return this.findById(activeId.trim() as SimulationId);
-    } catch (error) {
-      if (hasErrorCode(error, 'ENOENT')) {
-        return err(new NotFoundError('Active Simulation', 'HEAD'));
-      }
-      return err(
-        new NotFoundError(
-          'Active Simulation',
-          `HEAD: ${(error as Error).message}`
-        )
-      );
+    const ref = await ActiveSimulationRef.read(this.basePath);
+    if (ref.isErr()) {
+      return propagateError(ref);
     }
+    return this.findById(ref.value);
   }
 
   public async setActive(
@@ -129,21 +125,7 @@ export class FileSimulationRepository implements IDebateRepository {
       return err(new ConflictError('Another debate is already active'));
     }
 
-    try {
-      const refsDir = join(this.basePath, 'refs');
-      await fs.mkdir(refsDir, { recursive: true });
-
-      const headPath = join(refsDir, 'HEAD');
-      await fs.writeFile(headPath, id, 'utf8');
-      return ok(undefined);
-    } catch (error) {
-      return err(
-        new StorageError(
-          `Failed to set active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'write'
-        )
-      );
-    }
+    return ActiveSimulationRef.write(this.basePath, id, 'set');
   }
 
   public async switchActive(
@@ -159,70 +141,22 @@ export class FileSimulationRepository implements IDebateRepository {
       return err(new NotFoundError('Simulation', id));
     }
 
-    // Overwrite HEAD without checking for conflicts (this is checkout behavior)
-    try {
-      const refsDir = join(this.basePath, 'refs');
-      await fs.mkdir(refsDir, { recursive: true });
-
-      const headPath = join(refsDir, 'HEAD');
-      await fs.writeFile(headPath, id, 'utf8');
-      return ok(undefined);
-    } catch (error) {
-      return err(
-        new StorageError(
-          `Failed to switch active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'write'
-        )
-      );
-    }
+    return ActiveSimulationRef.write(this.basePath, id, 'switch');
   }
 
   public async hasActive(): Promise<Result<boolean, StorageError>> {
-    try {
-      const headPath = join(this.basePath, 'refs', 'HEAD');
-      await fs.access(headPath);
-
-      // Check if the referenced simulation still exists
-      const activeId = await fs.readFile(headPath, 'utf8');
-      const existsResult = await this.storage.exists(
-        'simulations',
-        activeId.trim()
-      );
-
-      if (existsResult.isErr()) {
-        return existsResult;
-      }
-
-      return ok(existsResult.value);
-    } catch (error) {
-      if (hasErrorCode(error, 'ENOENT')) {
+    const ref = await ActiveSimulationRef.read(this.basePath);
+    if (ref.isErr()) {
+      if (ref.error instanceof NotFoundError) {
         return ok(false);
       }
-      return err(
-        new StorageError(
-          `Failed to check active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'read'
-        )
-      );
+      return err(ref.error);
     }
+    return this.storage.exists('simulations', ref.value);
   }
 
   public async clearActive(): Promise<Result<void, StorageError>> {
-    try {
-      const headPath = join(this.basePath, 'refs', 'HEAD');
-      await fs.unlink(headPath);
-      return ok(undefined);
-    } catch (error) {
-      if (hasErrorCode(error, 'ENOENT')) {
-        return ok(undefined); // Already cleared
-      }
-      return err(
-        new StorageError(
-          `Failed to clear active simulation: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          'write'
-        )
-      );
-    }
+    return ActiveSimulationRef.clear(this.basePath);
   }
 
   public async listAll(): Promise<Result<DebateSimulation[], StorageError>> {
@@ -244,7 +178,12 @@ export class FileSimulationRepository implements IDebateRepository {
           simResult.value.data
         );
         if (deserializeResult.isErr()) {
-          return propagateError(deserializeResult);
+          const error = deserializeResult.error;
+          return err(
+            error instanceof SimulationTypeMismatchError
+              ? new StorageError('Expected debate data', 'deserialize')
+              : error
+          );
         }
         simulations.push(deserializeResult.value);
       }
@@ -280,7 +219,7 @@ export class FileSimulationRepository implements IDebateRepository {
    */
   private deserializeSimulation(
     rawData: unknown
-  ): Result<DebateSimulation, StorageError> {
+  ): Result<DebateSimulation, StorageError | SimulationTypeMismatchError> {
     // STEP 1: Schema validation with Zod (parse, don't validate)
     const parseResult = parseStorageData(
       SimulationDataSchema,
@@ -292,7 +231,12 @@ export class FileSimulationRepository implements IDebateRepository {
     }
     const data = parseResult.value;
     if (data.type !== 'debate') {
-      return err(new StorageError('Expected debate data', 'deserialize'));
+      return err(
+        new SimulationTypeMismatchError(
+          SimulationTypeFactory.DEBATE,
+          SimulationTypeFactory.create(data.type)
+        )
+      );
     }
 
     // STEP 2: Domain validation - Validate SimulationId format

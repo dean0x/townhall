@@ -9,7 +9,7 @@
 
 [ADR-001](ADR-001-simulation-type-registration.md) sets the rules for separate simulation types and a static registry. The decision type adds a second set of metadata to the registry.
 
-The debate repository uses `refs/HEAD` to identify the active simulation. `InitializeDebateHandler` saves a new debate and makes it active. The debate writer does not include a type field in stored records.
+The debate repository uses `refs/HEAD` to identify the active simulation. `InitializeDebateHandler` saves a new debate and makes it active.
 
 The application layer has folders for commands, queries, and handlers. The decision type needs a place for its use cases. The current files do not need to move.
 
@@ -49,11 +49,11 @@ container.register(Tokens.SimulationTypeRegistry.symbol, {
 
 Use one `refs/HEAD` per repository for all simulation types. Save the new simulation before you update HEAD. After the update succeeds, the new simulation becomes active. The previous simulation stays in storage.
 
-If a type-specific lookup finds a different simulation type, return `SimulationTypeMismatchError` with `expectedType` and `actualType`. `IDecisionRepository` declares this error for `findById` and `getActive`. The current file repository does not implement this type check.
+If a type-specific lookup finds a different simulation type, return `SimulationTypeMismatchError` with `expectedType` and `actualType`. Both repository interfaces declare this error for `findById` and `getActive`. The debate file repository rejects decision records.
 
 ### 3. Typed Stored Simulations
 
-Use an explicit type field in stored simulation records. This section is a placeholder. A later pull request completes it at step S35.
+Use an explicit `type` field in stored simulation records. The debate writer sets `type` to `debate`. A record with no `type` field uses the debate format.
 
 ### 4. Decision Use Cases
 
