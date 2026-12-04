@@ -1,0 +1,523 @@
+import { describe, expect, it } from 'vitest';
+import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
+import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
+import {
+  BusinessRuleError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '../../../../src/shared/errors';
+import { DecisionSimulation } from '../../../../src/simulations/decision/DecisionSimulation';
+import { DEFAULT_DECISION_CONFIG } from '../../../../src/simulations/decision/DecisionSimulationConfig';
+import {
+  Evaluation,
+  EvaluationSentiment,
+} from '../../../../src/simulations/decision/entities/Evaluation';
+import {
+  Objection,
+  ObjectionSeverity,
+} from '../../../../src/simulations/decision/entities/Objection';
+import { Proposal } from '../../../../src/simulations/decision/entities/Proposal';
+import {
+  canTransitionTo,
+  DecisionStatus,
+} from '../../../../src/simulations/decision/value-objects/DecisionStatus';
+import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
+
+const topic = 'Olympic park';
+const createdAt = expectOk(
+  TimestampGenerator.fromString('2026-12-03T18:29:00.000Z')
+);
+const cryptoService = new MockCryptoService();
+
+function agent(index: number) {
+  return expectOk(
+    AgentIdGenerator.fromString(
+      `00000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`
+    )
+  );
+}
+
+const author = agent(0);
+const reviewer = agent(1);
+
+function proposal(sim: DecisionSimulation, index = 1, agentId = author) {
+  return expectOk(
+    Proposal.create(
+      {
+        simulationId: sim.id,
+        timestamp: createdAt,
+        agentId,
+        title: `Proposal ${index}`,
+        textContent: 'Start with one site.',
+      },
+      cryptoService
+    )
+  );
+}
+
+function evaluation(target: Proposal, index = 1, agentId = reviewer) {
+  return expectOk(
+    Evaluation.create(
+      {
+        simulationId: target.simulationId,
+        timestamp: createdAt,
+        agentId,
+        targetProposalId: target.id,
+        textContent: `Assessment ${index}`,
+        sentiment: EvaluationSentiment.CRITICAL,
+      },
+      cryptoService
+    )
+  );
+}
+
+function objection(
+  target: Proposal,
+  index = 1,
+  severity = ObjectionSeverity.BLOCKING
+) {
+  return expectOk(
+    Objection.create(
+      {
+        simulationId: target.simulationId,
+        timestamp: createdAt,
+        agentId: reviewer,
+        targetProposalId: target.id,
+        textContent: `Concern ${index}`,
+        severity,
+      },
+      cryptoService
+    )
+  );
+}
+
+function withProposals(count: number, sim = create()) {
+  for (let index = 0; index < count; index++) {
+    sim = expectOk(sim.recordProposal(proposal(sim, index)));
+  }
+  return sim;
+}
+
+function create(config?: unknown) {
+  return expectOk(
+    DecisionSimulation.create({ topic, createdAt, cryptoService, config })
+  );
+}
+
+describe('DecisionSimulation.create', () => {
+  it('returns a frozen decision with a typed ID based on the trimmed topic', () => {
+    const result = DecisionSimulation.create({
+      topic: ` ${topic} `,
+      createdAt,
+      cryptoService,
+    });
+
+    expect(result.isOk()).toBe(true);
+    const sim = expectOk(result);
+    expect(sim).toMatchObject({
+      id: '961506e7ee17003114dcc67f3582557b40c2991505ecf73c89ccbca9ea242f76',
+      type: 'decision',
+      topic,
+      createdAt,
+      status: DecisionStatus.GATHERING_PROPOSALS,
+      config: DEFAULT_DECISION_CONFIG,
+      winningProposalId: null,
+      decidedBy: null,
+    });
+    expect(Object.isFrozen(sim)).toBe(true);
+  });
+
+  it.each(['a', '😀'.repeat(500)])(
+    'accepts topic length boundaries',
+    (topic) => {
+      const result = DecisionSimulation.create({
+        topic,
+        createdAt,
+        cryptoService,
+      });
+
+      expect(expectOk(result).topic).toBe(topic);
+    }
+  );
+
+  it.each(['', '  ', 'x'.repeat(501), 'a\u0000b', 'a\u0085b', '\nPark'])(
+    'rejects invalid topic %j',
+    (topic) => {
+      const result = DecisionSimulation.create({
+        topic,
+        createdAt,
+        cryptoService,
+      });
+
+      expect(expectErr(result)).toMatchObject({ field: 'topic' });
+    }
+  );
+
+  it('returns a validation error for an incomplete config', () => {
+    const result = DecisionSimulation.create({
+      topic,
+      createdAt,
+      cryptoService,
+      config: { minProposalsBeforeVoting: 1 },
+    });
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+  });
+
+  it('copies a supplied config and freezes the copy', () => {
+    const config = { ...DEFAULT_DECISION_CONFIG, minProposalsBeforeVoting: 1 };
+    const sim = create(config);
+    config.minProposalsBeforeVoting = 2;
+
+    expect(sim.config.minProposalsBeforeVoting).toBe(1);
+    expect(Object.isFrozen(sim.config)).toBe(true);
+  });
+});
+
+describe('decision actions', () => {
+  it('enters evaluation at the minimum and still accepts more proposals', () => {
+    const start = create();
+    const first = proposal(start);
+    const one = expectOk(start.recordProposal(first));
+    const two = expectOk(one.recordProposal(proposal(one, 2)));
+    const three = expectOk(two.recordProposal(proposal(two, 3)));
+
+    expect(start.proposalIds).toEqual([]);
+    expect(one.proposalIds).toEqual([first.id]);
+    expect(one.status).toBe(DecisionStatus.GATHERING_PROPOSALS);
+    expect(two.status).toBe(DecisionStatus.EVALUATING);
+    expect(three.status).toBe(DecisionStatus.EVALUATING);
+    expect(three.proposalIds).toHaveLength(3);
+    expect(three).not.toBe(two);
+    expect(Object.isFrozen(three)).toBe(true);
+    expect(Object.isFrozen(three.proposalIds)).toBe(true);
+  });
+
+  it('keeps one participant per agent and accepts evaluation and objection as first actions', () => {
+    const start = create();
+    const target = proposal(start);
+    const sim = expectOk(start.recordProposal(target));
+    const assessment = evaluation(target);
+    const evaluated = expectOk(sim.recordEvaluation(assessment));
+    const repeat = expectOk(evaluated.recordEvaluation(evaluation(target, 2)));
+    const concern = objection(target);
+    const objected = expectOk(sim.recordObjection(concern));
+
+    expect(sim.participantIds).toEqual([author]);
+    expect(repeat.participantIds).toEqual([author, reviewer]);
+    expect(evaluated.evaluationIds).toEqual([assessment.id]);
+    expect(objected.participantIds).toEqual([author, reviewer]);
+    expect(objected.objections).toEqual([
+      {
+        objectionId: concern.id,
+        proposalId: target.id,
+        agentId: reviewer,
+        severity: concern.severity,
+      },
+    ]);
+    expect(Object.isFrozen(objected.objections)).toBe(true);
+    expect(Object.isFrozen(objected.objections[0])).toBe(true);
+  });
+
+  it('can remove a participant before the vote without removing records', () => {
+    const sim = withProposals(2);
+    const next = expectOk(sim.removeParticipant(author));
+
+    expect(sim.participantIds).toEqual([author]);
+    expect(next.participantIds).toEqual([]);
+    expect(next.proposalIds).toEqual(sim.proposalIds);
+  });
+
+  it('rejects duplicate and foreign proposals and actions with an absent target', () => {
+    const start = create();
+    const target = proposal(start);
+    const sim = expectOk(start.recordProposal(target));
+    const absent = proposal(sim, 2);
+    const other = expectOk(
+      DecisionSimulation.create({
+        topic: 'Other park',
+        createdAt,
+        cryptoService,
+      })
+    );
+
+    for (const result of [
+      sim.recordProposal(target),
+      sim.recordProposal(proposal(other)),
+      sim.recordEvaluation(evaluation(absent)),
+      sim.recordObjection(objection(absent)),
+    ]) {
+      expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+    }
+    expect(sim.participantIds).toEqual([author]);
+  });
+});
+
+describe('decision transitions', () => {
+  it.each([0, 1])(
+    'rejects voting below the minimum with %i proposals',
+    (count) => {
+      const sim = withProposals(count);
+
+      expect(expectErr(sim.transitionToVoting())).toBeInstanceOf(
+        BusinessRuleError
+      );
+      expect(sim.status).toBe(DecisionStatus.GATHERING_PROPOSALS);
+    }
+  );
+
+  it('freezes the participant set and rejects further edits when voting starts', () => {
+    const evaluated = withProposals(2);
+    const voting = expectOk(evaluated.transitionToVoting());
+    const target = proposal(voting, 0);
+    const concern = objection(target);
+
+    expect(voting.status).toBe(DecisionStatus.VOTING);
+    expect(evaluated.status).toBe(DecisionStatus.EVALUATING);
+    expect(voting.participantIds).toEqual([author]);
+    expect(Object.isFrozen(voting.participantIds)).toBe(true);
+    for (const result of [
+      voting.recordProposal(proposal(voting, 2)),
+      voting.recordEvaluation(evaluation(target)),
+      voting.recordObjection(concern),
+      voting.resolveObjection(concern.id, reviewer, 'Note', createdAt),
+      voting.removeParticipant(author),
+      voting.transitionToVoting(),
+    ]) {
+      expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+    }
+  });
+
+  it.each([true, false])(
+    'applies the blocking flag %s to open objections',
+    (requireNoBlockingObjections) => {
+      const config = {
+        ...DEFAULT_DECISION_CONFIG,
+        requireNoBlockingObjections,
+      };
+      const sim = withProposals(2, create(config));
+      const concern = objection(proposal(sim, 0));
+      const objected = expectOk(sim.recordObjection(concern));
+      const result = objected.transitionToVoting();
+
+      if (requireNoBlockingObjections) {
+        expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+      } else {
+        expect(expectOk(result).status).toBe(DecisionStatus.VOTING);
+      }
+      expect(objected.status).toBe(DecisionStatus.EVALUATING);
+    }
+  );
+
+  it('can enter voting with an open objection of concern severity', () => {
+    const sim = withProposals(2);
+    const concern = objection(proposal(sim, 0), 1, ObjectionSeverity.CONCERN);
+    const objected = expectOk(sim.recordObjection(concern));
+
+    expect(expectOk(objected.transitionToVoting()).status).toBe(
+      DecisionStatus.VOTING
+    );
+  });
+
+  it('can abandon each open status but cannot abandon twice', () => {
+    const gathering = create();
+    const evaluating = withProposals(2);
+    const voting = expectOk(evaluating.transitionToVoting());
+
+    for (const sim of [gathering, evaluating, voting]) {
+      const abandoned = expectOk(sim.abandon());
+      expect(abandoned.status).toBe(DecisionStatus.ABANDONED);
+      expect(expectErr(abandoned.abandon())).toBeInstanceOf(BusinessRuleError);
+      expect(expectErr(abandoned.removeParticipant(author))).toBeInstanceOf(
+        BusinessRuleError
+      );
+    }
+  });
+
+  it('has no abandon transition from decided', () => {
+    expect(
+      canTransitionTo(DecisionStatus.DECIDED, DecisionStatus.ABANDONED)
+    ).toBe(false);
+  });
+});
+
+describe('objection resolution', () => {
+  it.each([1, 2])(
+    'lets only the author resolve once with %i proposals',
+    (count) => {
+      const sim = withProposals(count);
+      const concern = objection(proposal(sim, 0));
+      const objected = expectOk(sim.recordObjection(concern));
+      const note = 'Costs confirmed.\n\tApproved.';
+
+      expect(
+        expectErr(
+          objected.resolveObjection(concern.id, author, note, createdAt)
+        )
+      ).toBeInstanceOf(BusinessRuleError);
+      const resolved = expectOk(
+        objected.resolveObjection(concern.id, reviewer, note, createdAt)
+      );
+      expect(objected.resolutions).toEqual([]);
+      expect(resolved.resolutions).toEqual([
+        {
+          objectionId: concern.id,
+          agentId: reviewer,
+          note,
+          timestamp: createdAt,
+        },
+      ]);
+      expect(Object.isFrozen(resolved.resolutions)).toBe(true);
+      expect(Object.isFrozen(resolved.resolutions[0])).toBe(true);
+      expect(
+        expectErr(
+          resolved.resolveObjection(concern.id, reviewer, note, createdAt)
+        )
+      ).toBeInstanceOf(BusinessRuleError);
+      if (count === 2) {
+        expect(expectOk(resolved.transitionToVoting()).status).toBe(
+          DecisionStatus.VOTING
+        );
+      }
+    }
+  );
+
+  it.each(['', 'x'.repeat(1001), 'a\r', 'a\u009fb'])(
+    'rejects invalid note %j',
+    (note) => {
+      const sim = withProposals(1);
+      const concern = objection(proposal(sim, 0));
+      const objected = expectOk(sim.recordObjection(concern));
+
+      const result = objected.resolveObjection(
+        concern.id,
+        reviewer,
+        note,
+        createdAt
+      );
+
+      expect(expectErr(result)).toBeInstanceOf(ValidationError);
+      expect(objected.resolutions).toEqual([]);
+    }
+  );
+
+  it('rejects an unrecorded objection ID', () => {
+    const sim = withProposals(1);
+    const concern = objection(proposal(sim, 0));
+
+    const result = sim.resolveObjection(
+      concern.id,
+      reviewer,
+      'Note',
+      createdAt
+    );
+
+    expect(expectErr(result)).toBeInstanceOf(BusinessRuleError);
+  });
+});
+
+describe('decision record limits', () => {
+  it('rejects proposals above the configured maximum', () => {
+    const sim = withProposals(
+      2,
+      create({ ...DEFAULT_DECISION_CONFIG, maxProposals: 2 })
+    );
+    const result = sim.recordProposal(proposal(sim, 3, reviewer));
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(sim.proposalIds).toHaveLength(2);
+    expect(sim.participantIds).toEqual([author]);
+  });
+
+  it('rejects evaluation 5001', () => {
+    let sim = withProposals(1);
+    const target = proposal(sim, 0);
+    for (let index = 0; index < 5000; index++) {
+      sim = expectOk(sim.recordEvaluation(evaluation(target, index)));
+    }
+
+    const result = sim.recordEvaluation(evaluation(target, 5000, agent(2)));
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(sim.evaluationIds).toHaveLength(5000);
+    expect(sim.participantIds).toEqual([author, reviewer]);
+  });
+
+  it('rejects objection 5001', () => {
+    let sim = withProposals(1);
+    const target = proposal(sim, 0);
+    for (let index = 0; index < 5000; index++) {
+      sim = expectOk(sim.recordObjection(objection(target, index)));
+    }
+
+    const result = sim.recordObjection(objection(target, 5000));
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(sim.objections).toHaveLength(5000);
+  });
+
+  it('rejects a new participant at capacity but still accepts an existing participant', () => {
+    let sim = withProposals(1);
+    const target = proposal(sim, 0);
+    for (let index = 1; index < 500; index++) {
+      sim = expectOk(
+        sim.recordEvaluation(evaluation(target, index, agent(index)))
+      );
+    }
+
+    const over = sim.recordEvaluation(evaluation(target, 500, agent(500)));
+    const existing = sim.recordEvaluation(evaluation(target, 500, author));
+
+    expect(expectErr(over)).toBeInstanceOf(ValidationError);
+    expect(sim.participantIds).toHaveLength(500);
+    expect(sim.evaluationIds).toHaveLength(499);
+    expect(expectOk(existing).evaluationIds).toHaveLength(500);
+  });
+});
+
+describe('decision references', () => {
+  it('finds only proposals and objections in this decision', () => {
+    const sim = withProposals(1);
+    const target = proposal(sim, 0);
+    const concern = objection(target);
+    const objected = expectOk(sim.recordObjection(concern));
+
+    expect(expectOk(sim.resolveProposalRef(target.id.slice(0, 7)))).toBe(
+      target.id
+    );
+    expect(expectOk(objected.resolveObjectionRef(concern.id.slice(0, 7)))).toBe(
+      concern.id
+    );
+    expect(expectErr(create().resolveProposalRef(target.id))).toBeInstanceOf(
+      NotFoundError
+    );
+    expect(expectErr(sim.resolveObjectionRef(concern.id))).toBeInstanceOf(
+      NotFoundError
+    );
+    expect(expectErr(sim.resolveProposalRef('abc'))).toBeInstanceOf(
+      ValidationError
+    );
+  });
+
+  it('rejects an ambiguous proposal reference', () => {
+    let sim = create();
+    for (const suffix of ['a', 'b']) {
+      const target = expectOk(
+        Proposal.create(
+          {
+            ...proposal(sim),
+            title: `Proposal ${suffix}`,
+          },
+          { hash: () => `abc1234${suffix.repeat(57)}` }
+        )
+      );
+      sim = expectOk(sim.recordProposal(target));
+    }
+
+    expect(expectErr(sim.resolveProposalRef('abc1234'))).toBeInstanceOf(
+      ConflictError
+    );
+  });
+});

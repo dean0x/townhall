@@ -1,3 +1,23 @@
+/** Decision aggregate, rules, and derived phase. */
+export { type DecisionPhase, phaseOf } from './DecisionPhase';
+export {
+  type CreateDecisionSimulationParams,
+  type DecisionObjectionRecord,
+  type DecisionObjectionResolution,
+  DecisionSimulation,
+} from './DecisionSimulation';
+export {
+  DEFAULT_DECISION_CONFIG,
+  type DecisionSimulationConfig,
+  MAX_DECISION_CONTENT_LENGTH,
+  MAX_DECISION_EVALUATIONS,
+  MAX_DECISION_OBJECTIONS,
+  MAX_DECISION_PARTICIPANTS,
+  MAX_DECISION_PROPOSALS,
+  MAX_DECISION_TITLE_LENGTH,
+  validateDecisionConfig,
+} from './DecisionSimulationConfig';
+
 /** Decision entities and their input fields, action types, and enums. */
 export {
   type CreateEvaluationParams,

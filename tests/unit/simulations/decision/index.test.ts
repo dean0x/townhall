@@ -3,6 +3,16 @@ import * as decision from '../../../../src/simulations/decision';
 import * as entities from '../../../../src/simulations/decision/entities';
 
 describe('Decision module public API', () => {
+  it('exports the aggregate, config API, and phase function', () => {
+    expect(decision).toHaveProperty('DecisionSimulation', expect.any(Function));
+    expect(decision).toHaveProperty('DEFAULT_DECISION_CONFIG');
+    expect(decision).toHaveProperty(
+      'validateDecisionConfig',
+      expect.any(Function)
+    );
+    expect(decision).toHaveProperty('phaseOf', expect.any(Function));
+  });
+
   it('exports the decision tokens, ID factories, and status API', () => {
     expect(Object.keys(decision)).toEqual(
       expect.arrayContaining([

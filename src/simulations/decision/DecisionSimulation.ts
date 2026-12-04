@@ -1,0 +1,389 @@
+import type { ICryptoService } from '../../core/services/ICryptoService';
+import type { ISimulation } from '../../core/simulation/ISimulation';
+import { SimulationTypeFactory } from '../../core/simulation/SimulationType';
+import type { AgentId } from '../../core/value-objects/AgentId';
+import {
+  type SimulationId,
+  SimulationIdGenerator,
+} from '../../core/value-objects/SimulationId';
+import type { Timestamp } from '../../core/value-objects/Timestamp';
+import {
+  BusinessRuleError,
+  type ConflictError,
+  type NotFoundError,
+  ValidationError,
+} from '../../shared/errors';
+import { err, ok, type Result } from '../../shared/result';
+import { hasControlChars } from '../../shared/text';
+import {
+  DEFAULT_DECISION_CONFIG,
+  type DecisionSimulationConfig,
+  MAX_DECISION_EVALUATIONS,
+  MAX_DECISION_OBJECTIONS,
+  MAX_DECISION_PARTICIPANTS,
+  validateDecisionConfig,
+} from './DecisionSimulationConfig';
+import type { Evaluation } from './entities/Evaluation';
+import { type Objection, ObjectionSeverity } from './entities/Objection';
+import type { Proposal } from './entities/Proposal';
+import {
+  canTransitionTo,
+  DecisionStatus,
+} from './value-objects/DecisionStatus';
+import type { EvaluationId } from './value-objects/EvaluationId';
+import {
+  type ObjectionId,
+  ObjectionIdGenerator,
+} from './value-objects/ObjectionId';
+import {
+  type ProposalId,
+  ProposalIdGenerator,
+} from './value-objects/ProposalId';
+
+export interface CreateDecisionSimulationParams {
+  readonly topic: string;
+  readonly createdAt: Timestamp;
+  readonly cryptoService: Pick<ICryptoService, 'hash'>;
+  readonly config?: unknown;
+}
+
+export interface DecisionObjectionRecord {
+  readonly objectionId: ObjectionId;
+  readonly proposalId: ProposalId;
+  readonly agentId: AgentId;
+  readonly severity: ObjectionSeverity;
+}
+
+export interface DecisionObjectionResolution {
+  readonly objectionId: ObjectionId;
+  readonly agentId: AgentId;
+  readonly note: string;
+  readonly timestamp: Timestamp;
+}
+
+interface DecisionState {
+  readonly status: DecisionStatus;
+  readonly participantIds: readonly AgentId[];
+  readonly proposalIds: readonly ProposalId[];
+  readonly evaluationIds: readonly EvaluationId[];
+  readonly objections: readonly DecisionObjectionRecord[];
+  readonly resolutions: readonly DecisionObjectionResolution[];
+}
+
+const MAX_TOPIC_LENGTH = 500;
+const MAX_RESOLUTION_NOTE_LENGTH = 1000;
+const EMPTY_LIST: readonly never[] = Object.freeze([]);
+
+type UpdateResult = Result<
+  DecisionSimulation,
+  BusinessRuleError | ValidationError
+>;
+type DecisionRefError = ConflictError | NotFoundError | ValidationError;
+
+export class DecisionSimulation
+  implements ISimulation<DecisionSimulationConfig, DecisionStatus>
+{
+  public readonly type = SimulationTypeFactory.DECISION;
+  public readonly winningProposalId: ProposalId | null = null;
+  public readonly decidedBy: AgentId | null = null;
+
+  private constructor(
+    public readonly id: SimulationId,
+    public readonly topic: string,
+    public readonly createdAt: Timestamp,
+    public readonly config: DecisionSimulationConfig,
+    public readonly status: DecisionStatus = DecisionStatus.GATHERING_PROPOSALS,
+    public readonly participantIds: readonly AgentId[] = EMPTY_LIST,
+    public readonly proposalIds: readonly ProposalId[] = EMPTY_LIST,
+    public readonly evaluationIds: readonly EvaluationId[] = EMPTY_LIST,
+    public readonly objections: readonly DecisionObjectionRecord[] = EMPTY_LIST,
+    public readonly resolutions: readonly DecisionObjectionResolution[] = EMPTY_LIST
+  ) {
+    Object.freeze(this);
+  }
+
+  public static create({
+    topic: inputTopic,
+    createdAt,
+    cryptoService,
+    config: inputConfig,
+  }: CreateDecisionSimulationParams): Result<
+    DecisionSimulation,
+    ValidationError
+  > {
+    if (typeof inputTopic !== 'string' || hasControlChars(inputTopic)) {
+      return err(
+        new ValidationError(
+          'Topic must be text without control characters',
+          'topic'
+        )
+      );
+    }
+    const topic = inputTopic.trim();
+    if (
+      topic.length === 0 ||
+      topic.length > 2 * MAX_TOPIC_LENGTH ||
+      Array.from(topic).length > MAX_TOPIC_LENGTH
+    ) {
+      return err(
+        new ValidationError('Topic must have 1 to 500 characters', 'topic')
+      );
+    }
+
+    const config =
+      inputConfig === undefined
+        ? ok(DEFAULT_DECISION_CONFIG)
+        : validateDecisionConfig(inputConfig);
+    return config.andThen((validConfig) =>
+      SimulationIdGenerator.fromTypedTopicAndTimestamp(
+        SimulationTypeFactory.DECISION,
+        topic,
+        createdAt,
+        cryptoService
+      ).map((id) => new DecisionSimulation(id, topic, createdAt, validConfig))
+    );
+  }
+
+  public recordProposal(proposal: Proposal): UpdateResult {
+    return this.checkAction(proposal.simulationId).andThen(() => {
+      if (this.proposalIds.length >= this.config.maxProposals) {
+        return limitError('proposals', this.config.maxProposals);
+      }
+      if (this.proposalIds.includes(proposal.id)) {
+        return err(new BusinessRuleError('Proposal is already recorded'));
+      }
+      return this.join(proposal.agentId).map((participantIds) => {
+        const proposalIds = Object.freeze([...this.proposalIds, proposal.id]);
+        const status =
+          proposalIds.length >= this.config.minProposalsBeforeVoting
+            ? DecisionStatus.EVALUATING
+            : this.status;
+        return this.withChanges({ participantIds, proposalIds, status });
+      });
+    });
+  }
+
+  public recordEvaluation(evaluation: Evaluation): UpdateResult {
+    return this.checkAction(
+      evaluation.simulationId,
+      evaluation.targetProposalId
+    ).andThen(() => {
+      if (this.evaluationIds.length >= MAX_DECISION_EVALUATIONS) {
+        return limitError('evaluations', MAX_DECISION_EVALUATIONS);
+      }
+      if (this.evaluationIds.includes(evaluation.id)) {
+        return err(new BusinessRuleError('Evaluation is already recorded'));
+      }
+      return this.join(evaluation.agentId).map((participantIds) =>
+        this.withChanges({
+          participantIds,
+          evaluationIds: Object.freeze([...this.evaluationIds, evaluation.id]),
+        })
+      );
+    });
+  }
+
+  public recordObjection(objection: Objection): UpdateResult {
+    return this.checkAction(
+      objection.simulationId,
+      objection.targetProposalId
+    ).andThen(() => {
+      if (this.objections.length >= MAX_DECISION_OBJECTIONS) {
+        return limitError('objections', MAX_DECISION_OBJECTIONS);
+      }
+      if (
+        this.objections.some(({ objectionId }) => objectionId === objection.id)
+      ) {
+        return err(new BusinessRuleError('Objection is already recorded'));
+      }
+      return this.join(objection.agentId).map((participantIds) => {
+        const record = Object.freeze({
+          objectionId: objection.id,
+          proposalId: objection.targetProposalId,
+          agentId: objection.agentId,
+          severity: objection.severity,
+        });
+        return this.withChanges({
+          participantIds,
+          objections: Object.freeze([...this.objections, record]),
+        });
+      });
+    });
+  }
+
+  public resolveObjection(
+    objectionId: ObjectionId,
+    resolverId: AgentId,
+    note: string,
+    timestamp: Timestamp
+  ): UpdateResult {
+    return this.checkPreVote().andThen(() => {
+      const objection = this.objections.find(
+        (entry) => entry.objectionId === objectionId
+      );
+      if (objection === undefined) {
+        return err(
+          new BusinessRuleError('Objection is not recorded in this decision')
+        );
+      }
+      if (objection.agentId !== resolverId) {
+        return err(
+          new BusinessRuleError('Only the objection author can resolve it')
+        );
+      }
+      if (this.resolutions.some((entry) => entry.objectionId === objectionId)) {
+        return err(new BusinessRuleError('Objection is already resolved'));
+      }
+      if (
+        typeof note !== 'string' ||
+        note.length === 0 ||
+        note.length > 2 * MAX_RESOLUTION_NOTE_LENGTH ||
+        Array.from(note).length > MAX_RESOLUTION_NOTE_LENGTH ||
+        hasControlChars(note, { allowNewlineTab: true })
+      ) {
+        return err(
+          new ValidationError(
+            'Use 1 to 1000 characters with no controls except newline and tab',
+            'note'
+          )
+        );
+      }
+      const resolution = Object.freeze({
+        objectionId,
+        agentId: resolverId,
+        note,
+        timestamp,
+      });
+      return ok(
+        this.withChanges({
+          resolutions: Object.freeze([...this.resolutions, resolution]),
+        })
+      );
+    });
+  }
+
+  public hasOpenBlockingObjections(): boolean {
+    const resolved = new Set(
+      this.resolutions.map(({ objectionId }) => objectionId)
+    );
+    return this.objections.some(
+      ({ objectionId, severity }) =>
+        severity === ObjectionSeverity.BLOCKING && !resolved.has(objectionId)
+    );
+  }
+
+  public transitionToVoting(): Result<DecisionSimulation, BusinessRuleError> {
+    if (!canTransitionTo(this.status, DecisionStatus.VOTING)) {
+      return err(
+        new BusinessRuleError(
+          'The decision must be in evaluation before voting'
+        )
+      );
+    }
+    if (
+      this.config.requireNoBlockingObjections &&
+      this.hasOpenBlockingObjections()
+    ) {
+      return err(
+        new BusinessRuleError('Resolve blocking objections before voting')
+      );
+    }
+    return ok(this.withChanges({ status: DecisionStatus.VOTING }));
+  }
+
+  public abandon(): Result<DecisionSimulation, BusinessRuleError> {
+    if (!canTransitionTo(this.status, DecisionStatus.ABANDONED)) {
+      return err(new BusinessRuleError('The decision is already closed'));
+    }
+    return ok(this.withChanges({ status: DecisionStatus.ABANDONED }));
+  }
+
+  public removeParticipant(
+    agentId: AgentId
+  ): Result<DecisionSimulation, BusinessRuleError> {
+    return this.checkPreVote().map(() =>
+      this.withChanges({
+        participantIds: Object.freeze(
+          this.participantIds.filter((id) => id !== agentId)
+        ),
+      })
+    );
+  }
+
+  public resolveProposalRef(
+    ref: unknown
+  ): Result<ProposalId, DecisionRefError> {
+    return ProposalIdGenerator.expandShortHash(ref, this.proposalIds);
+  }
+
+  public resolveObjectionRef(
+    ref: unknown
+  ): Result<ObjectionId, DecisionRefError> {
+    return ObjectionIdGenerator.expandShortHash(
+      ref,
+      this.objections.map(({ objectionId }) => objectionId)
+    );
+  }
+
+  private checkPreVote(): Result<void, BusinessRuleError> {
+    if (
+      this.status !== DecisionStatus.GATHERING_PROPOSALS &&
+      this.status !== DecisionStatus.EVALUATING
+    ) {
+      return err(
+        new BusinessRuleError('This action is allowed only before voting')
+      );
+    }
+    return ok(undefined);
+  }
+
+  private checkAction(
+    simulationId: SimulationId,
+    target?: ProposalId
+  ): Result<void, BusinessRuleError> {
+    return this.checkPreVote().andThen(() => {
+      if (simulationId !== this.id) {
+        return err(
+          new BusinessRuleError('Action belongs to a different decision')
+        );
+      }
+      if (target !== undefined && !this.proposalIds.includes(target)) {
+        return err(
+          new BusinessRuleError(
+            'Target proposal is not recorded in this decision'
+          )
+        );
+      }
+      return ok(undefined);
+    });
+  }
+
+  private join(agentId: AgentId): Result<readonly AgentId[], ValidationError> {
+    if (this.participantIds.includes(agentId)) return ok(this.participantIds);
+    if (this.participantIds.length >= MAX_DECISION_PARTICIPANTS) {
+      return limitError('participants', MAX_DECISION_PARTICIPANTS);
+    }
+    return ok(Object.freeze([...this.participantIds, agentId]));
+  }
+
+  private withChanges(changes: Partial<DecisionState>): DecisionSimulation {
+    return new DecisionSimulation(
+      this.id,
+      this.topic,
+      this.createdAt,
+      this.config,
+      changes.status ?? this.status,
+      changes.participantIds ?? this.participantIds,
+      changes.proposalIds ?? this.proposalIds,
+      changes.evaluationIds ?? this.evaluationIds,
+      changes.objections ?? this.objections,
+      changes.resolutions ?? this.resolutions
+    );
+  }
+}
+
+function limitError(field: string, limit: number) {
+  return err(
+    new ValidationError(`Decision can have at most ${limit} ${field}`, field)
+  );
+}
