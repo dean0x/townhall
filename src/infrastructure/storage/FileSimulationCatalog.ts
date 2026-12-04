@@ -30,7 +30,7 @@ export class FileSimulationCatalog implements ISimulationCatalog {
     const listed = await this.storage.list('simulations');
     if (listed.isErr()) return err(listed.error);
 
-    const ids = listed.value;
+    const ids = listed.value.filter((id) => this.storage.validateId(id).isOk());
     const entries: SimulationCatalogEntry[] = [];
     for (
       let offset = 0;

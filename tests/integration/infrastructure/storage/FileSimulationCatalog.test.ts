@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -65,6 +65,20 @@ describe('FileSimulationCatalog', () => {
 
   it('lists summaries for both stored types', async () => {
     expect(expectOk(await catalog.listSummaries())).toEqual(
+      expect.arrayContaining([debateSummary, decisionSummary])
+    );
+  });
+
+  it('skips entries with invalid IDs', async () => {
+    await writeFile(
+      join(basePath, 'objects', 'simulations', 'not-an-id.json'),
+      '{}'
+    );
+
+    const entries = expectOk(await catalog.listSummaries());
+
+    expect(entries).toHaveLength(2);
+    expect(entries).toEqual(
       expect.arrayContaining([debateSummary, decisionSummary])
     );
   });
