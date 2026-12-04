@@ -7,21 +7,28 @@ import 'reflect-metadata';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
-import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
+import {
+  type SimulationId,
+  SimulationIdGenerator,
+} from '../../../../src/core/value-objects/SimulationId';
+import { StructuredLogger } from '../../../../src/infrastructure/logging/StructuredLogger';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import { StatusCommand } from '../../../../src/interfaces/cli/commands/StatusCommand';
+import { hasControlChars } from '../../../../src/shared/text';
 import {
   type ArgumentId,
   ArgumentIdGenerator,
   DebateSimulation,
 } from '../../../../src/simulations/debate';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
+import { expectOk } from '../../../helpers/result-assertions';
 
 // Mock logger
 const mockLogger: ILogger = {
@@ -342,6 +349,37 @@ description: Test
   });
 
   describe('Data Integrity and Validation', () => {
+    it('prints a fixed error when malformed JSON contains a control character', async () => {
+      const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      expectOk(await storage.store('simulations', { id }));
+      expectOk(await simulationRepo.switchActive(id));
+      await fs.writeFile(
+        join(testDir, 'objects', 'simulations', `${id}.json`),
+        'invalid\u0085text'
+      );
+      const command = new StatusCommand(simulationRepo, {
+        logger: new StructuredLogger(),
+        exitOnError: false,
+      }).build();
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      try {
+        await command.parseAsync([], { from: 'user' });
+
+        expect(
+          consoleError.mock.calls.some(([line]) =>
+            hasControlChars(String(line))
+          )
+        ).toBe(false);
+        expect(consoleError).toHaveBeenLastCalledWith(
+          '❌ Storage error: Simulation: Failed to parse object data'
+        );
+      } finally {
+        consoleError.mockRestore();
+      }
+    });
+
     it('should maintain data integrity across save/load cycles', async () => {
       // Create a complex simulation with arguments
       const simResult = DebateSimulation.create({

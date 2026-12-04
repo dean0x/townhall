@@ -10,6 +10,7 @@ import type {
   LogContext,
   LogLevel,
 } from '../../application/ports/ILogger';
+import { escapeControlChars } from '../../shared/text';
 
 interface LogEntry {
   readonly timestamp: string;
@@ -103,7 +104,7 @@ export class StructuredLogger implements ILogger {
       ...(Object.keys(mergedContext).length > 0 && { context: mergedContext }),
     };
 
-    const output = JSON.stringify(entry);
+    const output = escapeControlChars(JSON.stringify(entry));
 
     // Route to appropriate console method based on level
     switch (level) {

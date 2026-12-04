@@ -349,16 +349,12 @@ export class ObjectStorage {
 
       const content = await fs.readFile(filePath, 'utf8');
 
-      // SECURITY: Handle JSON.parse errors explicitly to detect corrupted/tampered files
       let obj: unknown;
       try {
         obj = JSON.parse(content);
-      } catch (parseError) {
+      } catch {
         return err(
-          new StorageError(
-            `Failed to parse object data: ${parseError instanceof Error ? parseError.message : 'Invalid JSON'}`,
-            'validation'
-          )
+          new StorageError('Failed to parse object data', 'validation')
         );
       }
 

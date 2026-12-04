@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { StructuredLogger } from '../../../../src/infrastructure/logging/StructuredLogger';
 import { StatusCommand } from '../../../../src/interfaces/cli/commands/StatusCommand';
 import {
   SimulationTypeMismatchError,
   StorageError,
 } from '../../../../src/shared/errors';
 import { err } from '../../../../src/shared/result';
+import { hasControlChars } from '../../../../src/shared/text';
 import type { IDebateRepository } from '../../../../src/simulations/debate/repositories';
 
 describe('StatusCommand', () => {
@@ -18,6 +20,10 @@ describe('StatusCommand', () => {
     {
       error: new StorageError('Cannot read HEAD', 'getActive'),
       output: '❌ Storage error: Cannot read HEAD',
+    },
+    {
+      error: new StorageError('Cannot read HEAD\nNext\u0085line', 'read'),
+      output: '❌ Storage error: Cannot read HEAD\\u000aNext\\u0085line',
     },
   ])(
     'prints $output when the active simulation lookup fails',
@@ -38,19 +44,18 @@ describe('StatusCommand', () => {
         .spyOn(console, 'error')
         .mockImplementation(() => {});
       const consoleLog = vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.spyOn(console, 'info').mockImplementation(() => {});
       const command = new StatusCommand(simulationRepo, {
-        logger: {
-          info: vi.fn(),
-          error: vi.fn(),
-          warn: vi.fn(),
-          debug: vi.fn(),
-        },
+        logger: new StructuredLogger(),
         exitOnError: false,
       }).build();
 
       await command.parseAsync([], { from: 'user' });
 
-      expect(consoleError).toHaveBeenCalledWith(output);
+      expect(
+        consoleError.mock.calls.some(([line]) => hasControlChars(String(line)))
+      ).toBe(false);
+      expect(consoleError).toHaveBeenLastCalledWith(output);
       expect(consoleLog).not.toHaveBeenCalled();
     }
   );
