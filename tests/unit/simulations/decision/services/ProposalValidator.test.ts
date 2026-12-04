@@ -144,6 +144,41 @@ describe('ProposalValidator.validateProposal', () => {
     }
   );
 
+  it.each(['maxTitleLength', 'maxContentLength', 'maxProposals'])(
+    'rejects a proposal when %s is NaN',
+    (field) => {
+      const { validator, proposal } = setup();
+      const limits = { ...config, [field]: Number.NaN };
+
+      const result = validator.validateProposal(proposal, [], limits);
+
+      expect(result).toHaveProperty('error.field', field);
+      expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    }
+  );
+
+  it.each([
+    { field: 'title', length: 201, limits: { maxTitleLength: 1_000 } },
+    {
+      field: 'textContent',
+      length: 10_001,
+      limits: { maxContentLength: 20_000 },
+    },
+  ])(
+    'keeps the fixed maximum for $field when the config allows more',
+    ({ field, length, limits }) => {
+      const { validator, proposal } = setup();
+
+      const result = validator.validateProposal(
+        { ...proposal, [field]: 'x'.repeat(length) },
+        [],
+        { ...config, ...limits }
+      );
+
+      expect(result).toHaveProperty('error.field', field);
+    }
+  );
+
   it.each([' ', 'a'.repeat(51), '\u0009Sites'])(
     'rejects invalid category %j if present',
     (category) => {

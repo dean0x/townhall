@@ -5,6 +5,7 @@ import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId'
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
 import { ValidationError } from '../../../../../src/shared/errors';
+import { normalizeDecisionText } from '../../../../../src/simulations/decision/entities/actionFields';
 import { Proposal } from '../../../../../src/simulations/decision/entities/Proposal';
 import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
 import { MockCryptoService } from '../../../../helpers/MockCryptoService';
@@ -33,6 +34,15 @@ const identity = {
   timestamp: params.timestamp,
   title: 'Pilot run',
 };
+
+describe('normalizeDecisionText', () => {
+  it('rejects a NaN limit even when the title is valid', () => {
+    const result = normalizeDecisionText(params.title, 'title', Number.NaN);
+
+    expect(result).toHaveProperty('error.field', 'title');
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+  });
+});
 
 describe('Proposal.create', () => {
   it('returns a frozen action with normalized text', () => {

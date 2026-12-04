@@ -28,6 +28,11 @@ export function normalizeDecisionText(
   field: keyof typeof maxLengths,
   limit = maxLengths[field]
 ): Result<string, ValidationError> {
+  if (!Number.isInteger(limit) || limit < 1) {
+    return err(
+      new ValidationError(`${field} limit must be a positive integer`, field)
+    );
+  }
   if (typeof value !== 'string') {
     return err(new ValidationError(`${field} must be text`, field));
   }

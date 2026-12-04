@@ -32,16 +32,29 @@ export class ProposalValidator {
     existingProposals: readonly Pick<Proposal, 'title'>[],
     config: DecisionSimulationConfig
   ): Result<void, ValidationError> {
-    if (existingProposals.length >= config.maxProposals) {
+    const { maxProposals, maxTitleLength, maxContentLength } = config;
+    for (const [field, limit] of Object.entries({
+      maxProposals,
+      maxTitleLength,
+      maxContentLength,
+    })) {
+      if (!Number.isInteger(limit) || limit < 1) {
+        return err(
+          new ValidationError(`${field} must be a positive integer`, field)
+        );
+      }
+    }
+
+    if (!(existingProposals.length < maxProposals)) {
       return err(
         new ValidationError(
-          `A decision allows at most ${config.maxProposals} proposals`,
+          `A decision allows at most ${maxProposals} proposals`,
           'maxProposals'
         )
       );
     }
 
-    return normalizeDecisionText(proposal.title, 'title', config.maxTitleLength)
+    return normalizeDecisionText(proposal.title, 'title', maxTitleLength)
       .andThen((title) => {
         const normalized = normalizeTitle(title);
         return existingProposals.some(
@@ -59,7 +72,7 @@ export class ProposalValidator {
         normalizeDecisionText(
           proposal.textContent,
           'textContent',
-          config.maxContentLength
+          maxContentLength
         )
       )
       .andThen(() =>
