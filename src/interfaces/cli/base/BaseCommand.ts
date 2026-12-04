@@ -5,10 +5,11 @@
  */
 
 import { Command } from 'commander';
+import type { ZodType } from 'zod';
 import type { ILogger } from '../../../application/ports/ILogger';
 import { type DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
-import { escapeControlChars } from '../../../shared/text';
+import { escapeControl } from '../output/escape';
 
 export interface CommandContext {
   logger: ILogger;
@@ -18,6 +19,9 @@ export interface CommandContext {
 export abstract class BaseCommand {
   protected readonly command: Command;
   protected readonly context: CommandContext;
+
+  /** Parse the positionals and options as one tuple. Use a strict options object. */
+  protected readonly optionsSchema?: ZodType;
 
   constructor(name: string, description: string, context: CommandContext) {
     this.command = new Command(name).description(description);
@@ -30,6 +34,13 @@ export abstract class BaseCommand {
   public build(): Command {
     // Setup command-specific options
     this.setupOptions(this.command);
+    if (this.optionsSchema) {
+      this.command.configureOutput({
+        // Commander adds one final line feed to each diagnostic.
+        outputError: (message, write) =>
+          write(`${escapeControl(message.slice(0, -1))}\n`),
+      });
+    }
 
     // Set up the action with proper error handling
     this.command.action(async (...args) => {
@@ -50,9 +61,9 @@ export abstract class BaseCommand {
   protected abstract setupOptions(command: Command): void;
 
   /**
-   * Template method for validating options before execution
-   * Returns Result with validated options or validation error
-   * Can be async for commands that need to resolve IDs or fetch data
+   * Validate options before execution. If a schema exists, use its parsed data.
+   * Return a Result with the validated options or a ValidationError.
+   * Use an async method if the command must resolve IDs or get data.
    */
   protected abstract validateOptions(
     options: unknown
@@ -75,18 +86,7 @@ export abstract class BaseCommand {
     ...args: unknown[]
   ): Promise<Result<void, DomainError>> {
     try {
-      // Extract options/arguments
-      // Commander passes: (arg1, arg2, ..., optionsObj, commandObj)
-      // - For command with positional arg: args[0] = arg value (string), args[1] = options {}, args[2] = Command
-      // - For command with just options: args[0] = options {}, args[1] = Command
-      // So we check if args[0] is a string (positional arg) or an object (options)
-      const options =
-        typeof args[0] === 'string'
-          ? args[0]
-          : args[args.length - 2] || args[0];
-
-      // Validate options using Result type (may be async)
-      const validationResult = await this.validateOptions(options);
+      const validationResult = await this.validateArgs(args);
       if (validationResult.isErr()) {
         return err(validationResult.error);
       }
@@ -99,10 +99,31 @@ export abstract class BaseCommand {
         error instanceof Error ? error.message : 'Unknown error occurred';
       this.context.logger.error(
         'Unexpected error in command execution',
-        error as Error
+        error instanceof Error ? error : undefined
       );
       return err(new ValidationError(errorMessage));
     }
+  }
+
+  private validateArgs(args: readonly unknown[]) {
+    if (this.optionsSchema) {
+      // The last item is the Commander object, not CLI input.
+      const parsed = this.optionsSchema.safeParse(args.slice(0, -1));
+      if (!parsed.success) {
+        const message = parsed.error.issues
+          .map(({ path, message }) =>
+            path.length > 0 ? `${path.join('.')}: ${message}` : message
+          )
+          .join('; ');
+        return err(new ValidationError(message));
+      }
+      return this.validateOptions(parsed.data);
+    }
+
+    // Keep the positional or options object for commands without a schema.
+    const options =
+      typeof args[0] === 'string' ? args[0] : args[args.length - 2] || args[0];
+    return this.validateOptions(options);
   }
 
   /**
@@ -110,7 +131,7 @@ export abstract class BaseCommand {
    */
   protected handleError(error: DomainError): void {
     const errorPrefix = '❌';
-    const message = escapeControlChars(error.message);
+    const message = escapeControl(error.message);
 
     // Log the error
     this.context.logger.error('Command failed', error);
@@ -139,9 +160,9 @@ export abstract class BaseCommand {
         console.error(`${errorPrefix} Error: ${message}`);
     }
 
-    // Exit if configured to do so (default for CLI)
+    // Let Node finish writes to stdout and stderr before it exits.
     if (this.context.exitOnError !== false) {
-      process.exit(1);
+      process.exitCode = 1;
     }
   }
 

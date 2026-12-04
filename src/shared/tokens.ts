@@ -30,6 +30,7 @@ import type {
   CreateDecisionHandler,
   FinalizeDecisionHandler,
   GetDecisionHandler,
+  GetDecisionLogHandler,
   GetProposalEvaluationsHandler,
   GetVotingStatusHandler,
   ListProposalsHandler,
@@ -152,6 +153,9 @@ const FrameworkTokens = {
     'GetCitationStatsHandler'
   ),
   DecisionGetHandler: createToken<GetDecisionHandler>('DecisionGetHandler'),
+  DecisionGetLogHandler: createToken<GetDecisionLogHandler>(
+    'DecisionGetLogHandler'
+  ),
   DecisionListProposalsHandler: createToken<ListProposalsHandler>(
     'DecisionListProposalsHandler'
   ),

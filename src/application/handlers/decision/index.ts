@@ -14,6 +14,7 @@ export {
   GetDecisionHandler,
   type GetDecisionResult,
 } from './GetDecisionHandler';
+export { GetDecisionLogHandler } from './GetDecisionLogHandler';
 export { GetProposalEvaluationsHandler } from './GetProposalEvaluationsHandler';
 export {
   GetVotingStatusHandler,

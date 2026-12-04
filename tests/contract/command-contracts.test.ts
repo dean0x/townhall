@@ -148,6 +148,7 @@ describe('Command/Query Handler Contracts', () => {
     });
 
     it.each([
+      'GetDecisionLogQuery',
       'ListProposalsQuery',
       'GetProposalEvaluationsQuery',
       'GetVotingStatusQuery',

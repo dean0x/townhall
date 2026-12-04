@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryBus } from '../../../../src/application/handlers/QueryBus';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
 import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import {
@@ -17,6 +18,7 @@ import {
 import { StructuredLogger } from '../../../../src/infrastructure/logging/StructuredLogger';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
+import { FileSimulationCatalog } from '../../../../src/infrastructure/storage/FileSimulationCatalog';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
@@ -357,10 +359,12 @@ description: Test
         join(testDir, 'objects', 'simulations', `${id}.json`),
         'invalid\u0085text'
       );
-      const command = new StatusCommand(simulationRepo, {
-        logger: new StructuredLogger(),
-        exitOnError: false,
-      }).build();
+      const command = new StatusCommand(
+        new FileSimulationCatalog(storage, testDir),
+        simulationRepo,
+        new QueryBus(),
+        { logger: new StructuredLogger(), exitOnError: false }
+      ).build();
       const consoleError = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {});

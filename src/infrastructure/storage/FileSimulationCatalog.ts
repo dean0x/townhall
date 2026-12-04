@@ -4,7 +4,7 @@ import type {
 } from '../../core/repositories/ISimulationCatalog';
 import type { SimulationSummary } from '../../core/simulation/ISimulation';
 import type { SimulationId } from '../../core/value-objects/SimulationId';
-import type { NotFoundError, StorageError } from '../../shared/errors';
+import { NotFoundError, type StorageError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import { ActiveSimulationRef } from './ActiveSimulationRef';
 import { FileDecisionRepository } from './decision/FileDecisionRepository';
@@ -42,12 +42,12 @@ export class FileSimulationCatalog implements ISimulationCatalog {
           .slice(offset, offset + SIMULATION_READ_BATCH_SIZE)
           .map(async (id) => {
             const summary = await this.findSummary(id);
-            return summary.isOk()
-              ? summary.value
-              : { id, error: summary.error };
+            if (summary.isOk()) return summary.value;
+            if (summary.error instanceof NotFoundError) return null;
+            return { id, error: summary.error };
           })
       );
-      entries.push(...batch);
+      entries.push(...batch.filter((entry) => entry !== null));
     }
     return ok(entries);
   }
@@ -89,6 +89,9 @@ export class FileSimulationCatalog implements ISimulationCatalog {
       status: simulation.status,
       createdAt: simulation.createdAt,
       participantCount: simulation.participantIds.length,
+      ...(data.type === 'debate'
+        ? { actionCount: data.argumentIds.length }
+        : {}),
     }));
   }
 }

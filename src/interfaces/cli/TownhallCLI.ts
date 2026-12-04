@@ -9,6 +9,7 @@ import { inject, injectable } from 'tsyringe';
 import type { ICommandBus } from '../../application/handlers/CommandBus';
 import type { IQueryBus } from '../../application/handlers/QueryBus';
 import type { ILogger } from '../../application/ports/ILogger';
+import type { ISimulationCatalog } from '../../core/repositories/ISimulationCatalog';
 import type { ObjectStorage as _ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
 import { DomainError, InternalError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
@@ -46,7 +47,9 @@ export class TownhallCLI {
     @inject(Tokens.ArgumentRepository.symbol)
     private readonly argumentRepository: IArgumentRepository,
     @inject(Tokens.SimulationRepository.symbol)
-    private readonly simulationRepository: IDebateRepository
+    private readonly simulationRepository: IDebateRepository,
+    @inject(Tokens.SimulationCatalog.symbol)
+    private readonly catalog: ISimulationCatalog
   ) {
     this.program = new Command();
     this.context = {
@@ -113,17 +116,20 @@ export class TownhallCLI {
     const simulateCommand = new SimulateCommand(this.commandBus, this.context);
     const checkoutCommand = new CheckoutCommand(this.commandBus, this.context);
     const statusCommand = new StatusCommand(
+      this.catalog,
       this.simulationRepository,
+      this.queryBus,
       this.context
     );
-    const listCommand = new ListCommand(
-      this.simulationRepository,
-      this.context
-    );
+    const listCommand = new ListCommand(this.catalog, this.context);
     const showCommand = new ShowCommand(this.queryBus, this.context);
     const traceCommand = new TraceCommand(this.queryBus, this.context);
     const argumentCommand = new ArgumentCommand(this.commandBus, this.context);
-    const logCommand = new LogCommand(this.queryBus, this.context);
+    const logCommand = new LogCommand(
+      this.catalog,
+      this.queryBus,
+      this.context
+    );
     const rebuttalCommand = new RebuttalCommand(
       this.commandBus,
       this.argumentRepository,
@@ -237,7 +243,8 @@ export function createCLI(
   logger: ILogger,
   storage: _ObjectStorage,
   argumentRepository: IArgumentRepository,
-  simulationRepository: IDebateRepository
+  simulationRepository: IDebateRepository,
+  catalog: ISimulationCatalog
 ): TownhallCLI {
   return new TownhallCLI(
     commandBus,
@@ -245,6 +252,7 @@ export function createCLI(
     logger,
     storage,
     argumentRepository,
-    simulationRepository
+    simulationRepository,
+    catalog
   );
 }

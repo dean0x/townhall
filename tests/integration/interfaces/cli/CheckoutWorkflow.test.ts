@@ -16,6 +16,7 @@ import type { ILogger } from '../../../../src/application/ports/ILogger';
 import type { SimulationId } from '../../../../src/core/value-objects/SimulationId';
 import { FileAgentRepository } from '../../../../src/infrastructure/storage/FileAgentRepository';
 import { FileArgumentRepository } from '../../../../src/infrastructure/storage/FileArgumentRepository';
+import { FileSimulationCatalog } from '../../../../src/infrastructure/storage/FileSimulationCatalog';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import { DebateSimulation } from '../../../../src/simulations/debate';
@@ -58,7 +59,9 @@ describe('Checkout Workflow Integration Tests', () => {
       simulationRepo,
       cryptoService
     );
-    const checkoutHandler = new CheckoutSimulationHandler(simulationRepo);
+    const checkoutHandler = new CheckoutSimulationHandler(
+      new FileSimulationCatalog(storage, testDir)
+    );
     commandBus.register('InitializeDebateCommand', initHandler);
     commandBus.register('CheckoutSimulationCommand', checkoutHandler);
   });
@@ -88,7 +91,7 @@ describe('Checkout Workflow Integration Tests', () => {
       );
 
       expect(checkoutResult.isOk()).toBe(true);
-      expect(checkoutResult.value.simulationId).toBe(simulation.id);
+      expect(checkoutResult.value.id).toBe(simulation.id);
       expect(checkoutResult.value.topic).toBe('Test Topic');
 
       // Verify HEAD file was created

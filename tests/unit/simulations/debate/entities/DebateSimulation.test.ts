@@ -62,6 +62,18 @@ describe('DebateSimulation Entity', () => {
       expect(error2.message).toBe('Topic must be between 1 and 500 characters');
     });
 
+    it('rejects a debate topic with a control character', () => {
+      const result = DebateSimulation.create({
+        cryptoService,
+        topic: 'Park\ndesign',
+        createdAt: mockTimestamp,
+      });
+
+      expect(result).toMatchObject({
+        error: { message: 'Topic must not contain control characters' },
+      });
+    });
+
     it('should generate consistent content-addressed ID', () => {
       const topic = 'Test debate topic';
       const timestamp = TimestampGenerator.fromString(

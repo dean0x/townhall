@@ -316,15 +316,24 @@ export class DecisionSimulation
    * @example sim.hasOpenBlockingObjections(proposal.id)
    */
   public hasOpenBlockingObjections(targetId?: ProposalId): boolean {
+    return this.countOpenBlockingObjections(targetId) > 0;
+  }
+
+  public countOpenBlockingObjections(targetId?: ProposalId): number {
     const resolved = new Set(
       this.resolutions.map(({ objectionId }) => objectionId)
     );
-    return this.objections.some(
-      ({ objectionId, proposalId, severity }) =>
+    let count = 0;
+    for (const { objectionId, proposalId, severity } of this.objections) {
+      if (
         (targetId === undefined || targetId === proposalId) &&
         severity === ObjectionSeverity.BLOCKING &&
         !resolved.has(objectionId)
-    );
+      ) {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   /**

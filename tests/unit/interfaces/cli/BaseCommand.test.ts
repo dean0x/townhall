@@ -12,6 +12,7 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
+import { z } from 'zod';
 import type { ILogger } from '../../../../src/application/ports/ILogger';
 import {
   BaseCommand,
@@ -52,6 +53,47 @@ class TestCommand extends BaseCommand {
   }
 }
 
+const testOptionsSchema = z.tuple([
+  z.string().trim().min(1).max(5),
+  z.string().trim().min(1),
+  z
+    .object({
+      count: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int()),
+    })
+    .strict(),
+]);
+type TestOptions = z.output<typeof testOptionsSchema>;
+
+class SchemaCommand extends BaseCommand {
+  protected readonly optionsSchema = testOptionsSchema;
+  readonly onExecute = vi.fn<(options: TestOptions) => void>();
+
+  constructor(context: CommandContext) {
+    super('schema', 'Test command with schema', context);
+  }
+
+  protected setupOptions(command: Command): void {
+    command
+      .argument('<name>')
+      .argument('<label>')
+      .option('--count <value>')
+      .option('--extra');
+  }
+
+  protected validateOptions(
+    options: TestOptions
+  ): Result<TestOptions, ValidationError> {
+    return ok(options);
+  }
+
+  protected async execute(
+    options: TestOptions
+  ): Promise<Result<void, DomainError>> {
+    this.onExecute(options);
+    return ok(undefined);
+  }
+}
+
 describe('BaseCommand', () => {
   let mockLogger: ILogger;
   let context: CommandContext;
@@ -59,6 +101,8 @@ describe('BaseCommand', () => {
   let consoleErrorSpy: MockInstance<typeof console.error>;
   let consoleLogSpy: MockInstance<typeof console.log>;
   let processExitSpy: MockInstance<typeof process.exit>;
+
+  const initialExitCode = process.exitCode;
 
   beforeEach(() => {
     mockLogger = {
@@ -83,6 +127,7 @@ describe('BaseCommand', () => {
   });
 
   afterEach(() => {
+    process.exitCode = initialExitCode;
     vi.restoreAllMocks();
   });
 
@@ -134,6 +179,38 @@ describe('BaseCommand', () => {
     });
   });
 
+  describe('options schema', () => {
+    it('passes both positionals and the parsed options to execution', async () => {
+      const command = new SchemaCommand(context);
+
+      await command
+        .build()
+        .parseAsync([' alpha ', ' beta ', '--count', '3'], { from: 'user' });
+
+      expect(command.onExecute).toHaveBeenCalledExactlyOnceWith([
+        'alpha',
+        'beta',
+        { count: 3 },
+      ]);
+    });
+
+    it.each([
+      ['an unknown option key', ['alpha', 'beta', '--count', '3', '--extra']],
+      ['a partial integer', ['alpha', 'beta', '--count', '3x']],
+      ['a value too long after trim', [' longer ', 'beta', '--count', '3']],
+    ])('reports invalid input for %s', async (_name, args) => {
+      const command = new SchemaCommand(context);
+
+      await command.build().parseAsync(args, { from: 'user' });
+
+      expect(mockLogger.error).toHaveBeenCalledExactlyOnceWith(
+        'Command failed',
+        expect.any(ValidationError)
+      );
+      expect(command.onExecute).not.toHaveBeenCalled();
+    });
+  });
+
   describe('execution', () => {
     it('should handle execution errors with proper error codes', async () => {
       testCommand.validationResult = ok({ test: 'valid' });
@@ -164,14 +241,13 @@ describe('BaseCommand', () => {
         err(new ConflictError('Decision is already closed'))
       );
 
-      await expect(
-        command.build().parseAsync([], { from: 'user' })
-      ).rejects.toThrow('process.exit called');
+      await command.build().parseAsync([], { from: 'user' });
 
       expect(consoleErrorSpy).toHaveBeenCalledExactlyOnceWith(
         '❌ Conflict: Decision is already closed'
       );
-      expect(processExitSpy).toHaveBeenCalledExactlyOnceWith(1);
+      expect(process.exitCode).toBe(1);
+      expect(processExitSpy).not.toHaveBeenCalled();
     });
 
     it('should display success messages properly', () => {
@@ -256,25 +332,14 @@ describe('BaseCommand', () => {
       });
     });
 
-    it('should exit process when exitOnError is true', () => {
-      context.exitOnError = true;
-      testCommand = new TestCommand(context);
+    it('keeps the process exit code when exitOnError is false', () => {
+      const command = new TestCommand({ ...context, exitOnError: false });
+      const exitCode = 7;
+      process.exitCode = exitCode;
 
-      const handleError = testCommand.handleError.bind(testCommand);
+      command.handleError(new ValidationError('Test error'));
 
-      expect(() => handleError(new ValidationError('Test error'))).toThrow(
-        'process.exit called'
-      );
-      expect(processExitSpy).toHaveBeenCalledWith(1);
-    });
-
-    it('should not exit process when exitOnError is false', () => {
-      context.exitOnError = false;
-      testCommand = new TestCommand(context);
-
-      const handleError = testCommand.handleError.bind(testCommand);
-
-      handleError(new ValidationError('Test error'));
+      expect(process.exitCode).toBe(exitCode);
       expect(processExitSpy).not.toHaveBeenCalled();
     });
   });

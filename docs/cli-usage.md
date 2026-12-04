@@ -347,13 +347,15 @@ Options:
 
 ### townhall log
 
-View debate history.
+View the history of the active simulation.
 
 ```bash
 townhall log [options]
 ```
 
-Options:
+For a decision, `log` shows proposals, evaluations, and objections in time order. Each record has one line and a seven-character ID.
+
+Options for debates only:
 - `--graph` - Show as relationship tree
 - `--agent <uuid>` - Filter by agent
 - `--type <type>` - Filter by argument type
@@ -362,21 +364,25 @@ Options:
 
 ### townhall checkout
 
-Switch to a different simulation.
+Switch to a different debate or decision. The details for a debate include the argument count.
+If the command cannot load the target, it does not change the active simulation.
 
 ```bash
 townhall checkout <simulation-id>
 ```
 
 Arguments:
-- `simulation-id` - ID of simulation to switch to (required)
+- `simulation-id` - Full 64-character hexadecimal ID (required)
 
 ### townhall list
 
-List stored debates. The `*` mark identifies the active debate.
-If a decision is active or the active lookup gives a storage error, the command shows a warning and omits the mark.
+List stored debates and decisions. The list shows the argument count for each debate.
+The `*` mark identifies the active simulation.
+If the active lookup gives a storage error, the command shows a warning and omits the mark.
 If HEAD is absent, the command omits the mark without a warning.
-If a record with a valid storage ID is damaged or has an unknown type, the command reports a storage error.
+If a record disappears after the folder read, the command skips it.
+If a record is damaged, the command shows the readable records and one error line for each damaged record.
+It exits with code 1.
 
 ```bash
 townhall list
@@ -384,7 +390,7 @@ townhall list
 
 ### townhall status
 
-Show current simulation status.
+Show the status of the active simulation. For a decision, show the phase, proposal count, open blockers, and ballot count.
 
 ```bash
 townhall status

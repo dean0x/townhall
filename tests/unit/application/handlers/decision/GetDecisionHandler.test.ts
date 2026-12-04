@@ -41,6 +41,8 @@ describe('GetDecisionHandler', () => {
       participantCount: 2,
       proposalCount: 2,
       evaluationCount: 0,
+      openBlockingObjectionCount: 1,
+      ballotCount: 0,
       winningProposalId: null,
     });
     expect(decisionRepo.getActive).toHaveBeenCalledExactlyOnceWith();

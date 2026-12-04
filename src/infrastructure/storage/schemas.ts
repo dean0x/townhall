@@ -160,7 +160,13 @@ export const CloseVoteDataSchema = z.object({
 const DebateSimulationDataSchema = z.object({
   type: z.literal('debate'),
   id: SimulationIdSchema,
-  topic: z.string().min(1).max(500),
+  topic: z
+    .string()
+    .min(1)
+    .max(500, { abort: true })
+    .refine((topic) => !hasControlChars(topic), {
+      message: 'Topic must not contain control characters',
+    }),
   createdAt: TimestampSchema,
   status: z.enum(['active', 'voting', 'closed']),
   participantIds: z.array(AgentIdSchema).readonly(),
