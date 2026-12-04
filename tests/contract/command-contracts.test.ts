@@ -26,7 +26,7 @@ import * as debateRegistration from '../../src/simulations/debate/register';
 import * as decisionRegistration from '../../src/simulations/decision/register';
 
 describe('Simulation type registry contract', () => {
-  beforeEach(() => container.clearInstances());
+  beforeEach(() => container.reset());
   afterEach(() => vi.restoreAllMocks());
 
   it('binds one registry with both simulation types to its token', () => {
@@ -54,6 +54,8 @@ describe('Simulation type registry contract', () => {
   ])(
     'logs the $type registration error and stops startup',
     ({ type, spyOnRegistration }) => {
+      expect(container.isRegistered(Tokens.Logger.symbol)).toBe(false);
+
       const error = new ConflictError(`Duplicate ${type} type`);
       spyOnRegistration().mockReturnValueOnce(err(error));
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
