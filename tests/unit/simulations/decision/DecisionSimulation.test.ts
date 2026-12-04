@@ -230,10 +230,18 @@ describe('DecisionSimulation.reconstitute', () => {
     ['proposals', MAX_DECISION_PROPOSALS],
     ['evaluations', MAX_DECISION_EVALUATIONS],
     ['objections', MAX_DECISION_OBJECTIONS],
+    ['resolutions', 1],
     ['participants', MAX_DECISION_PARTICIPANTS],
     ['ballots', 2],
   ])('M3: accepts %s at the cap and rejects one more', (field, cap) => {
     const sim = voting();
+    const objections = (n: number) =>
+      ids(n, ObjectionIdGenerator.fromHash).map((objectionId) => ({
+        objectionId,
+        proposalId: target.id,
+        agentId: author,
+        severity: ObjectionSeverity.CONCERN,
+      }));
     const load = (n: number) => {
       const lists = {
         proposals: () => ({
@@ -242,13 +250,14 @@ describe('DecisionSimulation.reconstitute', () => {
         evaluations: () => ({
           evaluationIds: ids(n, EvaluationIdGenerator.fromHash),
         }),
-        objections: () => ({
-          objections: ids(n, ObjectionIdGenerator.fromHash).map(
+        objections: () => ({ objections: objections(n) }),
+        resolutions: () => ({
+          objections: objections(1),
+          resolutions: ids(n, ObjectionIdGenerator.fromHash).map(
             (objectionId) => ({
               objectionId,
-              proposalId: target.id,
               agentId: author,
-              severity: ObjectionSeverity.CONCERN,
+              note: 'Resolved',
             })
           ),
         }),
@@ -261,7 +270,10 @@ describe('DecisionSimulation.reconstitute', () => {
       return DecisionSimulation.reconstitute({ ...sim, ...lists[field]() });
     };
     expectOk(load(cap));
-    expect(expectErr(load(cap + 1))).toMatchObject({ field });
+    expect(expectErr(load(cap + 1))).toMatchObject({
+      field,
+      message: `Decision can have at most ${cap} ${field}`,
+    });
   });
 
   it.each([
