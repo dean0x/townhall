@@ -61,7 +61,7 @@ describe('ListProposalsHandler', () => {
   });
 
   it.each(['wrong record', 'wrong decision'])(
-    'returns no proposals for a batch with the %s',
+    'returns a storage error for a batch with the %s',
     async (kind) => {
       const { handler, proposalRepo, first, second } = setup();
       const simulationId = expectOk(
