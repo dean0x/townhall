@@ -63,6 +63,16 @@ describe('createSimulationTypeRegistry', () => {
     expect(expectOk(registry.get(debate.type))).toEqual(debate);
   });
 
+  it('prevents changes to metadata returned by get', () => {
+    const registry = createSimulationTypeRegistry();
+    expectOk(registry.register(debate));
+    const stored = expectOk(registry.get(debate.type));
+
+    expect(Reflect.set(stored, 'name', 'Changed')).toBe(false);
+    expect(Object.isFrozen(stored.actionTypes)).toBe(true);
+    expect(expectOk(registry.get(debate.type))).toEqual(debate);
+  });
+
   it('returns a conflict without replacement when a type already exists', () => {
     const registry = createSimulationTypeRegistry();
     expectOk(registry.register(debate));
