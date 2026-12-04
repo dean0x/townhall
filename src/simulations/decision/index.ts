@@ -37,6 +37,8 @@ export {
   Proposal,
 } from './entities';
 
+export { DecisionVoteCalculator } from './services';
+
 /** Dependency injection tokens for decision simulations. */
 export { DecisionTokens } from './tokens';
 

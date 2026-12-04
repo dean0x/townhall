@@ -51,6 +51,13 @@ describe('Injection token contract', () => {
     expect(duplicates(descriptions)).toEqual([]);
   });
 
+  it('defines the decision vote calculator token', () => {
+    expect(DecisionTokens).toHaveProperty(
+      'DecisionVoteCalculator.description',
+      'DecisionVoteCalculator'
+    );
+  });
+
   it('uses flat decision tokens with a Decision prefix on keys and descriptions', () => {
     expectDecisionTokens(DecisionTokens);
   });
