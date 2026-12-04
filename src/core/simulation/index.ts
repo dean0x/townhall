@@ -28,4 +28,7 @@ export {
 } from './SimulationType';
 
 // Registry
-export { SimulationTypeRegistry } from './SimulationTypeRegistry';
+export {
+  createSimulationTypeRegistry,
+  type SimulationTypeRegistry,
+} from './SimulationTypeRegistry';

@@ -37,6 +37,11 @@ export {
   Proposal,
 } from './entities';
 
+export type {
+  IDecisionRecordRepository,
+  IDecisionRepository,
+} from './repositories';
+
 export {
   type DecisionActionRef,
   DecisionRelationshipBuilder,

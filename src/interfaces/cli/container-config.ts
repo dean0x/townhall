@@ -17,7 +17,9 @@ import {
   RelationshipBuilder,
   VoteCalculator,
 } from '../../simulations/debate';
+import { registerDebateSimulationType } from '../../simulations/debate/register';
 import { DebateTokens } from '../../simulations/debate/tokens';
+import { registerDecisionSimulationType } from '../../simulations/decision/register';
 
 /**
  * Merged tokens for CLI use - combines framework and debate tokens.
@@ -44,6 +46,7 @@ import { QueryBus } from '../../application/handlers/QueryBus';
 import { SubmitConcessionHandler } from '../../application/handlers/SubmitConcessionHandler';
 import { SubmitRebuttalHandler } from '../../application/handlers/SubmitRebuttalHandler';
 import { VoteToCloseHandler } from '../../application/handlers/VoteToCloseHandler';
+import { createSimulationTypeRegistry } from '../../core/simulation';
 import { NodeCryptoService } from '../../infrastructure/crypto/NodeCryptoService';
 import { InMemoryEventBus } from '../../infrastructure/events/InMemoryEventBus';
 import { StructuredLogger } from '../../infrastructure/logging/StructuredLogger';
@@ -57,6 +60,28 @@ import { ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
 import { SystemTimestampService } from '../../infrastructure/time/SystemTimestampService';
 
 export function configureContainer(): typeof container {
+  container.register(Tokens.Logger.symbol, {
+    useFactory: () => new StructuredLogger({ component: 'townhall-cli' }),
+  });
+
+  const registry = createSimulationTypeRegistry();
+  for (const register of [
+    registerDebateSimulationType,
+    registerDecisionSimulationType,
+  ]) {
+    const result = register(registry);
+    if (result.isErr()) {
+      resolve(Tokens.Logger).error(
+        'Simulation type registration failed',
+        result.error
+      );
+      throw result.error;
+    }
+  }
+  container.register(Tokens.SimulationTypeRegistry.symbol, {
+    useValue: registry,
+  });
+
   // Core services (no dependencies)
   container.register(Tokens.ArgumentValidator.symbol, {
     useClass: ArgumentValidator,
@@ -99,9 +124,6 @@ export function configureContainer(): typeof container {
     useClass: FileCitationRepository,
   });
   container.register(Tokens.EventBus.symbol, { useClass: InMemoryEventBus });
-  container.register(Tokens.Logger.symbol, {
-    useFactory: () => new StructuredLogger({ component: 'townhall-cli' }),
-  });
 
   // Application layer - handlers
   container.register(Tokens.InitializeRepositoryHandler.symbol, {

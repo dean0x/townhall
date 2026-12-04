@@ -1,244 +1,121 @@
-/**
- * Tests for SimulationTypeRegistry
- *
- * Tests the static registry pattern for simulation types.
- */
-
 import 'reflect-metadata';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { SimulationTypeInfo } from '../../../../src/core/simulation/ISimulationConfig';
+import { describe, expect, it } from 'vitest';
 import {
-  type SimulationType,
+  createSimulationTypeRegistry,
   SimulationTypeFactory,
-} from '../../../../src/core/simulation/SimulationType';
-import { SimulationTypeRegistry } from '../../../../src/core/simulation/SimulationTypeRegistry';
+  type SimulationTypeInfo,
+} from '../../../../src/core/simulation';
+import { isAction } from '../../../../src/core/simulation/IAction';
+import { ConflictError, ValidationError } from '../../../../src/shared/errors';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
-describe('SimulationTypeRegistry', () => {
-  // Create a mock registration for testing
-  const createMockRegistration = (
-    type: SimulationType,
-    name: string = 'Test Simulation'
-  ): SimulationTypeInfo => ({
-    type,
-    name,
-    description: `A ${name.toLowerCase()} simulation type`,
-    actionTypes: ['action1', 'action2'],
+const debate: SimulationTypeInfo = {
+  type: SimulationTypeFactory.DEBATE,
+  name: 'Debate',
+  description: 'A debate simulation type',
+  actionTypes: ['argument'],
+};
+
+const decision: SimulationTypeInfo = {
+  type: SimulationTypeFactory.DECISION,
+  name: 'Decision',
+  description: 'A decision simulation type',
+  actionTypes: ['proposal'],
+};
+
+describe('createSimulationTypeRegistry', () => {
+  it('returns a frozen registry with no reset method', () => {
+    const registry = createSimulationTypeRegistry();
+
+    expect(Object.isFrozen(registry)).toBe(true);
+    expect(registry).not.toHaveProperty('clear');
   });
 
-  beforeEach(() => {
-    // Clear registry before each test
-    SimulationTypeRegistry.clear();
+  it('keeps registrations separate between instances', () => {
+    const first = createSimulationTypeRegistry();
+    const second = createSimulationTypeRegistry();
+
+    expectOk(first.register(debate));
+    expectOk(second.register(decision));
+
+    expect(first.getAll()).toEqual([debate]);
+    expect(second.getAll()).toEqual([decision]);
   });
 
-  afterEach(() => {
-    // Clean up after tests
-    SimulationTypeRegistry.clear();
+  it('returns success and stores the type metadata', () => {
+    const registry = createSimulationTypeRegistry();
+
+    expectOk(registry.register(debate));
+
+    expect(registry.has(debate.type)).toBe(true);
+    expect(expectOk(registry.get(debate.type))).toEqual(debate);
   });
 
-  describe('register', () => {
-    it('should register a new simulation type', () => {
-      const registration = createMockRegistration(
-        SimulationTypeFactory.DEBATE,
-        'Debate'
-      );
+  it('keeps the registered metadata when the caller changes its input', () => {
+    const registry = createSimulationTypeRegistry();
+    const input = { ...debate, actionTypes: [...debate.actionTypes] };
+    expectOk(registry.register(input));
 
-      // register is void (throws on error)
-      SimulationTypeRegistry.register(registration);
+    input.type = decision.type;
+    input.actionTypes.push('proposal');
 
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
-        true
-      );
-    });
-
-    it('should throw error when registering duplicate type', () => {
-      const registration = createMockRegistration(
-        SimulationTypeFactory.DEBATE,
-        'Debate'
-      );
-
-      SimulationTypeRegistry.register(registration);
-
-      expect(() => SimulationTypeRegistry.register(registration)).toThrow(
-        'already registered'
-      );
-    });
-
-    it('should register multiple different types', () => {
-      const debateReg = createMockRegistration(
-        SimulationTypeFactory.DEBATE,
-        'Debate'
-      );
-      const decisionReg = createMockRegistration(
-        SimulationTypeFactory.DECISION,
-        'Decision'
-      );
-      const brainstormReg = createMockRegistration(
-        SimulationTypeFactory.BRAINSTORM,
-        'Brainstorm'
-      );
-
-      SimulationTypeRegistry.register(debateReg);
-      SimulationTypeRegistry.register(decisionReg);
-      SimulationTypeRegistry.register(brainstormReg);
-
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
-        true
-      );
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DECISION)).toBe(
-        true
-      );
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.BRAINSTORM)).toBe(
-        true
-      );
-    });
+    expect(registry.getTypeNames()).toEqual(['debate']);
+    expect(expectOk(registry.get(debate.type))).toEqual(debate);
   });
 
-  describe('get', () => {
-    it('should return registration for registered type', () => {
-      const registration = createMockRegistration(
-        SimulationTypeFactory.DEBATE,
-        'Debate'
-      );
-      SimulationTypeRegistry.register(registration);
+  it('prevents changes to metadata returned by get', () => {
+    const registry = createSimulationTypeRegistry();
+    expectOk(registry.register(debate));
+    const stored = expectOk(registry.get(debate.type));
 
-      const result = SimulationTypeRegistry.get(SimulationTypeFactory.DEBATE);
-
-      expect(result.isOk()).toBe(true);
-      if (result.isOk()) {
-        expect(result.value.type).toBe(SimulationTypeFactory.DEBATE);
-        expect(result.value.name).toBe('Debate');
-      }
-    });
-
-    it('should return error for unregistered type', () => {
-      const result = SimulationTypeRegistry.get(SimulationTypeFactory.DEBATE);
-
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error.message).toContain('Unknown simulation type');
-      }
-    });
+    expect(Reflect.set(stored, 'name', 'Changed')).toBe(false);
+    expect(Object.isFrozen(stored.actionTypes)).toBe(true);
+    expect(expectOk(registry.get(debate.type))).toEqual(debate);
   });
 
-  describe('has', () => {
-    it('should return true for registered type', () => {
-      const registration = createMockRegistration(
-        SimulationTypeFactory.DEBATE,
-        'Debate'
-      );
-      SimulationTypeRegistry.register(registration);
+  it('returns a conflict without replacement when a type already exists', () => {
+    const registry = createSimulationTypeRegistry();
+    expectOk(registry.register(debate));
 
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
-        true
-      );
-    });
+    const result = registry.register({ ...debate, name: 'Other debate' });
 
-    it('should return false for unregistered type', () => {
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
-        false
-      );
-    });
+    expect(expectErr(result)).toBeInstanceOf(ConflictError);
+    expect(expectOk(registry.get(debate.type))).toEqual(debate);
   });
 
-  describe('getAll', () => {
-    it('should return empty array when no types registered', () => {
-      const all = SimulationTypeRegistry.getAll();
+  it('returns a validation error for an unknown type', () => {
+    const registry = createSimulationTypeRegistry();
 
-      expect(all).toHaveLength(0);
-    });
-
-    it('should return all registered types', () => {
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
-      );
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
-      );
-
-      const all = SimulationTypeRegistry.getAll();
-
-      expect(all).toHaveLength(2);
-      expect(all.map((r) => r.type)).toContain(SimulationTypeFactory.DEBATE);
-      expect(all.map((r) => r.type)).toContain(SimulationTypeFactory.DECISION);
-    });
-
-    it('should return defensive copy (not allow mutation)', () => {
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
-      );
-
-      const all1 = SimulationTypeRegistry.getAll();
-      // Try to mutate the array - but since it's readonly, this won't compile
-      // We can still test that the array contents are preserved
-      const originalLength = all1.length;
-
-      const all2 = SimulationTypeRegistry.getAll();
-      expect(all2).toHaveLength(originalLength);
-    });
+    expect(registry.has('unknown')).toBe(false);
+    expect(expectErr(registry.get('unknown'))).toBeInstanceOf(ValidationError);
   });
 
-  describe('getTypeNames', () => {
-    it('should return empty array when no types registered', () => {
-      const names = SimulationTypeRegistry.getTypeNames();
+  it('lists no registrations in a new registry', () => {
+    const registry = createSimulationTypeRegistry();
 
-      expect(names).toHaveLength(0);
-    });
-
-    it('should return all registered type names', () => {
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
-      );
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
-      );
-
-      const names = SimulationTypeRegistry.getTypeNames();
-
-      expect(names).toHaveLength(2);
-      expect(names).toContain('debate');
-      expect(names).toContain('decision');
-    });
+    expect(registry.getAll()).toEqual([]);
+    expect(registry.getTypeNames()).toEqual([]);
+    expect(registry.count).toBe(0);
   });
 
-  describe('clear', () => {
-    it('should remove all registered types', () => {
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
-      );
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
-      );
+  it('lists and counts all registrations', () => {
+    const registry = createSimulationTypeRegistry();
+    expectOk(registry.register(debate));
+    expectOk(registry.register(decision));
 
-      expect(SimulationTypeRegistry.getAll()).toHaveLength(2);
-
-      SimulationTypeRegistry.clear();
-
-      expect(SimulationTypeRegistry.getAll()).toHaveLength(0);
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DEBATE)).toBe(
-        false
-      );
-      expect(SimulationTypeRegistry.has(SimulationTypeFactory.DECISION)).toBe(
-        false
-      );
-    });
+    expect(registry.getAll()).toEqual([debate, decision]);
+    expect(registry.getTypeNames()).toEqual(['debate', 'decision']);
+    expect(registry.count).toBe(2);
   });
 
-  describe('count', () => {
-    it('should return 0 when no types registered', () => {
-      expect(SimulationTypeRegistry.count).toBe(0);
-    });
+  it('returns a snapshot of the current registrations', () => {
+    const registry = createSimulationTypeRegistry();
+    expectOk(registry.register(debate));
+    const snapshot = registry.getAll();
 
-    it('should return correct count after registrations', () => {
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DEBATE, 'Debate')
-      );
-      expect(SimulationTypeRegistry.count).toBe(1);
+    expectOk(registry.register(decision));
 
-      SimulationTypeRegistry.register(
-        createMockRegistration(SimulationTypeFactory.DECISION, 'Decision')
-      );
-      expect(SimulationTypeRegistry.count).toBe(2);
-    });
+    expect(snapshot).toEqual([debate]);
   });
 });
 
@@ -277,9 +154,6 @@ describe('SimulationType', () => {
     });
   });
 });
-
-// Import isAction for testing
-import { isAction } from '../../../../src/core/simulation/IAction';
 
 describe('isAction', () => {
   const validAction = {

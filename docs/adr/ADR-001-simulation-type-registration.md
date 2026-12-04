@@ -22,6 +22,8 @@ The key architectural question: **How should simulation types be registered, and
 
 ### 1. Static Registry with Plugin-Ready Design
 
+This section shows the original design. See [ADR-002](ADR-002-decision-simulation-type.md) for the current registry design and the replacement for the example in Rule 3.
+
 **Choice**: Option A (Static Registry) with design patterns that enable future Option C (Hybrid/Plugin)
 
 Each simulation module registers its type at startup. The registry exposes a frozen object.

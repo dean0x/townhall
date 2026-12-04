@@ -3,6 +3,8 @@
  * All business logic errors must extend these base types
  */
 
+import type { SimulationType } from '../core/simulation/SimulationType';
+
 export abstract class DomainError extends Error {
   public override readonly name: string;
   public readonly code: string;
@@ -33,6 +35,18 @@ export class NotFoundError extends DomainError {
 export class ConflictError extends DomainError {
   constructor(message: string) {
     super(message, 'CONFLICT');
+  }
+}
+
+export class SimulationTypeMismatchError extends DomainError {
+  constructor(
+    public readonly expectedType: SimulationType,
+    public readonly actualType: SimulationType
+  ) {
+    super(
+      `Expected simulation type '${expectedType}'. Found '${actualType}'. Run checkout.`,
+      'SIMULATION_TYPE_MISMATCH'
+    );
   }
 }
 
