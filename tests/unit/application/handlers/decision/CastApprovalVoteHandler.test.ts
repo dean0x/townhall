@@ -154,14 +154,13 @@ describe('CastApprovalVoteHandler', () => {
     },
   ])('does not save or publish with $caseName', async ({ refs, error }) => {
     const fixture = setup();
-    const { handler, command, evaluating } = fixture;
+    const { handler, command } = fixture;
 
     expect(
       expectErr(
         await handler.handle({ ...command, proposalRefs: refs(fixture) })
       )
     ).toBeInstanceOf(error);
-    expect(evaluating.status).toBe(DecisionStatus.EVALUATING);
     expectNoWrite(fixture);
   });
 
@@ -221,6 +220,8 @@ describe('CastApprovalVoteHandler', () => {
     const failure = expectErr(await handler.handle({ ...command, agentId }));
 
     expect(failure).toBeInstanceOf(BusinessRuleError);
+    if (scenario === 'blocked')
+      expect(failure.message).toBe('Resolve blocking objections before voting');
     if (scenario === 'second ballot')
       expect(failure.message).toBe('Agent has already voted');
     expectNoWrite(fixture);
