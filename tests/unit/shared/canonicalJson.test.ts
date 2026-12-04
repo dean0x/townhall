@@ -27,6 +27,12 @@ describe('canonicalJson', () => {
     expect(expectOk(result)).toBe('{"1":"one","10":"ten","2":"two"}');
   });
 
+  it('sorts object keys in UTF-16 code unit order', () => {
+    const result = canonicalJson({ a: 1, B: 2, '😀': 3, '｡': 4 });
+
+    expect(expectOk(result)).toBe('{"B":2,"a":1,"😀":3,"｡":4}');
+  });
+
   it('omits undefined members without removing array positions', () => {
     const result = canonicalJson({
       a: undefined,
@@ -67,6 +73,17 @@ describe('canonicalJson', () => {
   it('rejects enumerable accessors without calling them', () => {
     const read = vi.fn(() => 'value');
     const value = Object.defineProperty({}, 'field', {
+      enumerable: true,
+      get: read,
+    });
+
+    expectValidationError(value);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('rejects an array index getter and does not call it', () => {
+    const read = vi.fn();
+    const value = Object.defineProperty([0], 0, {
       enumerable: true,
       get: read,
     });
