@@ -98,11 +98,15 @@ export class ProposalValidator {
   }
 }
 
-/** Trim, apply NFC, fold case (uppercase then lowercase), apply NFC again, and collapse whitespace. */
+/**
+ * Trim, apply NFC, fold case (lowercase, uppercase, lowercase), apply NFC again, and collapse whitespace.
+ * The Turkish dotless "ı" (U+0131) folds to "i", so a title with "ı" can match one with "I" (a known limit).
+ */
 function normalizeTitle(title: string): string {
   return title
     .trim()
     .normalize('NFC')
+    .toLowerCase()
     .toUpperCase()
     .toLowerCase()
     .normalize('NFC')

@@ -85,6 +85,18 @@ describe('ProposalValidator.validateProposal', () => {
     expect(expectErr(result).message).toContain('already recorded');
   });
 
+  it('rejects STRAẞE as a duplicate of Straße and STRASSE', () => {
+    const { validator } = setup();
+    const candidate = { title: 'STRAẞE', textContent: 'New text.' };
+
+    for (const title of ['Straße', 'STRASSE']) {
+      const result = validator.validateProposal(candidate, [{ title }], config);
+
+      expect(result.isErr(), title).toBe(true);
+      expect(expectErr(result).message).toContain('already recorded');
+    }
+  });
+
   it('accepts a title that stays distinct after case fold', () => {
     const { validator } = setup();
     const candidate = { title: 'Straßen', textContent: 'New text.' };
