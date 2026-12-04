@@ -23,6 +23,7 @@ import {
   MAX_DECISION_PARTICIPANTS,
   validateDecisionConfig,
 } from './DecisionSimulationConfig';
+import { normalizeDecisionText } from './entities/actionFields';
 import type { Evaluation } from './entities/Evaluation';
 import { type Objection, ObjectionSeverity } from './entities/Objection';
 import type { Proposal } from './entities/Proposal';
@@ -71,7 +72,6 @@ interface DecisionState {
 }
 
 const MAX_TOPIC_LENGTH = 500;
-const MAX_RESOLUTION_NOTE_LENGTH = 1000;
 const EMPTY_LIST: readonly never[] = Object.freeze([]);
 
 type UpdateResult = Result<
@@ -262,31 +262,17 @@ export class DecisionSimulation
       if (this.resolutions.some((entry) => entry.objectionId === objectionId)) {
         return err(new BusinessRuleError('Objection is already resolved'));
       }
-      if (
-        typeof note !== 'string' ||
-        note.length === 0 ||
-        note.length > 2 * MAX_RESOLUTION_NOTE_LENGTH ||
-        Array.from(note).length > MAX_RESOLUTION_NOTE_LENGTH ||
-        hasControlChars(note, { allowNewlineTab: true })
-      ) {
-        return err(
-          new ValidationError(
-            'Use 1 to 1000 characters with no controls except newline and tab',
-            'note'
-          )
-        );
-      }
-      const resolution = Object.freeze({
-        objectionId,
-        agentId: resolverId,
-        note,
-        timestamp,
-      });
-      return ok(
-        this.withChanges({
+      return normalizeDecisionText(note, 'note').map((normalizedNote) => {
+        const resolution = Object.freeze({
+          objectionId,
+          agentId: resolverId,
+          note: normalizedNote,
+          timestamp,
+        });
+        return this.withChanges({
           resolutions: Object.freeze([...this.resolutions, resolution]),
-        })
-      );
+        });
+      });
     });
   }
 
@@ -305,7 +291,8 @@ export class DecisionSimulation
   }
 
   /**
-   * Start the vote from evaluation if the config allows any open blocking objections.
+   * Start the vote from evaluation.
+   * An open blocking objection stops the vote unless the config allows it.
    * @example sim.transitionToVoting()
    */
   public transitionToVoting(): Result<DecisionSimulation, BusinessRuleError> {

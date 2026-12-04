@@ -118,7 +118,7 @@ describe('DecisionSimulation.create', () => {
     expect(result.isOk()).toBe(true);
     const sim = expectOk(result);
     expect(sim).toMatchObject({
-      id: '961506e7ee17003114dcc67f3582557b40c2991505ecf73c89ccbca9ea242f76',
+      id: '9cd775b25d68c54d597c97434f5389439e6dc3b00f32c6a2cf01c1a793c31811',
       type: 'decision',
       topic,
       createdAt,
@@ -211,6 +211,7 @@ describe('decision actions', () => {
     expect(evaluated.evaluationIds).toEqual([assessment.id]);
     expect(evaluated).not.toBe(sim);
     expect(Object.isFrozen(evaluated)).toBe(true);
+    expect(Object.isFrozen(evaluated.evaluationIds)).toBe(true);
     expect(objected).not.toBe(sim);
     expect(Object.isFrozen(objected)).toBe(true);
     expect(objected.participantIds).toEqual([author, reviewer]);
@@ -255,6 +256,7 @@ describe('decision actions', () => {
     expect(next.proposalIds).toEqual(sim.proposalIds);
     expect(next).not.toBe(sim);
     expect(Object.isFrozen(next)).toBe(true);
+    expect(Object.isFrozen(next.participantIds)).toBe(true);
   });
 
   it('rejects duplicate and foreign proposals and actions with an absent target', () => {
@@ -442,7 +444,32 @@ describe('objection resolution', () => {
     }
   );
 
-  it.each(['', 'x'.repeat(1001), 'a\r', 'a\u009fb'])(
+  const maxNote = 'x'.repeat(1000);
+  const maxEmojiNote = '😀'.repeat(1000);
+  const noteWithInnerWhitespace = 'a\nb\tc';
+
+  it.each([
+    { label: '1000 ASCII characters', note: maxNote, stored: maxNote },
+    { label: '1000 emoji', note: maxEmojiNote, stored: maxEmojiNote },
+    { label: 'outer spaces', note: `  ${maxNote}  `, stored: maxNote },
+    {
+      label: 'a newline and tab inside the note',
+      note: noteWithInnerWhitespace,
+      stored: noteWithInnerWhitespace,
+    },
+  ])('stores the expected note with $label', ({ note, stored }) => {
+    const sim = withProposals(1);
+    const concern = objection(proposal(sim, 0));
+    const objected = expectOk(sim.recordObjection(concern));
+
+    const resolved = expectOk(
+      objected.resolveObjection(concern.id, reviewer, note, createdAt)
+    );
+
+    expect(resolved.resolutions[0]?.note).toBe(stored);
+  });
+
+  it.each(['', '   ', '\n\t', 'x'.repeat(1001), 'a\r', 'a\u009fb'])(
     'rejects invalid note %j',
     (note) => {
       const sim = withProposals(1);
