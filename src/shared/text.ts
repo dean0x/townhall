@@ -1,4 +1,10 @@
-/** Detect C0, DEL, and C1 controls. Allow tab and newline only on request. */
+/**
+ * Detect C0, DEL, and C1 controls. Allow tab and newline only on request.
+ *
+ * @example
+ * hasControlChars('a\nb'); // true
+ * hasControlChars('a\nb', { allowNewlineTab: true }); // false
+ */
 export function hasControlChars(
   text: string,
   { allowNewlineTab = false }: { readonly allowNewlineTab?: boolean } = {}

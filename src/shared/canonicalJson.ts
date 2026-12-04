@@ -19,6 +19,12 @@ function sizeError(): JsonResult {
  * Return an error for unsupported values, accessors, or more than 64 levels.
  * Allow 65,536 units per input: one per member, array slot, or UTF-16 code
  * unit in a key or string. Count each occurrence of a shared value.
+ *
+ * @example
+ * const result = canonicalJson({ b: 2, a: 1 });
+ * if (result.isOk()) {
+ *   result.value; // '{"a":1,"b":2}'
+ * }
  */
 export function canonicalJson(value: unknown): JsonResult {
   let remaining = MAX_INPUT_UNITS;
