@@ -179,9 +179,12 @@ describe('FileDecisionRecordRepository', () => {
   ])('rejects $label on load', async ({ change }) => {
     expectOk(await storage.store('proposals', { ...proposal, ...change }));
 
-    expect(
-      expectErr(await repos.proposals.findById(proposal.id))
-    ).toMatchObject({ operation: 'parse' });
+    const error = expectErr(await repos.proposals.findById(proposal.id));
+    expect(error.operation).toBe('parse');
+    expect(error.message.split(': ', 2)).toEqual([
+      'Invalid proposals data',
+      ...Object.keys(change),
+    ]);
   });
 
   it('rejects a stored evaluation with an invalid sentiment', async () => {
@@ -195,6 +198,7 @@ describe('FileDecisionRecordRepository', () => {
 
     expect(expectErr(await repo.findById(evaluation.id))).toMatchObject({
       operation: 'parse',
+      message: expect.stringMatching(/^Invalid evaluations data: sentiment: /),
     });
   });
 
@@ -206,6 +210,7 @@ describe('FileDecisionRecordRepository', () => {
 
     expect(expectErr(await repo.findById(objection.id))).toMatchObject({
       operation: 'parse',
+      message: expect.stringMatching(/^Invalid objections data: severity: /),
     });
   });
 
