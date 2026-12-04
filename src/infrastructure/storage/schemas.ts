@@ -174,7 +174,7 @@ export type DebateSimulationData = z.infer<typeof DebateSimulationDataSchema>;
 const DecisionTimestampSchema = TimestampSchema.max(27);
 const DecisionRecordIdSchema = z.string().regex(CONTENT_ID_HASH_PATTERN);
 
-function decisionTextSchema(maxLength: number) {
+export function decisionTextSchema(maxLength: number) {
   return z
     .string()
     .min(1)
@@ -226,7 +226,7 @@ const DecisionResolutionDataSchema = z.object({
   timestamp: DecisionTimestampSchema,
 });
 
-const DecisionSimulationDataSchema = z
+export const DecisionSimulationDataSchema = z
   .object({
     type: z.literal('decision'),
     id: SimulationIdSchema,

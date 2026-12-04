@@ -47,7 +47,7 @@ describe('VoteToCloseHandler', () => {
       setActive: vi.fn(),
       switchActive: vi.fn(),
       hasActive: vi.fn(),
-      clearActive: vi.fn(),
+      clearActive: vi.fn<IDebateRepository['clearActive']>(),
       listAll: vi.fn(),
       exists: vi.fn(),
       delete: vi.fn(),
@@ -181,7 +181,9 @@ describe('VoteToCloseHandler', () => {
         expect(result.value.reason).toBeDefined();
         expect(result.value.reason).toContain('Debate closed with consensus');
       }
-      expect(mockSimulationRepo.clearActive).toHaveBeenCalled();
+      expect(mockSimulationRepo.clearActive).toHaveBeenCalledWith(
+        simulation.id
+      );
       expect(mockSimulationRepo.save).toHaveBeenCalled();
     });
 
@@ -427,7 +429,7 @@ describe('VoteToCloseHandler', () => {
   });
 
   describe('Repository error handling', () => {
-    it('should handle save failure', async () => {
+    it.each([false, true])('keeps HEAD on save error (%s)', async (vote) => {
       const agentId = AgentIdGenerator.generate(cryptoService);
 
       let simulation = expectOk(
@@ -438,7 +440,7 @@ describe('VoteToCloseHandler', () => {
         })
       );
 
-      simulation = simulation.addParticipant(agentId);
+      simulation = simulation.addParticipant(agentId).transitionTo('voting');
 
       const agent = Agent.create({
         id: agentId,
@@ -451,24 +453,27 @@ describe('VoteToCloseHandler', () => {
 
       const command: VoteToCloseCommand = {
         agentId,
-        vote: true,
+        vote,
       };
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
       vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(
         ok(undefined)
-      ); // Single participant reaches consensus
-      vi.mocked(mockSimulationRepo.save).mockResolvedValue(
-        err(new StorageError('Storage failed', 'write'))
       );
+      const saveError = new StorageError('Storage failed', 'write');
+      vi.mocked(mockSimulationRepo.save).mockResolvedValue(err(saveError));
 
       const result = await handler.handle(command);
 
-      expect(result.isErr()).toBe(true);
+      expect(expectErr(result)).toBe(saveError);
+      expect(mockSimulationRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ status: vote ? 'closed' : 'voting' })
+      );
+      expect(mockSimulationRepo.clearActive).not.toHaveBeenCalled();
     });
 
-    it('should handle clear active failure when closing', async () => {
+    it('returns the saved close and warning if clearActive fails', async () => {
       const agentId1 = AgentIdGenerator.generate(cryptoService);
       const agentId2 = AgentIdGenerator.generate(cryptoService);
 
@@ -505,13 +510,26 @@ describe('VoteToCloseHandler', () => {
 
       vi.mocked(mockSimulationRepo.getActive).mockResolvedValue(ok(simulation));
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockSimulationRepo.clearActive).mockResolvedValue(
-        err(new StorageError('Failed to clear active', 'write'))
+      vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(simulation.id));
+      const clearError = new StorageError('Failed to clear active', 'write');
+      const clear = vi.mocked(mockSimulationRepo.clearActive);
+      clear
+        .mockResolvedValueOnce(err(clearError))
+        .mockRejectedValueOnce(clearError);
+
+      const result = expectOk(await handler.handle(command));
+
+      expect(result).toMatchObject({
+        voteAccepted: true,
+        debateClosed: true,
+        warning: 'Debate saved, but the active reference could not be cleared',
+      });
+      expect(mockSimulationRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'closed' })
       );
-
-      const result = await handler.handle(command);
-
-      expect(result.isErr()).toBe(true);
+      expect(clear).toHaveBeenCalledWith(simulation.id);
+      expect(mockSimulationRepo.save).toHaveBeenCalledBefore(clear);
+      expect(expectOk(await handler.handle(command))).toEqual(result);
     });
   });
 });

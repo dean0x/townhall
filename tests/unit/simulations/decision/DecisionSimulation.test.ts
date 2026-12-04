@@ -7,9 +7,16 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../../../src/shared/errors';
+import { ApprovalBallot } from '../../../../src/simulations/decision/ApprovalBallot';
 import { phaseOf } from '../../../../src/simulations/decision/DecisionPhase';
 import { DecisionSimulation } from '../../../../src/simulations/decision/DecisionSimulation';
-import { DEFAULT_DECISION_CONFIG } from '../../../../src/simulations/decision/DecisionSimulationConfig';
+import {
+  DEFAULT_DECISION_CONFIG,
+  MAX_DECISION_EVALUATIONS,
+  MAX_DECISION_OBJECTIONS,
+  MAX_DECISION_PARTICIPANTS,
+  MAX_DECISION_PROPOSALS,
+} from '../../../../src/simulations/decision/DecisionSimulationConfig';
 import {
   Evaluation,
   EvaluationSentiment,
@@ -20,6 +27,9 @@ import {
 } from '../../../../src/simulations/decision/entities/Objection';
 import { Proposal } from '../../../../src/simulations/decision/entities/Proposal';
 import { DecisionStatus } from '../../../../src/simulations/decision/value-objects/DecisionStatus';
+import { EvaluationIdGenerator } from '../../../../src/simulations/decision/value-objects/EvaluationId';
+import { ObjectionIdGenerator } from '../../../../src/simulations/decision/value-objects/ObjectionId';
+import { ProposalIdGenerator } from '../../../../src/simulations/decision/value-objects/ProposalId';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
 
@@ -191,6 +201,147 @@ describe('DecisionSimulation.create', () => {
 
     expect(sim.config.minProposalsBeforeVoting).toBe(1);
     expect(Object.isFrozen(sim.config)).toBe(true);
+  });
+});
+
+describe('DecisionSimulation.reconstitute', () => {
+  const voting = () => expectOk(withProposals(2).transitionToVoting());
+  const entries = <T>(size: number, make: (index: number) => T) =>
+    Array.from({ length: size }, (_, index) => make(index));
+  const hash = (index: number) => index.toString(16).padStart(64, '0');
+  const ballot = (proposalId: Proposal['id'], agentId = author) =>
+    expectOk(
+      ApprovalBallot.create({
+        agentId,
+        proposalIds: [proposalId],
+        timestamp: createdAt,
+      })
+    );
+
+  const target = proposal(voting(), 0);
+  const ids = <T>(
+    count: number,
+    parse: (
+      hash: string
+    ) => import('../../../../src/shared/result').Result<T, ValidationError>
+  ) => entries(count, (index) => expectOk(parse(hash(index))));
+
+  it.each([
+    ['proposals', MAX_DECISION_PROPOSALS],
+    ['evaluations', MAX_DECISION_EVALUATIONS],
+    ['objections', MAX_DECISION_OBJECTIONS],
+    ['resolutions', 1],
+    ['participants', MAX_DECISION_PARTICIPANTS],
+    ['ballots', 2],
+  ])('M3: accepts %s at the cap and rejects one more', (field, cap) => {
+    const sim = voting();
+    const objections = (n: number) =>
+      ids(n, ObjectionIdGenerator.fromHash).map((objectionId) => ({
+        objectionId,
+        proposalId: target.id,
+        agentId: author,
+        severity: ObjectionSeverity.CONCERN,
+      }));
+    const load = (n: number) => {
+      const lists = {
+        proposals: () => ({
+          proposalIds: ids(n, ProposalIdGenerator.fromHash),
+        }),
+        evaluations: () => ({
+          evaluationIds: ids(n, EvaluationIdGenerator.fromHash),
+        }),
+        objections: () => ({ objections: objections(n) }),
+        resolutions: () => ({
+          objections: objections(1),
+          resolutions: ids(n, ObjectionIdGenerator.fromHash).map(
+            (objectionId) => ({
+              objectionId,
+              agentId: author,
+              note: 'Resolved',
+            })
+          ),
+        }),
+        participants: () => ({ participantIds: entries(n, agent) }),
+        ballots: () => ({
+          participantIds: [author, reviewer],
+          ballots: entries(n, (i) => ballot(target.id, agent(i))),
+        }),
+      };
+      return DecisionSimulation.reconstitute({ ...sim, ...lists[field]() });
+    };
+    expectOk(load(cap));
+    expect(expectErr(load(cap + 1))).toMatchObject({
+      field,
+      message: `Decision can have at most ${cap} ${field}`,
+    });
+  });
+
+  it.each([
+    ['duplicate ballot agents', [author, author], false],
+    ['a ballot from a non-participant', [agent(2)], false],
+    ['a ballot for an unlisted proposal', [author], true],
+  ])('M4: rejects %s', (description, voters, unlisted) => {
+    const sim = voting();
+    const target = proposal(sim, unlisted ? 3 : 0);
+    const result = DecisionSimulation.reconstitute({
+      ...sim,
+      participantIds: [author, reviewer],
+      ballots: voters.map((voter) => ballot(target.id, voter)),
+    });
+    expect(expectErr(result), description).toBeInstanceOf(ValidationError);
+  });
+
+  it('rejects invalid topic, config, phase, winner and decider fields', () => {
+    const sim = voting();
+    const voted = { ...sim, ballots: [ballot(target.id)] };
+    const decided = {
+      ...voted,
+      status: DecisionStatus.DECIDED,
+      decidedBy: author,
+    };
+    const invalid = [
+      { ...sim, topic: 'Bad\u0000topic' },
+      { ...sim, config: { ...DEFAULT_DECISION_CONFIG, maxProposals: 0 } },
+      { ...sim, proposalIds: [] },
+      { ...sim, status: DecisionStatus.GATHERING_PROPOSALS },
+      { ...voted, status: DecisionStatus.EVALUATING },
+      { ...sim, decidedBy: author },
+      { ...sim, winningProposalId: target.id },
+      { ...decided, decidedBy: null },
+      { ...decided, decidedBy: reviewer },
+      { ...decided, ballots: [] },
+      { ...decided, winningProposalId: proposal(sim, 3).id },
+    ];
+    for (const input of invalid) {
+      expect(expectErr(DecisionSimulation.reconstitute(input))).toBeInstanceOf(
+        ValidationError
+      );
+    }
+  });
+
+  it('rejects a stored ballot with repeated proposal IDs', () => {
+    const entry = { ...ballot(target.id), proposalIds: [target.id, target.id] };
+    expect(
+      expectErr(
+        DecisionSimulation.reconstitute({ ...voting(), ballots: [entry] })
+      )
+    ).toBeInstanceOf(ValidationError);
+  });
+
+  it('restores a decision with no winner and makes copies of its lists', () => {
+    const proposalIds = [target.id];
+    const ballots = [{ agentId: author, timestamp: createdAt, proposalIds }];
+    const stored = {
+      ...voting(),
+      status: DecisionStatus.DECIDED,
+      decidedBy: author,
+      ballots,
+    };
+    const loaded = expectOk(DecisionSimulation.reconstitute(stored));
+    ballots.pop();
+    proposalIds.pop();
+    expect(loaded.winningProposalId).toBeNull();
+    expect(loaded.ballots).toEqual([ballot(target.id)]);
   });
 });
 

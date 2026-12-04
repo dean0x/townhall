@@ -34,6 +34,7 @@ import type { Proposal } from './entities/Proposal';
 import {
   canTransitionTo,
   DecisionStatus,
+  isValidDecisionStatus,
 } from './value-objects/DecisionStatus';
 import type { EvaluationId } from './value-objects/EvaluationId';
 import {
@@ -66,14 +67,14 @@ export interface DecisionObjectionResolution {
   readonly timestamp: Timestamp;
 }
 
-interface DecisionState {
+interface DecisionState<TBallot = ApprovalBallot> {
   readonly status: DecisionStatus;
   readonly participantIds: readonly AgentId[];
   readonly proposalIds: readonly ProposalId[];
   readonly evaluationIds: readonly EvaluationId[];
   readonly objections: readonly DecisionObjectionRecord[];
   readonly resolutions: readonly DecisionObjectionResolution[];
-  readonly ballots: readonly ApprovalBallot[];
+  readonly ballots: readonly TBallot[];
   readonly winningProposalId: ProposalId | null;
   readonly decidedBy: AgentId | null;
 }
@@ -131,24 +132,9 @@ export class DecisionSimulation
     DecisionSimulation,
     ValidationError
   > {
-    if (typeof inputTopic !== 'string' || hasControlChars(inputTopic)) {
-      return err(
-        new ValidationError(
-          'Topic must be text without control characters',
-          'topic'
-        )
-      );
-    }
-    const topic = inputTopic.trim();
-    if (
-      topic.length === 0 ||
-      topic.length > 2 * MAX_TOPIC_LENGTH ||
-      Array.from(topic).length > MAX_TOPIC_LENGTH
-    ) {
-      return err(
-        new ValidationError('Topic must have 1 to 500 characters', 'topic')
-      );
-    }
+    const parsedTopic = parseTopic(inputTopic);
+    if (parsedTopic.isErr()) return err(parsedTopic.error);
+    const topic = parsedTopic.value;
 
     const config =
       inputConfig === undefined
@@ -162,6 +148,47 @@ export class DecisionSimulation
         cryptoService
       ).map((id) => new DecisionSimulation(id, topic, createdAt, validConfig))
     );
+  }
+
+  /** Restore a decision after the adapter parses its identity fields. */
+  public static reconstitute(
+    input: DecisionState<CreateApprovalBallotParams> & {
+      readonly id: SimulationId;
+      readonly topic: string;
+      readonly createdAt: Timestamp;
+      readonly config: unknown;
+    }
+  ): Result<DecisionSimulation, ValidationError> {
+    const topic = parseTopic(input.topic);
+    if (topic.isErr()) return err(topic.error);
+    return validateDecisionConfig(input.config).andThen((config) => {
+      const sizes = checkStoredSizes(input, config);
+      if (sizes.isErr()) return err(sizes.error);
+      const records = checkStoredRecords(input);
+      if (records.isErr()) return err(records.error);
+      const ballots = restoreBallots(input.ballots, records.value);
+      if (ballots.isErr()) return err(ballots.error);
+      const simulation = new DecisionSimulation(
+        input.id,
+        topic.value,
+        input.createdAt,
+        config,
+        input.status,
+        Object.freeze([...input.participantIds]),
+        Object.freeze([...input.proposalIds]),
+        Object.freeze([...input.evaluationIds]),
+        Object.freeze(
+          input.objections.map((entry) => Object.freeze({ ...entry }))
+        ),
+        Object.freeze(
+          input.resolutions.map((entry) => Object.freeze({ ...entry }))
+        ),
+        ballots.value,
+        input.winningProposalId,
+        input.decidedBy
+      );
+      return simulation.checkStoredPhase().map(() => simulation);
+    });
   }
 
   /**
@@ -358,6 +385,10 @@ export class DecisionSimulation
     if (!canTransitionTo(this.status, DecisionStatus.DECIDED)) {
       return err(new BusinessRuleError('Only a decision in voting can close'));
     }
+    return this.checkDecider(decidedBy);
+  }
+
+  private checkDecider(decidedBy: AgentId): Result<void, BusinessRuleError> {
     if (!this.participantIds.includes(decidedBy)) {
       return err(new BusinessRuleError('Only a participant can decide'));
     }
@@ -476,6 +507,51 @@ export class DecisionSimulation
     return ok(undefined);
   }
 
+  private checkStoredPhase(): Result<void, ValidationError> {
+    const {
+      status,
+      ballots,
+      proposalIds,
+      config,
+      decidedBy,
+      winningProposalId,
+    } = this;
+    const canEvaluate = proposalIds.length >= config.minProposalsBeforeVoting;
+    const preVote =
+      status === DecisionStatus.GATHERING_PROPOSALS ||
+      status === DecisionStatus.EVALUATING;
+    const reachedVoting =
+      status === DecisionStatus.VOTING ||
+      status === DecisionStatus.DECIDED ||
+      ballots.length > 0;
+    if (
+      !isValidDecisionStatus(status) ||
+      (status === DecisionStatus.GATHERING_PROPOSALS && canEvaluate) ||
+      (status === DecisionStatus.EVALUATING && !canEvaluate) ||
+      (preVote && ballots.length > 0) ||
+      (reachedVoting &&
+        (!canEvaluate ||
+          (config.requireNoBlockingObjections &&
+            this.hasOpenBlockingObjections())))
+    ) {
+      return invalidState('status');
+    }
+    if (status !== DecisionStatus.DECIDED) {
+      if (winningProposalId !== null) return invalidState('winningProposalId');
+      return decidedBy === null ? ok(undefined) : invalidState('decidedBy');
+    }
+    if (decidedBy === null) return invalidState('decidedBy');
+    if (
+      winningProposalId !== null &&
+      !proposalIds.includes(winningProposalId)
+    ) {
+      return invalidState('winningProposalId');
+    }
+    return this.checkDecider(decidedBy).mapErr(
+      (error) => new ValidationError(error.message, 'decidedBy')
+    );
+  }
+
   private checkAction(
     simulationId: SimulationId,
     target?: ProposalId
@@ -526,6 +602,111 @@ export class DecisionSimulation
       decidedBy
     );
   }
+}
+
+function parseTopic(input: string): Result<string, ValidationError> {
+  if (typeof input !== 'string' || hasControlChars(input)) {
+    return err(
+      new ValidationError(
+        'Topic must be text without control characters',
+        'topic'
+      )
+    );
+  }
+  const topic = input.trim();
+  const valid =
+    topic.length > 0 &&
+    topic.length <= 2 * MAX_TOPIC_LENGTH &&
+    Array.from(topic).length <= MAX_TOPIC_LENGTH;
+  return valid
+    ? ok(topic)
+    : err(new ValidationError('Topic must have 1 to 500 characters', 'topic'));
+}
+
+function checkStoredSizes(
+  input: DecisionState<CreateApprovalBallotParams>,
+  config: DecisionSimulationConfig
+): Result<void, ValidationError> {
+  const limits = {
+    proposals: [input.proposalIds.length, config.maxProposals],
+    evaluations: [input.evaluationIds.length, MAX_DECISION_EVALUATIONS],
+    objections: [input.objections.length, MAX_DECISION_OBJECTIONS],
+    resolutions: [input.resolutions.length, input.objections.length],
+    participants: [input.participantIds.length, MAX_DECISION_PARTICIPANTS],
+    ballots: [input.ballots.length, input.participantIds.length],
+  } satisfies Record<string, [number, number]>;
+  for (const [field, [size, max]] of Object.entries(limits)) {
+    if (size > max) return limitError(field, max);
+  }
+  return ok(undefined);
+}
+
+function checkStoredRecords(input: DecisionState<CreateApprovalBallotParams>) {
+  const proposals = new Set(input.proposalIds);
+  const participants = new Set(input.participantIds);
+  if (proposals.size !== input.proposalIds.length)
+    return invalidState('proposalIds');
+  if (participants.size !== input.participantIds.length)
+    return invalidState('participantIds');
+  if (
+    new Set(input.evaluationIds).size !== input.evaluationIds.length ||
+    (input.evaluationIds.length > 0 && proposals.size === 0)
+  ) {
+    return invalidState('evaluationIds');
+  }
+  const objections = new Map(
+    input.objections.map((entry) => [entry.objectionId, entry.agentId])
+  );
+  if (
+    objections.size !== input.objections.length ||
+    input.objections.some(({ proposalId }) => !proposals.has(proposalId))
+  ) {
+    return invalidState('objections');
+  }
+  const resolved = new Set<ObjectionId>();
+  for (const { objectionId, agentId, note } of input.resolutions) {
+    const normalized = normalizeDecisionText(note, 'note');
+    if (
+      resolved.has(objectionId) ||
+      objections.get(objectionId) !== agentId ||
+      normalized.isErr() ||
+      normalized.value !== note
+    ) {
+      return invalidState('resolutions');
+    }
+    resolved.add(objectionId);
+  }
+  return ok({ proposals, participants });
+}
+
+function restoreBallots(
+  entries: readonly CreateApprovalBallotParams[],
+  refs: {
+    proposals: ReadonlySet<ProposalId>;
+    participants: ReadonlySet<AgentId>;
+  }
+) {
+  const voters = new Set<AgentId>();
+  const ballots: ApprovalBallot[] = [];
+  for (const entry of entries) {
+    const parsed = ApprovalBallot.create(entry);
+    if (parsed.isErr()) return err(parsed.error);
+    const { agentId, proposalIds } = parsed.value;
+    if (
+      voters.has(agentId) ||
+      !refs.participants.has(agentId) ||
+      proposalIds.some((id) => !refs.proposals.has(id))
+    ) {
+      return invalidState('ballots');
+    }
+    voters.add(agentId);
+    ballots.push(parsed.value);
+  }
+  return ok(Object.freeze(ballots));
+}
+
+function invalidState(field: keyof DecisionState) {
+  return err(new ValidationError(`Invalid stored decision ${field}`, field));
 }
 
 function limitError(field: string, limit: number) {

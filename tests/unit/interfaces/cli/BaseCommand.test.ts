@@ -17,7 +17,11 @@ import {
   BaseCommand,
   type CommandContext,
 } from '../../../../src/interfaces/cli/base/BaseCommand';
-import { DomainError, ValidationError } from '../../../../src/shared/errors';
+import {
+  ConflictError,
+  DomainError,
+  ValidationError,
+} from '../../../../src/shared/errors';
 import { err, ok, type Result } from '../../../../src/shared/result';
 
 // Test implementation of BaseCommand
@@ -152,6 +156,22 @@ describe('BaseCommand', () => {
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         '❌ Invalid input: Execution failed'
       );
+    });
+
+    it('reports a refused decision save on stderr and exits with 1', async () => {
+      const command = new TestCommand({ ...context, exitOnError: true });
+      command.executionResult = Promise.resolve(
+        err(new ConflictError('Decision is already closed'))
+      );
+
+      await expect(
+        command.build().parseAsync([], { from: 'user' })
+      ).rejects.toThrow('process.exit called');
+
+      expect(consoleErrorSpy).toHaveBeenCalledExactlyOnceWith(
+        '❌ Conflict: Decision is already closed'
+      );
+      expect(processExitSpy).toHaveBeenCalledExactlyOnceWith(1);
     });
 
     it('should display success messages properly', () => {

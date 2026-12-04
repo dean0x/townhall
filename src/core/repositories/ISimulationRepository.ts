@@ -49,11 +49,15 @@ export interface ISimulationRepository<
   TSimulation extends ISimulation<TConfig, TStatus>,
   TConfig = unknown,
   TStatus extends string = string,
+  TSaveError extends
+    | StorageError
+    | ConflictError
+    | SimulationTypeMismatchError = StorageError,
 > {
   /**
    * Save a simulation to storage.
    */
-  save(simulation: TSimulation): Promise<Result<SimulationId, StorageError>>;
+  save(simulation: TSimulation): Promise<Result<SimulationId, TSaveError>>;
 
   /**
    * Find simulation by ID.
@@ -100,9 +104,9 @@ export interface ISimulationRepository<
   hasActive(): Promise<Result<boolean, StorageError>>;
 
   /**
-   * Clear the active simulation reference.
+   * Clear the active reference only if it names the expected simulation.
    */
-  clearActive(): Promise<Result<void, StorageError>>;
+  clearActive(expectedId: SimulationId): Promise<Result<void, StorageError>>;
 
   /**
    * List stored simulations of this repository's type.
@@ -117,5 +121,7 @@ export interface ISimulationRepository<
   /**
    * Delete a simulation (cleanup operation).
    */
-  delete(id: SimulationId): Promise<Result<void, StorageError>>;
+  delete(
+    id: SimulationId
+  ): Promise<Result<void, StorageError | SimulationTypeMismatchError>>;
 }

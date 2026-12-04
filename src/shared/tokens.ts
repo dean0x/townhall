@@ -57,6 +57,7 @@ import type { IStorageInitializer } from '../application/ports/IStorageInitializ
 // Core interfaces (framework-level, no simulation dependencies)
 import type { IAgentRepository } from '../core/repositories/IAgentRepository';
 import type { ICitationRepository } from '../core/repositories/ICitationRepository';
+import type { ISimulationCatalog } from '../core/repositories/ISimulationCatalog';
 import type { ICryptoService } from '../core/services/ICryptoService';
 import type { ITimestampService } from '../core/services/ITimestampService';
 import type { SimulationTypeRegistry } from '../core/simulation/SimulationTypeRegistry';
@@ -73,6 +74,7 @@ const FrameworkTokens = {
   // Core Repositories (shared across simulations)
   AgentRepository: createToken<IAgentRepository>('AgentRepository'),
   CitationRepository: createToken<ICitationRepository>('CitationRepository'),
+  SimulationCatalog: createToken<ISimulationCatalog>('SimulationCatalog'),
 
   // Core Services
   CryptoService: createToken<ICryptoService>('CryptoService'),

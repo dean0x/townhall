@@ -14,16 +14,23 @@ import type { InitializeDebateResult } from '../../src/application/handlers/Init
 import type { IQueryBus } from '../../src/application/handlers/QueryBus';
 import type { GetDebateHistoryQuery } from '../../src/application/queries/GetDebateHistoryQuery';
 import type { AgentId } from '../../src/core/value-objects/AgentId';
+import { AgentIdGenerator } from '../../src/core/value-objects/AgentId';
+import { SimulationIdGenerator } from '../../src/core/value-objects/SimulationId';
 import {
   configureContainer,
   Tokens,
 } from '../../src/interfaces/cli/container-config';
-import { ConflictError } from '../../src/shared/errors';
+import { ConflictError, NotFoundError } from '../../src/shared/errors';
 import { resolve } from '../../src/shared/injection';
 import { err } from '../../src/shared/result';
 import { ArgumentType } from '../../src/simulations/debate';
 import * as debateRegistration from '../../src/simulations/debate/register';
+import {
+  EvaluationSentiment,
+  ObjectionSeverity,
+} from '../../src/simulations/decision';
 import * as decisionRegistration from '../../src/simulations/decision/register';
+import { expectErr, expectOk } from '../helpers/result-assertions';
 
 describe('Simulation type registry contract', () => {
   beforeEach(() => container.reset());
@@ -96,6 +103,59 @@ describe('Command/Query Handler Contracts', () => {
     } catch {
       // Ignore errors if directory doesn't exist
     }
+  });
+
+  describe('Decision routes', () => {
+    it('creates a decision through the command bus and reads it through the query bus', async () => {
+      const topic = 'Choose a pilot project';
+      expectOk(await commandBus.execute({ topic }, 'CreateDecisionCommand'));
+      expect(
+        expectOk(await queryBus.execute({}, 'GetDecisionQuery'))
+      ).toMatchObject({ topic });
+      const catalog = resolve(Tokens.SimulationCatalog);
+      expect(expectOk(await catalog.getActiveSummary())).toMatchObject({
+        topic,
+        type: 'decision',
+      });
+    });
+
+    it.each([
+      'SubmitProposalCommand',
+      'SubmitEvaluationCommand',
+      'RaiseObjectionCommand',
+      'ResolveObjectionCommand',
+      'CastApprovalVoteCommand',
+      'FinalizeDecisionCommand',
+    ])('checks for the agent through %s', async (route) => {
+      const agentId = expectOk(
+        AgentIdGenerator.fromString('f05482e4-324d-4b50-8be3-a49f870cd968')
+      );
+      const result = await commandBus.execute(
+        {
+          agentId,
+          title: 'Pilot',
+          textContent: 'Run a pilot',
+          proposalRef: 'abc123',
+          proposalRefs: ['abc123'],
+          objectionRef: 'abc123',
+          sentiment: EvaluationSentiment.SUPPORTIVE,
+          severity: ObjectionSeverity.BLOCKING,
+          note: 'Check costs',
+        },
+        route
+      );
+      expect(expectErr(result)).toBeInstanceOf(NotFoundError);
+    });
+
+    it.each([
+      'ListProposalsQuery',
+      'GetProposalEvaluationsQuery',
+      'GetVotingStatusQuery',
+    ])('checks for an active decision through %s', async (route) => {
+      expect(expectErr(await queryBus.execute({}, route))).toBeInstanceOf(
+        NotFoundError
+      );
+    });
   });
 
   describe('InitializeDebateCommand', () => {
@@ -237,6 +297,46 @@ A test agent for contract testing.`;
   });
 
   describe('GetDebateHistoryQuery', () => {
+    it('starts on a debate-only store and reads both debate formats', async () => {
+      const storage = resolve(Tokens.ObjectStorage);
+      const legacyId = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      const currentId = expectOk(
+        SimulationIdGenerator.fromHash('b'.repeat(64))
+      );
+      const legacy = {
+        id: legacyId,
+        topic: 'Choose a park design',
+        createdAt: '2024-01-15T10:00:00.000Z',
+        status: 'active',
+        participantIds: [],
+        argumentIds: [],
+        votesToClose: [],
+      };
+      expectOk(await storage.store('simulations', legacy));
+      expectOk(
+        await storage.store('simulations', {
+          ...legacy,
+          id: currentId,
+          type: 'debate',
+        })
+      );
+
+      container.reset();
+      configureContainer();
+      const startedQueryBus = resolve(Tokens.QueryBus);
+
+      for (const simulationId of [legacyId, currentId]) {
+        const result = await startedQueryBus.execute(
+          { simulationId },
+          'GetDebateHistoryQuery'
+        );
+        expect(expectOk(result)).toMatchObject({
+          simulationId,
+          topic: legacy.topic,
+        });
+      }
+    });
+
     it('should return debate history', async () => {
       // Create a debate first
       await commandBus.execute(

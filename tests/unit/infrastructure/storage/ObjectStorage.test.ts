@@ -7,12 +7,18 @@
 
 import 'reflect-metadata';
 import { promises as fs } from 'node:fs';
+import type { FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { hasErrorCode } from '../../../../src/infrastructure/storage/NodeSystemError';
 import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
-import { expectErr } from '../../../helpers/result-assertions';
+import { expectErr, expectOk } from '../../../helpers/result-assertions';
+
+async function failAfterPartialWrite(file: FileHandle, content: string) {
+  await file.writeFile(content.slice(0, 8), 'utf8');
+  throw Object.assign(new Error('Write did not complete'), { code: 'ENOSPC' });
+}
 
 describe('ObjectStorage Security Tests', () => {
   let storage: ObjectStorage;
@@ -627,6 +633,40 @@ describe('ObjectStorage Security Tests', () => {
     });
   });
 
+  describe('Object writes', () => {
+    const id = 'abc123';
+
+    it('keeps the prior record after a failed replacement', async () => {
+      expectOk(await storage.store('simulations', { id, version: 1 }));
+      const failing = new ObjectStorage(testDir, failAfterPartialWrite);
+
+      const result = await failing.store('simulations', { id, version: 2 });
+
+      expect(expectOk(await storage.retrieve('simulations', id)).data).toEqual({
+        id,
+        version: 1,
+      });
+      expect(expectErr(result).operation).toBe('write');
+      expect(await fs.readdir(join(testDir, 'objects', 'simulations'))).toEqual(
+        [`${id}.json`]
+      );
+    });
+
+    it('leaves the ID free for a retry after a failed exclusive create', async () => {
+      const object = { id, version: 1 };
+      const options = { exclusive: true };
+      const dir = join(testDir, 'objects', 'simulations');
+      const failing = new ObjectStorage(testDir, failAfterPartialWrite);
+
+      const result = await failing.store('simulations', object, options);
+
+      expect(await fs.readdir(dir)).toEqual([]);
+      expect(expectErr(result).operation).toBe('write');
+      expectOk(await storage.store('simulations', object, options));
+      expect(await fs.readdir(dir)).toEqual([`${id}.json`]);
+    });
+  });
+
   describe('TOCTOU Protection - Exclusive Mode', () => {
     it('should successfully create new object in exclusive mode', async () => {
       const result = await storage.store(
@@ -674,6 +714,9 @@ describe('ObjectStorage Security Tests', () => {
       if (retrieveResult.isOk()) {
         expect(retrieveResult.value.data.data).toBe('first');
       }
+      expect(await fs.readdir(join(testDir, 'objects', 'arguments'))).toEqual([
+        'fedcba987654.json',
+      ]);
     });
 
     it('should allow overwrite without exclusive mode', async () => {
@@ -700,6 +743,9 @@ describe('ObjectStorage Security Tests', () => {
       if (retrieveResult.isOk()) {
         expect(retrieveResult.value.data.data).toBe('second');
       }
+      expect(await fs.readdir(join(testDir, 'objects', 'arguments'))).toEqual([
+        'a1b2c3d4e5f6.json',
+      ]);
     });
 
     it('should handle concurrent writes atomically in exclusive mode', async () => {

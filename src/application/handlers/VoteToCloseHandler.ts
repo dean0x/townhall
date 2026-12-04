@@ -24,6 +24,7 @@ export interface VoteToCloseResult {
   readonly votesNeeded: number;
   readonly debateClosed: boolean;
   readonly reason?: string;
+  readonly warning?: string;
 }
 
 @injectable()
@@ -109,12 +110,6 @@ export class VoteToCloseHandler
     // Update simulation status if threshold met
     if (voteStatus.canClose) {
       simulation = simulation.transitionTo(DebateStatus.CLOSED);
-
-      // Clear active simulation
-      const clearResult = await this.simulationRepo.clearActive();
-      if (clearResult.isErr()) {
-        return err(clearResult.error);
-      }
     }
 
     // Save updated simulation
@@ -133,6 +128,16 @@ export class VoteToCloseHandler
       }),
     };
 
-    return ok(result);
+    if (!voteStatus.canClose) return ok(result);
+    try {
+      const cleared = await this.simulationRepo.clearActive(simulation.id);
+      if (cleared.isOk()) return ok(result);
+    } catch {
+      // A rejected cleanup does not undo the saved close.
+    }
+    return ok({
+      ...result,
+      warning: 'Debate saved, but the active reference could not be cleared',
+    });
   }
 }

@@ -20,7 +20,8 @@ export interface IDecisionRepository
   extends ISimulationRepository<
     DecisionSimulation,
     DecisionSimulationConfig,
-    DecisionStatus
+    DecisionStatus,
+    StorageError | ConflictError | SimulationTypeMismatchError
   > {
   /** Create a decision. Return a conflict if the ID already exists. */
   create(
