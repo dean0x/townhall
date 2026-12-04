@@ -1,0 +1,165 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { isAction } from '../../../../../src/core/simulation/IAction';
+import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
+import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
+import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
+import { ValidationError } from '../../../../../src/shared/errors';
+import { Proposal } from '../../../../../src/simulations/decision/entities/Proposal';
+import { callWithUncheckedArgs } from '../../../../helpers/call-with-unchecked-args';
+import { MockCryptoService } from '../../../../helpers/MockCryptoService';
+import { expectErr, expectOk } from '../../../../helpers/result-assertions';
+
+const crypto = new MockCryptoService();
+const params = {
+  simulationId: expectOk(SimulationIdGenerator.fromHash('a'.repeat(64))),
+  agentId: expectOk(
+    AgentIdGenerator.fromString('a1b2c3d4-e5f6-4a2b-8c4d-e5f6a1b2c3d4')
+  ),
+  timestamp: expectOk(
+    TimestampGenerator.fromString('2026-12-04T00:00:00.000Z')
+  ),
+  title: ' Pilot run ',
+  textContent: ' Start with one site.\nReview\tresults. ',
+  category: ' Operations ',
+};
+
+const identity = {
+  actionType: 'proposal',
+  agentId: params.agentId,
+  category: 'Operations',
+  simulationId: params.simulationId,
+  textContent: 'Start with one site.\nReview\tresults.',
+  timestamp: params.timestamp,
+  title: 'Pilot run',
+};
+
+describe('Proposal.create', () => {
+  it('returns a frozen action with normalized text', () => {
+    const proposal = expectOk(Proposal.create(params, crypto));
+
+    expect(proposal).toMatchObject(identity);
+    expect(isAction(proposal)).toBe(true);
+    expect(Object.isFrozen(proposal)).toBe(true);
+  });
+
+  it.each([1, 200])('accepts a trimmed title of length %i', (length) => {
+    const title = 'x'.repeat(length);
+    const proposal = expectOk(
+      Proposal.create({ ...params, title: ` ${title} ` }, crypto)
+    );
+
+    expect(proposal.title).toBe(title);
+  });
+
+  it.each([1, 10_000])('accepts trimmed content of length %i', (length) => {
+    const textContent = 'x'.repeat(length);
+    const proposal = expectOk(
+      Proposal.create({ ...params, textContent: `\t${textContent}\n` }, crypto)
+    );
+
+    expect(proposal.textContent).toBe(textContent);
+  });
+
+  it.each([1, 50])('accepts a trimmed category of length %i', (length) => {
+    const category = 'x'.repeat(length);
+    const proposal = expectOk(
+      Proposal.create({ ...params, category: ` ${category} ` }, crypto)
+    );
+
+    expect(proposal.category).toBe(category);
+  });
+
+  it.each([
+    ['empty title', 'title', ' '],
+    ['long title', 'title', 'x'.repeat(201)],
+    ['title with trailing tab', 'title', 'Pilot\t'],
+    ['title with C1 control', 'title', 'Pi\u0085lot'],
+    ['empty content', 'textContent', '\t\n '],
+    ['long content', 'textContent', 'x'.repeat(10_001)],
+    ['content with trailing carriage return', 'textContent', 'Start.\r'],
+    ['content with C1 control', 'textContent', 'Start\u0085.'],
+    ['non-string content', 'textContent', null],
+    ['empty category', 'category', ' '],
+    ['long category', 'category', 'x'.repeat(51)],
+    ['category with leading newline', 'category', '\nOperations'],
+    ['category with C1 control', 'category', 'Oper\u0085ations'],
+  ])('returns a validation error for %s', (_name, field, value) => {
+    const result = callWithUncheckedArgs(Proposal.create, Proposal, [
+      { ...params, [field]: value },
+      crypto,
+    ]);
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(expectErr(result).field).toBe(field);
+  });
+
+  it('hashes the sorted, normalized identity regardless of input key order', () => {
+    const { agentId, category, simulationId, textContent, timestamp, title } =
+      identity;
+    const normalized = {
+      agentId,
+      category,
+      simulationId,
+      textContent,
+      timestamp,
+      title,
+    };
+    const expected = createHash('sha256')
+      .update(JSON.stringify(identity))
+      .digest('hex');
+
+    expect(expectOk(Proposal.create(params, crypto)).id).toBe(expected);
+    expect(expectOk(Proposal.create(normalized, crypto)).id).toBe(expected);
+  });
+
+  it('omits an absent category from the canonical identity', () => {
+    const { simulationId, agentId, timestamp, title, textContent } = params;
+    const input = { simulationId, agentId, timestamp, title, textContent };
+    const canonical = JSON.stringify(identity, [
+      'actionType',
+      'agentId',
+      'simulationId',
+      'textContent',
+      'timestamp',
+      'title',
+    ]);
+    const expected = createHash('sha256').update(canonical).digest('hex');
+    const proposal = expectOk(Proposal.create(input, crypto));
+
+    expect(proposal.category).toBeUndefined();
+    expect(proposal.id).toBe(expected);
+  });
+
+  it.each([
+    { simulationId: expectOk(SimulationIdGenerator.fromHash('b'.repeat(64))) },
+    {
+      agentId: expectOk(
+        AgentIdGenerator.fromString('b1b2c3d4-e5f6-4a2b-8c4d-e5f6a1b2c3d4')
+      ),
+    },
+    {
+      timestamp: expectOk(
+        TimestampGenerator.fromString('2026-12-05T00:00:00.000Z')
+      ),
+    },
+    { title: 'New title' },
+    { textContent: 'New content' },
+    { category: 'New category' },
+  ])('changes the ID if the identity changes: %o', (change) => {
+    const original = expectOk(Proposal.create(params, crypto));
+    const updated = expectOk(Proposal.create({ ...params, ...change }, crypto));
+
+    expect(updated.id).not.toBe(original.id);
+  });
+
+  it('returns a validation error if the crypto service fails', () => {
+    const result = Proposal.create(params, {
+      hash() {
+        throw new Error('Digest unavailable');
+      },
+    });
+
+    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+  });
+});
