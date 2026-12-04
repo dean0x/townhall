@@ -16,8 +16,10 @@ import {
 import { DebateSimulation } from '../../../../src/simulations/debate';
 import {
   DECISION_STATUSES,
+  DecisionSimulation,
   DecisionStatus,
   Objection,
+  ObjectionIdGenerator,
   ObjectionSeverity,
 } from '../../../../src/simulations/decision';
 import { createDecisionWriteHandlerFakes } from '../../../helpers/decision-handler-fakes';
@@ -117,6 +119,35 @@ describe('FileDecisionRepository', () => {
     ).toStrictEqual(decided);
   });
 
+  it('preserves the readable decision if the next save exceeds the file byte limit', async () => {
+    const { evaluating } = states();
+    expectOk(await decisions.create(evaluating));
+    const [record] = evaluating.objections;
+    const [resolution] = evaluating.resolutions;
+    assert(record && resolution);
+    const ids = Array.from({ length: 3500 }, (_, i) =>
+      expectOk(ObjectionIdGenerator.fromHash(i.toString(16).padStart(64, '0')))
+    );
+    const note = '界'.repeat(1000);
+    const large = expectOk(
+      DecisionSimulation.reconstitute({
+        ...evaluating,
+        objections: ids.map((objectionId) => ({ ...record, objectionId })),
+        resolutions: ids.map((objectionId) => ({
+          ...resolution,
+          objectionId,
+          note,
+        })),
+      })
+    );
+    expect(expectErr(await decisions.save(large))).toMatchObject({
+      operation: 'validation',
+    });
+    expect(expectOk(await decisions.findById(evaluating.id))).toStrictEqual(
+      evaluating
+    );
+  });
+
   it('creates exclusively and preserves the first decision with the same ID', async () => {
     const { gathering, voting } = states();
     expectOk(await decisions.create(gathering));
@@ -146,10 +177,22 @@ describe('FileDecisionRepository', () => {
     expect(expectErr(await decisions.getActive())).toBeInstanceOf(
       SimulationTypeMismatchError
     );
+    const decision = expectOk(
+      DecisionSimulation.reconstitute({ ...gathering, id: debate.id })
+    );
+    expect(expectErr(await decisions.save(decision))).toBeInstanceOf(
+      SimulationTypeMismatchError
+    );
+    expect(expectErr(await decisions.delete(debate.id))).toBeInstanceOf(
+      SimulationTypeMismatchError
+    );
+    expect(expectOk(await debates.getActive()).id).toBe(debate.id);
     expect(expectOk(await decisions.listAll())).toStrictEqual([gathering]);
     expectOk(await decisions.switchActive(gathering.id));
-    const active = expectOk(await decisions.getActive());
-    expect(active.id).toBe(gathering.id);
+    expect(expectOk(await decisions.getActive()).id).toBe(gathering.id);
+    expectOk(await decisions.delete(gathering.id));
+    expect(expectOk(await decisions.hasActive())).toBe(false);
+    expect(expectOk(await decisions.listAll())).toEqual([]);
   });
 
   it('M1: rejects an approval loaded before finalize and keeps the stored decision decided', async () => {
@@ -187,6 +230,12 @@ describe('FileDecisionRepository', () => {
     expectOk(await storage.store('simulations', record));
     const loaded = await decisions.findById(gathering.id);
     expect(expectErr(loaded)).toBeInstanceOf(StorageError);
+    expect(expectErr(await decisions.save(gathering))).toMatchObject({
+      operation: 'deserialize',
+    });
+    expect(
+      expectOk(await storage.retrieve('simulations', gathering.id)).data
+    ).toEqual(record);
   });
 
   it.each(DECISION_STATUSES)(

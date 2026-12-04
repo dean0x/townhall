@@ -307,8 +307,18 @@ describe('DecisionSimulation.reconstitute', () => {
     }
   });
 
+  it('rejects a stored ballot with repeated proposal IDs', () => {
+    const entry = { ...ballot(target.id), proposalIds: [target.id, target.id] };
+    expect(
+      expectErr(
+        DecisionSimulation.reconstitute({ ...voting(), ballots: [entry] })
+      )
+    ).toBeInstanceOf(ValidationError);
+  });
+
   it('restores a decision with no winner and makes copies of its lists', () => {
-    const ballots = [ballot(target.id)];
+    const proposalIds = [target.id];
+    const ballots = [{ agentId: author, timestamp: createdAt, proposalIds }];
     const stored = {
       ...voting(),
       status: DecisionStatus.DECIDED,
@@ -317,8 +327,9 @@ describe('DecisionSimulation.reconstitute', () => {
     };
     const loaded = expectOk(DecisionSimulation.reconstitute(stored));
     ballots.pop();
+    proposalIds.pop();
     expect(loaded.winningProposalId).toBeNull();
-    expect(loaded.ballots).toHaveLength(1);
+    expect(loaded.ballots).toEqual([ballot(target.id)]);
   });
 });
 

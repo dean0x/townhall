@@ -51,7 +51,7 @@ Use one `refs/HEAD` per repository for all simulation types. Save the new simula
 
 HEAD holds one lowercase SHA-256 ID. The reader accepts whitespace around the ID and a maximum file size of 1 KiB. A checkout replaces the complete reference. To clear HEAD, pass the expected ID. The clear leaves HEAD unchanged if the ID differs. A missing reference or record returns `NotFoundError` on lookup. An invalid reference or record returns `StorageError`.
 
-If a type-specific lookup finds a different simulation type, return `SimulationTypeMismatchError` with `expectedType` and `actualType`. Both repository interfaces declare this error for `findById` and `getActive`. The debate file repository rejects decision records.
+If a type-specific lookup finds a different simulation type, return `SimulationTypeMismatchError` with `expectedType` and `actualType`. Both repository interfaces declare this error for `findById`, `getActive`, and `delete`. A decision save also returns it if the stored record is a debate.
 
 ### 3. Typed Stored Simulations
 
@@ -67,7 +67,7 @@ Put decision commands, queries, and handlers in `decision/` subfolders in `src/a
 
 ### Directory Structure
 
-The decision use cases will use this layout. This step does not add these folders.
+The decision use cases use this layout.
 
 ```text
 src/application/
@@ -113,18 +113,11 @@ Reject separate active references. They permit more than one active simulation i
 
 ### 3. Infer the Type From Record Fields
 
-Do not use record shape as the type test. That would make the type test depend on fields that can change. Step S35 completes the storage decision.
+Do not use record shape as the type test. That would make the type test depend on fields that can change.
 
 ### 4. Flat Application Folders
 
 Reject a flat layout for new decision use cases. It would make decision files harder to find in each folder.
-
-## Implementation Plan
-
-1. Use the registry instance and explicit register functions in the composition root.
-2. Apply the shared HEAD rule and the typed error in the repository implementations.
-3. Complete the typed stored simulations section at step S35.
-4. Add decision use cases in the application subfolders.
 
 ## References
 

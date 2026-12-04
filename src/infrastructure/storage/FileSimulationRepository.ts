@@ -193,9 +193,15 @@ export abstract class FileSimulationStore<
     return this.storage.exists('simulations', id);
   }
 
-  public async delete(id: SimulationId): Promise<Result<void, StorageError>> {
+  public async delete(
+    id: SimulationId
+  ): Promise<Result<void, StorageError | SimulationTypeMismatchError>> {
+    const found = await this.findById(id);
+    if (found.isErr() && !(found.error instanceof NotFoundError)) {
+      return err(found.error);
+    }
     const cleared = await this.clearActive(id);
-    if (cleared.isErr()) return cleared;
+    if (cleared.isErr() || found.isErr()) return cleared;
     return this.storage.delete('simulations', id);
   }
 }

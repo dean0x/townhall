@@ -11,9 +11,8 @@ import {
   StorageError,
   type ValidationError,
 } from '../../../shared/errors';
-import { combineResults, err, ok, type Result } from '../../../shared/result';
+import { err, ok, type Result } from '../../../shared/result';
 import {
-  ApprovalBallot,
   DecisionSimulation,
   EvaluationIdGenerator,
   isTerminalStatus,
@@ -48,7 +47,7 @@ const agentId = domainField(text, AgentIdGenerator.fromString);
 const proposalId = domainField(text, ProposalIdGenerator.fromHash);
 const objectionId = domainField(text, ObjectionIdGenerator.fromHash);
 const timestamp = domainField(text, TimestampGenerator.fromString);
-const { ballots, objections, resolutions } = DecisionSimulationDataSchema.shape;
+const { objections, resolutions } = DecisionSimulationDataSchema.shape;
 const decisionFields = z.object({
   id: domainField(text, SimulationIdGenerator.fromHash),
   createdAt: timestamp,
@@ -63,9 +62,6 @@ const decisionFields = z.object({
     .unwrap()
     .element.extend({ objectionId, agentId, timestamp })
     .array(),
-  ballots: domainField(ballots, (entries) =>
-    combineResults(entries.map(ApprovalBallot.create))
-  ),
   winningProposalId: proposalId.nullable(),
   decidedBy: agentId.nullable(),
 });
@@ -85,13 +81,15 @@ export class FileDecisionRepository
     return this.write(simulation, true);
   }
 
-  public async save(simulation: DecisionSimulation): WriteResult {
+  public async save(
+    simulation: DecisionSimulation
+  ): ReturnType<IDecisionRepository['save']> {
     const stored = await this.findById(simulation.id);
     if (stored.isOk() && isTerminalStatus(stored.value.status)) {
       return err(new ConflictError('Decision is already closed'));
     }
     if (stored.isErr() && !(stored.error instanceof NotFoundError)) {
-      return err(new StorageError(stored.error.message, 'write'));
+      return err(stored.error);
     }
     return this.write(simulation, stored.isErr());
   }

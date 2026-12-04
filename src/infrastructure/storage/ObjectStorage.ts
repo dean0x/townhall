@@ -244,7 +244,7 @@ export class ObjectStorage {
       } else {
         // No ID provided - generate hash (validate size before stringify)
         const serialized = JSON.stringify(data);
-        if (serialized.length > this.MAX_FILE_SIZE) {
+        if (Buffer.byteLength(serialized, 'utf8') > this.MAX_FILE_SIZE) {
           return err(new StorageError('Data exceeds size limit', 'validation'));
         }
         id = createHash('sha256').update(serialized, 'utf8').digest('hex');
@@ -260,7 +260,7 @@ export class ObjectStorage {
 
       // SECURITY: Validate final object size before writing
       const finalContent = JSON.stringify(obj, null, 2);
-      if (finalContent.length > this.MAX_FILE_SIZE) {
+      if (Buffer.byteLength(finalContent, 'utf8') > this.MAX_FILE_SIZE) {
         return err(new StorageError('Object exceeds size limit', 'validation'));
       }
 

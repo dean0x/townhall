@@ -67,14 +67,14 @@ export interface DecisionObjectionResolution {
   readonly timestamp: Timestamp;
 }
 
-interface DecisionState {
+interface DecisionState<TBallot = ApprovalBallot> {
   readonly status: DecisionStatus;
   readonly participantIds: readonly AgentId[];
   readonly proposalIds: readonly ProposalId[];
   readonly evaluationIds: readonly EvaluationId[];
   readonly objections: readonly DecisionObjectionRecord[];
   readonly resolutions: readonly DecisionObjectionResolution[];
-  readonly ballots: readonly ApprovalBallot[];
+  readonly ballots: readonly TBallot[];
   readonly winningProposalId: ProposalId | null;
   readonly decidedBy: AgentId | null;
 }
@@ -150,8 +150,9 @@ export class DecisionSimulation
     );
   }
 
+  /** Restore a decision after the adapter parses its identity fields. */
   public static reconstitute(
-    input: DecisionState & {
+    input: DecisionState<CreateApprovalBallotParams> & {
       readonly id: SimulationId;
       readonly topic: string;
       readonly createdAt: Timestamp;
@@ -165,6 +166,8 @@ export class DecisionSimulation
       if (sizes.isErr()) return err(sizes.error);
       const records = checkStoredRecords(input);
       if (records.isErr()) return err(records.error);
+      const ballots = restoreBallots(input.ballots, records.value);
+      if (ballots.isErr()) return err(ballots.error);
       const simulation = new DecisionSimulation(
         input.id,
         topic.value,
@@ -180,7 +183,7 @@ export class DecisionSimulation
         Object.freeze(
           input.resolutions.map((entry) => Object.freeze({ ...entry }))
         ),
-        Object.freeze([...input.ballots]),
+        ballots.value,
         input.winningProposalId,
         input.decidedBy
       );
@@ -621,7 +624,7 @@ function parseTopic(input: string): Result<string, ValidationError> {
 }
 
 function checkStoredSizes(
-  input: DecisionState,
+  input: DecisionState<CreateApprovalBallotParams>,
   config: DecisionSimulationConfig
 ): Result<void, ValidationError> {
   const limits = {
@@ -638,7 +641,7 @@ function checkStoredSizes(
   return ok(undefined);
 }
 
-function checkStoredRecords(input: DecisionState) {
+function checkStoredRecords(input: DecisionState<CreateApprovalBallotParams>) {
   const proposals = new Set(input.proposalIds);
   const participants = new Set(input.participantIds);
   if (proposals.size !== input.proposalIds.length)
@@ -673,18 +676,33 @@ function checkStoredRecords(input: DecisionState) {
     }
     resolved.add(objectionId);
   }
+  return ok({ proposals, participants });
+}
+
+function restoreBallots(
+  entries: readonly CreateApprovalBallotParams[],
+  refs: {
+    proposals: ReadonlySet<ProposalId>;
+    participants: ReadonlySet<AgentId>;
+  }
+) {
   const voters = new Set<AgentId>();
-  for (const { agentId, proposalIds } of input.ballots) {
+  const ballots: ApprovalBallot[] = [];
+  for (const entry of entries) {
+    const parsed = ApprovalBallot.create(entry);
+    if (parsed.isErr()) return err(parsed.error);
+    const { agentId, proposalIds } = parsed.value;
     if (
       voters.has(agentId) ||
-      !participants.has(agentId) ||
-      proposalIds.some((id) => !proposals.has(id))
+      !refs.participants.has(agentId) ||
+      proposalIds.some((id) => !refs.proposals.has(id))
     ) {
       return invalidState('ballots');
     }
     voters.add(agentId);
+    ballots.push(parsed.value);
   }
-  return ok(undefined);
+  return ok(Object.freeze(ballots));
 }
 
 function invalidState(field: keyof DecisionState) {

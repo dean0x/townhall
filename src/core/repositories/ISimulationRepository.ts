@@ -49,7 +49,10 @@ export interface ISimulationRepository<
   TSimulation extends ISimulation<TConfig, TStatus>,
   TConfig = unknown,
   TStatus extends string = string,
-  TSaveError extends StorageError | ConflictError = StorageError,
+  TSaveError extends
+    | StorageError
+    | ConflictError
+    | SimulationTypeMismatchError = StorageError,
 > {
   /**
    * Save a simulation to storage.
@@ -118,5 +121,7 @@ export interface ISimulationRepository<
   /**
    * Delete a simulation (cleanup operation).
    */
-  delete(id: SimulationId): Promise<Result<void, StorageError>>;
+  delete(
+    id: SimulationId
+  ): Promise<Result<void, StorageError | SimulationTypeMismatchError>>;
 }

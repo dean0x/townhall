@@ -21,7 +21,7 @@ export interface IDecisionRepository
     DecisionSimulation,
     DecisionSimulationConfig,
     DecisionStatus,
-    StorageError | ConflictError
+    StorageError | ConflictError | SimulationTypeMismatchError
   > {
   /** Create a decision. Return a conflict if the ID already exists. */
   create(
