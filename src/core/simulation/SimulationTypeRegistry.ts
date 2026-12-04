@@ -1,113 +1,60 @@
-/**
- * ARCHITECTURE: Central registry for simulation type registration
- * Pattern: Service Locator with static registration
- * Rationale: Single point where all simulation types are known
- *
- * IMPORTANT: This is the ONLY place in core/ that imports from simulations/
- * All other core/ code works with interfaces, not concrete types.
- */
-
-import { ValidationError } from '../../shared/errors';
+import { ConflictError, ValidationError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import type { SimulationTypeInfo } from './ISimulationConfig';
 import type { SimulationType } from './SimulationType';
 
-const types = new Map<string, SimulationTypeInfo>();
+export type SimulationTypeRegistry = ReturnType<
+  typeof createSimulationTypeRegistry
+>;
 
 /**
- * Registry for simulation types.
- *
- * Simulation types register themselves at startup, providing metadata
- * and factory functions. The registry enables:
- * - Looking up simulation type info by type identifier
- * - Listing all available simulation types
- * - Validating simulation type identifiers
- *
- * @example
- * ```typescript
- * // Registration (done once at startup in simulations/)
- * SimulationTypeRegistry.register({
- *   type: SimulationTypeFactory.DEBATE,
- *   name: 'Debate',
- *   description: 'Structured argumentation',
- *   actionTypes: ['argument', 'rebuttal', 'concession'],
- * });
- *
- * // Usage
- * const info = SimulationTypeRegistry.get('debate');
- * const allTypes = SimulationTypeRegistry.getAll();
- * ```
+ * Create an empty registry with its own state.
+ * Callers supply type metadata. The registry does not import concrete simulations.
  */
-export const SimulationTypeRegistry = Object.freeze({
-  /**
-   * Register a simulation type.
-   * Called during application startup by each simulation module.
-   *
-   * ARCHITECTURE NOTE: This method intentionally throws instead of returning Result.
-   * Rationale: Registration happens at startup, not during business operations.
-   * Double-registration is a programmer error (misconfiguration), not a runtime
-   * condition. Fail-fast behavior catches configuration bugs immediately.
-   * See ADR-001 for the static registry design decision.
-   *
-   * @throws Error if type is already registered (prevents double registration)
-   */
-  register(config: SimulationTypeInfo): void {
-    const typeKey = String(config.type);
-    if (types.has(typeKey)) {
-      throw new Error(`Simulation type '${typeKey}' is already registered`);
-    }
-    types.set(typeKey, config);
-  },
+export function createSimulationTypeRegistry() {
+  const types = new Map<string, SimulationTypeInfo>();
 
-  /**
-   * Get simulation type info by type identifier.
-   *
-   * @returns Result with type info or error if not found
-   */
-  get(
-    type: SimulationType | string
-  ): Result<SimulationTypeInfo, ValidationError> {
-    const typeKey = String(type);
-    const info = types.get(typeKey);
-    if (!info) {
-      return err(new ValidationError(`Unknown simulation type: '${typeKey}'`));
-    }
-    return ok(info);
-  },
+  return Object.freeze({
+    register(config: SimulationTypeInfo): Result<void, ConflictError> {
+      const typeKey = String(config.type);
+      if (types.has(typeKey)) {
+        return err(
+          new ConflictError(
+            `Simulation type '${typeKey}' is already registered`
+          )
+        );
+      }
+      types.set(typeKey, config);
+      return ok(undefined);
+    },
 
-  /**
-   * Check if a simulation type is registered.
-   */
-  has(type: SimulationType | string): boolean {
-    return types.has(String(type));
-  },
+    get(
+      type: SimulationType | string
+    ): Result<SimulationTypeInfo, ValidationError> {
+      const typeKey = String(type);
+      const info = types.get(typeKey);
+      if (!info) {
+        return err(
+          new ValidationError(`Unknown simulation type: '${typeKey}'`)
+        );
+      }
+      return ok(info);
+    },
 
-  /**
-   * Get all registered simulation types.
-   */
-  getAll(): readonly SimulationTypeInfo[] {
-    return Array.from(types.values());
-  },
+    has(type: SimulationType | string): boolean {
+      return types.has(String(type));
+    },
 
-  /**
-   * Get all registered type identifiers.
-   */
-  getTypeNames(): readonly string[] {
-    return Array.from(types.keys());
-  },
+    getAll(): readonly SimulationTypeInfo[] {
+      return Array.from(types.values());
+    },
 
-  /**
-   * Clear all registrations.
-   * Primarily for testing - allows resetting registry state.
-   */
-  clear(): void {
-    types.clear();
-  },
+    getTypeNames(): readonly string[] {
+      return Array.from(types.keys());
+    },
 
-  /**
-   * Get count of registered types.
-   */
-  get count(): number {
-    return types.size;
-  },
-});
+    get count(): number {
+      return types.size;
+    },
+  });
+}
