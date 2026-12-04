@@ -34,8 +34,8 @@ import type { IDebateRepository } from '../../simulations/debate/repositories/ID
 import { hasErrorCode } from './NodeSystemError';
 import type { ObjectStorage } from './ObjectStorage';
 import {
+  type DebateSimulationData,
   parseStorageData,
-  type SimulationData,
   SimulationDataSchema,
 } from './schemas';
 
@@ -54,7 +54,7 @@ export class FileSimulationRepository implements IDebateRepository {
   public async save(
     simulation: DebateSimulation
   ): Promise<Result<SimulationId, StorageError>> {
-    const data: SimulationData = {
+    const data: Omit<DebateSimulationData, 'type'> = {
       id: simulation.id,
       topic: simulation.topic,
       createdAt: simulation.createdAt,
@@ -291,6 +291,9 @@ export class FileSimulationRepository implements IDebateRepository {
       return propagateError(parseResult);
     }
     const data = parseResult.value;
+    if (data.type !== 'debate') {
+      return err(new StorageError('Expected debate data', 'deserialize'));
+    }
 
     // STEP 2: Domain validation - Validate SimulationId format
     const idResult = SimulationIdGenerator.fromHash(data.id);

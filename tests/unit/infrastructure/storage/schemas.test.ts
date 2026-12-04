@@ -3,7 +3,10 @@
  * Tests schema validation and parsing utilities
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { SimulationIdGenerator } from '../../../../src/core/value-objects/SimulationId';
+import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
+import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
 import {
   AgentDataSchema,
   AgentIdSchema,
@@ -20,6 +23,8 @@ import {
   TimestampSchema,
 } from '../../../../src/infrastructure/storage/schemas';
 import { StorageError } from '../../../../src/shared/errors';
+import { ok } from '../../../../src/shared/result';
+import { expectOk } from '../../../helpers/result-assertions';
 
 describe('Storage Schemas', () => {
   describe('Primitive Schemas', () => {
@@ -236,25 +241,242 @@ describe('Storage Schemas', () => {
   });
 
   describe('SimulationDataSchema', () => {
-    const validSimulationData = {
+    const legacyDebate = {
       id: 'sim-123',
       topic: 'Should AI be regulated?',
       createdAt: '2024-01-15T10:00:00Z',
-      status: 'active' as const,
+      status: 'active',
       participantIds: ['agent-1', 'agent-2'],
       argumentIds: ['arg-1', 'arg-2'],
       votesToClose: [],
     };
 
-    it('should accept valid simulation data', () => {
-      expect(SimulationDataSchema.safeParse(validSimulationData).success).toBe(
-        true
+    const ballot = {
+      agentId: 'agent-1',
+      proposalIds: ['proposal-1'],
+      timestamp: '2024-01-15T12:00:00Z',
+    };
+
+    const objection = {
+      objectionId: 'objection-1',
+      proposalId: 'proposal-1',
+      agentId: 'agent-1',
+      severity: 'concern',
+    };
+
+    const resolution = {
+      objectionId: 'objection-1',
+      agentId: 'agent-1',
+      note: 'Costs confirmed.',
+      timestamp: '2024-01-15T11:00:00Z',
+    };
+
+    const decision = {
+      type: 'decision',
+      id: 'dec-123',
+      topic: 'Choose a park design',
+      createdAt: '2024-01-15T10:00:00Z',
+      status: 'decided',
+      config: {
+        minProposalsBeforeVoting: 1,
+        maxTitleLength: 100,
+        maxContentLength: 4000,
+        maxProposals: 500,
+        votingMechanism: 'approval',
+        requireNoBlockingObjections: true,
+        votingRules: {
+          requireUnanimity: false,
+          minimumParticipation: 0.5,
+          allowAbstention: true,
+          approvalThreshold: 0.75,
+          tieBreaker: 'most_evaluations',
+          countAbstentions: false,
+        },
+      },
+      participantIds: ['agent-1'],
+      proposalIds: ['proposal-1'],
+      evaluationIds: ['evaluation-1'],
+      objections: [objection],
+      resolutions: [resolution],
+      ballots: [ballot],
+      winningProposalId: 'proposal-1',
+      decidedBy: 'agent-1',
+    };
+
+    it('loads a legacy record as a debate without a change to the input', () => {
+      const result = SimulationDataSchema.safeParse(legacyDebate);
+      expect(result).toMatchObject({
+        success: true,
+        data: { ...legacyDebate, type: 'debate' },
+      });
+      expect(legacyDebate).not.toHaveProperty('type');
+    });
+
+    it.each(['active', 'voting', 'closed'])(
+      'loads an explicit debate with status %s',
+      (status) => {
+        const data = { ...legacyDebate, type: 'debate', status };
+        expect(SimulationDataSchema.safeParse(data)).toMatchObject({
+          success: true,
+          data,
+        });
+      }
+    );
+
+    it.each(['unknown', null, undefined])('rejects type %s', (type) => {
+      const result = SimulationDataSchema.safeParse({ ...legacyDebate, type });
+      expect(result).toMatchObject({ success: false });
+    });
+
+    it.each([
+      'gathering_proposals',
+      'evaluating',
+      'voting',
+      'decided',
+      'abandoned',
+    ])('retains the decision fields and config with status %s', (status) => {
+      const data = { ...decision, status };
+      expect(SimulationDataSchema.safeParse(data)).toEqual({
+        success: true,
+        data,
+      });
+    });
+
+    it('rejects a decision at the debate read boundary during voting', async () => {
+      const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+      const data = {
+        ...decision,
+        id,
+        status: 'voting',
+        createdAt: '2024-01-15T10:00:00.000Z',
+        participantIds: [],
+        ballots: [],
+        argumentIds: [],
+        votesToClose: [],
+      };
+      const storage = new ObjectStorage();
+      vi.spyOn(storage, 'retrieve').mockResolvedValue(
+        ok({ id, type: 'simulations', data, timestamp: data.createdAt })
       );
+      const repository = new FileSimulationRepository(storage);
+
+      await expect(repository.findById(id)).resolves.toHaveProperty('error');
+    });
+
+    it('rejects a debate status in a decision', () => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        status: 'active',
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['status'] }] },
+      });
+    });
+
+    it('rejects a decision config with an invalid proposal range', () => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        config: { ...decision.config, minProposalsBeforeVoting: 501 },
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['config'] }] },
+      });
+    });
+
+    it.each([
+      { field: 'proposalIds', item: 'proposal-1', max: 500 },
+      { field: 'evaluationIds', item: 'evaluation-1', max: 5000 },
+      { field: 'objections', item: objection, max: 5000 },
+      { field: 'participantIds', item: 'agent-1', max: 500 },
+    ])('accepts $max $field but rejects one more', ({ field, item, max }) => {
+      const entries = Array.from({ length: max }, () => item);
+      expect(
+        SimulationDataSchema.safeParse({ ...decision, [field]: entries })
+          .success
+      ).toBe(true);
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        [field]: [...entries, item],
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: [field] }] },
+      });
+    });
+
+    it('rejects more ballots than participants', () => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        participantIds: [],
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['ballots'] }] },
+      });
+    });
+
+    it.each([
+      { group: 'C0', control: '\u0000' },
+      { group: 'C1', control: '\u0085' },
+    ])(
+      'rejects a $group control character in the decision topic',
+      ({ control }) => {
+        const result = SimulationDataSchema.safeParse({
+          ...decision,
+          topic: `Choose${control}a design`,
+        });
+        expect(result).toMatchObject({
+          success: false,
+          error: { issues: [{ path: ['topic'] }] },
+        });
+      }
+    );
+
+    it('accepts a decision topic of 500 Unicode code points but rejects one more', () => {
+      const topic = '𐐀'.repeat(500);
+      expect(
+        SimulationDataSchema.safeParse({ ...decision, topic }).success
+      ).toBe(true);
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        topic: `${topic}a`,
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['topic'] }] },
+      });
+    });
+
+    it.each([
+      { field: 'id', text: 'a'.repeat(257) },
+      { field: 'createdAt', text: 'a'.repeat(28) },
+    ])('rejects an overlong decision $field', ({ field, text }) => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        [field]: text,
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: [field] }] },
+      });
+    });
+
+    it('rejects an overlong resolution note', () => {
+      const result = SimulationDataSchema.safeParse({
+        ...decision,
+        resolutions: [{ ...resolution, note: 'a'.repeat(1001) }],
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error: { issues: [{ path: ['resolutions', 0, 'note'] }] },
+      });
     });
 
     it('should accept simulation with votes', () => {
       const withVotes = {
-        ...validSimulationData,
+        ...legacyDebate,
         status: 'voting' as const,
         votesToClose: [
           {
@@ -270,7 +492,7 @@ describe('Storage Schemas', () => {
 
     it('should reject topic over 500 characters', () => {
       const invalid = {
-        ...validSimulationData,
+        ...legacyDebate,
         topic: 'a'.repeat(501),
       };
       expect(SimulationDataSchema.safeParse(invalid).success).toBe(false);
@@ -278,7 +500,7 @@ describe('Storage Schemas', () => {
 
     it('should reject invalid status', () => {
       const invalid = {
-        ...validSimulationData,
+        ...legacyDebate,
         status: 'invalid-status',
       };
       expect(SimulationDataSchema.safeParse(invalid).success).toBe(false);
