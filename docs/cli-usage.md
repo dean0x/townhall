@@ -67,7 +67,7 @@ Alice specializes in structured logical arguments...
 ### 3. Start a Debate
 
 ```bash
-townhall simulate debate "Should remote work be mandatory?"
+townhall debate "Should remote work be mandatory?"
 ```
 
 Output:
@@ -278,16 +278,30 @@ townhall init [options]
 Options:
 - None (uses current directory)
 
-### townhall simulate
+### townhall debate
 
 Start a new debate simulation.
 
 ```bash
-townhall simulate debate "<topic>"
+townhall debate "<topic>" [--max-rounds <n>]
 ```
 
 Arguments:
 - `topic` - The debate topic (required)
+
+### townhall decision
+
+Start a decision simulation and make it active.
+
+```bash
+townhall decision "<topic>" [--min-proposals <n>]
+```
+
+Arguments:
+- `topic` - The decision topic (required). Use 1 to 500 characters after trim. Do not use control characters.
+
+Options:
+- `--min-proposals <n>` - Minimum number of proposals before a vote. Use a whole number from 1 to 500. The default is 2.
 
 ### townhall argument
 
@@ -445,7 +459,7 @@ Common errors and solutions:
 ❌ Failed to create argument: No active debate to submit to
 ```
 
-Solution: Start a debate first with `townhall simulate debate "<topic>"`
+Solution: Start a debate first with `townhall debate "<topic>"`
 
 ### Invalid UUID
 
@@ -490,7 +504,7 @@ townhall init
 # Define agents (create .townhall/agents/*.md files)
 
 # Start debate
-townhall simulate debate "Is AI consciousness possible?"
+townhall debate "Is AI consciousness possible?"
 
 # Alice argues for possibility
 townhall argument --agent alice-uuid --type deductive \

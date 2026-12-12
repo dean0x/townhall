@@ -23,12 +23,13 @@ import { ArgumentCommand } from './commands/ArgumentCommand';
 import { CheckoutCommand } from './commands/CheckoutCommand';
 import { CitationCommand } from './commands/CitationCommand';
 import { ConcedeCommand } from './commands/ConcedeCommand';
+import { DebateCommand } from './commands/DebateCommand';
+import { DecisionCommand } from './commands/DecisionCommand';
 import { InitCommand } from './commands/InitCommand';
 import { ListCommand } from './commands/ListCommand';
 import { LogCommand } from './commands/LogCommand';
 import { RebuttalCommand } from './commands/RebuttalCommand';
 import { ShowCommand } from './commands/ShowCommand';
-import { SimulateCommand } from './commands/SimulateCommand';
 import { StatusCommand } from './commands/StatusCommand';
 import { TraceCommand } from './commands/TraceCommand';
 import { VoteCommand } from './commands/VoteCommand';
@@ -108,12 +109,13 @@ export class TownhallCLI {
   private setupCommands(): void {
     this.program
       .name('townhall')
-      .description('Git-inspired CLI for structured agent debate simulations')
+      .description('Git-inspired CLI for structured agent simulations')
       .version('1.0.0');
 
     // Register all commands (using Result types)
     const initCommand = new InitCommand(this.commandBus, this.context);
-    const simulateCommand = new SimulateCommand(this.commandBus, this.context);
+    const debateCommand = new DebateCommand(this.commandBus, this.context);
+    const decisionCommand = new DecisionCommand(this.commandBus, this.context);
     const checkoutCommand = new CheckoutCommand(this.commandBus, this.context);
     const statusCommand = new StatusCommand(
       this.catalog,
@@ -150,7 +152,8 @@ export class TownhallCLI {
 
     // Add commands to program
     this.program.addCommand(initCommand.build());
-    this.program.addCommand(simulateCommand.build());
+    this.program.addCommand(debateCommand.build());
+    this.program.addCommand(decisionCommand.build());
     this.program.addCommand(checkoutCommand.build());
     this.program.addCommand(statusCommand.build());
     this.program.addCommand(listCommand.build());

@@ -89,12 +89,12 @@ A test agent for debugging purposes.`,
       expect(existsSync('.townhall')).toBe(true);
 
       // Start debate (fix command format)
-      const simulateResult = execSync(
-        `node ${cliPath} simulate debate "Test topic"`,
-        { encoding: 'utf8', cwd: process.cwd() }
-      );
-      expect(simulateResult).toContain('Debate simulation started');
-      expect(simulateResult).toContain('Test topic');
+      const debateResult = execSync(`node ${cliPath} debate "Test topic"`, {
+        encoding: 'utf8',
+        cwd: process.cwd(),
+      });
+      expect(debateResult).toContain('Debate simulation started');
+      expect(debateResult).toContain('Test topic');
 
       // Submit argument
       const agentId = 'f05482e4-324d-4b50-8be3-a49f870cd968';

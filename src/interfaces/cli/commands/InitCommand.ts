@@ -82,6 +82,6 @@ export class InitCommand extends BaseCommand {
     console.log('');
     console.log('Next steps:');
     console.log('  1. Create agent files in .townhall/agents/');
-    console.log('  2. Start a debate with: townhall simulate debate "<topic>"');
+    console.log('  2. Start a debate with: townhall debate "<topic>"');
   }
 }

@@ -40,8 +40,8 @@ export class StatusCommand extends BaseCommand {
       console.log('No simulation checked out.');
       console.log('');
       console.log('To start a new simulation:');
-      console.log('  townhall simulate debate <topic>');
-      console.log('  townhall simulate decision <topic>');
+      console.log('  townhall debate <topic>');
+      console.log('  townhall decision <topic>');
       console.log('');
       console.log('To checkout an existing simulation:');
       console.log('  townhall list');

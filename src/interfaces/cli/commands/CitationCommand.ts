@@ -325,7 +325,7 @@ export class CitationCommand extends BaseCommand {
       }
       return err(
         new ValidationError(
-          'No active simulation. Use "townhall simulate" first.'
+          'No active simulation. Use "townhall debate <topic>" first.'
         )
       );
     }

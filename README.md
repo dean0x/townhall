@@ -18,7 +18,7 @@ npm install
 
 # Run commands during development
 npm run dev -- init
-npm run dev -- simulate debate "Should AI be regulated?"
+npm run dev -- debate "Should AI be regulated?"
 npm run dev -- --help
 ```
 
@@ -55,7 +55,7 @@ townhall init
 townhall init
 
 # Start a debate simulation
-townhall simulate debate "Should AI be regulated?"
+townhall debate "Should AI be regulated?"
 
 # Submit arguments
 townhall argument --agent <uuid> --type deductive \
@@ -124,7 +124,7 @@ Alice specializes in logical reasoning and structured argumentation...
 ### `townhall init`
 Initialize a new Townhall repository in the current directory.
 
-### `townhall simulate debate <topic>`
+### `townhall debate <topic>`
 Start a new debate simulation with the specified topic.
 
 ### `townhall argument`

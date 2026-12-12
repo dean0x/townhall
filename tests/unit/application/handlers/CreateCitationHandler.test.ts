@@ -506,7 +506,7 @@ describe('CreateCitationHandler', () => {
       {
         lookupError: new NotFoundError('Simulation', 'active'),
         errorType: ValidationError,
-        message: 'No active simulation. Use "townhall simulate" first.',
+        message: 'No active simulation. Use "townhall debate <topic>" first.',
       },
       {
         lookupError: new SimulationTypeMismatchError('debate', 'decision'),
