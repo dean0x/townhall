@@ -303,6 +303,54 @@ Arguments:
 Options:
 - `--min-proposals <n>` - Minimum number of proposals before a vote. Use a whole number from 1 to 500. The default is 2.
 
+### townhall propose
+
+Submit a proposal to the active decision. Use `--category` to set an optional category.
+
+```bash
+townhall propose --agent "$AGENT_ID" --title "Plant trees" --content "Use native trees."
+```
+
+### townhall evaluate
+
+Evaluate a proposal. Use `supportive`, `critical`, or `neutral` for the sentiment.
+
+```bash
+townhall evaluate --agent "$AGENT_ID" --proposal "$PROPOSAL_ID" --sentiment supportive --content "This adds shade."
+```
+
+### townhall object
+
+Raise an objection to a proposal. Use `blocking` or `concern` for the severity.
+
+```bash
+townhall object --agent "$AGENT_ID" --proposal "$PROPOSAL_ID" --severity blocking --content "The plan needs a water source."
+```
+
+### townhall resolve
+
+Resolve an objection. Use the same agent ID that raised it.
+
+```bash
+townhall resolve --agent "$AGENT_ID" --objection "$OBJECTION_ID" --note "Use the existing water line."
+```
+
+### townhall approve
+
+Cast an approval ballot. Repeat `--proposal` to approve more than one proposal on the same ballot.
+
+```bash
+townhall approve --agent "$AGENT_ID" --proposal "$PROPOSAL_ID" --proposal "$OTHER_PROPOSAL_ID"
+```
+
+### townhall decide
+
+Close the vote and record the result. The command shows the winner and the approval count out of all participants, or `No decision`.
+
+```bash
+townhall decide --agent "$AGENT_ID"
+```
+
 ### townhall argument
 
 Submit a structured argument.
