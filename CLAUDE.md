@@ -9,14 +9,16 @@ This codebase uses **Hexagonal Architecture with CQRS**. Every line of code you 
 ### Layer Dependencies (NEVER VIOLATE)
 
 ```
-Interfaces → Application → Core → Nothing
-    ↓           ↓
-Infrastructure ←┘
+Interfaces → Application → Simulations → Core
+Interfaces → Infrastructure → Simulations
+Application → Core
+Infrastructure → Application ports and Core
 ```
 
-- **Core** depends on NOTHING (pure business logic)
-- **Application** depends ONLY on Core
-- **Infrastructure** implements Core/Application interfaces
+- **Core** depends only on `shared/` (pure business logic and shared contracts)
+- **Simulations** depend only on Core and `shared/` (type-specific entities, value objects, rules and repository contracts)
+- **Application** depends on Simulations and Core, NEVER on Infrastructure or Interfaces
+- **Infrastructure** implements Core, Simulation and Application interfaces
 - **Interfaces** orchestrate Application commands/queries
 
 **VIOLATIONS THAT WILL BE REJECTED:**
@@ -119,12 +121,12 @@ export class Argument {
 - Framework-specific code (`express.Request`)
 - I/O operations (file/network access)
 
-### 5. Repository Interfaces in Core
+### 5. Repository Interfaces in Core or the Simulation Module
 
-**Define interfaces in Core, implement in Infrastructure:**
+**Define shared interfaces in Core and type-specific interfaces in the simulation module. Implement them in Infrastructure:**
 
 ```typescript
-// src/core/repositories/IArgumentRepository.ts
+// src/simulations/debate/repositories/IArgumentRepository.ts
 export interface IArgumentRepository {
   save(arg: Argument): Promise<Result<ArgumentId, StorageError>>
   findById(id: ArgumentId): Promise<Result<Argument, NotFoundError>>
@@ -145,7 +147,7 @@ export class FileArgumentRepository implements IArgumentRepository {
 src/
 ├── core/                 # Business logic ONLY
 │   ├── entities/        # Domain entities (Agent - simulation-agnostic)
-│   ├── value-objects/   # Immutable values (ArgumentId, Timestamp)
+│   ├── value-objects/   # Immutable values (AgentId, Timestamp)
 │   ├── repositories/    # Interface definitions ONLY
 │   ├── services/        # Domain services (pure logic)
 │   ├── simulation/      # Generic simulation interfaces (ISimulation, IAction)
@@ -155,8 +157,12 @@ src/
 ├── simulations/          # SIMULATION TYPES (self-contained)
 │   ├── debate/          # Debate simulation
 │   │   ├── entities/   # Argument, Rebuttal, Concession
+│   │   ├── repositories/
+│   │   ├── services/
+│   │   ├── value-objects/
 │   │   ├── DebateSimulation.ts
 │   │   ├── DebateConfig.ts
+│   │   ├── register.ts
 │   │   └── index.ts
 │   └── decision/        # Decision simulation
 │       ├── entities/   # Proposal, Evaluation, Objection
@@ -195,9 +201,10 @@ src/
 
 **NEVER put files in wrong directories:**
 - No storage code outside `infrastructure/`
-- No business logic outside `core/`
+- No business logic outside `core/` and `simulations/<type>/`
 - No HTTP/CLI code outside `interfaces/`
-- No simulation-specific code outside `simulations/<type>/`
+- No simulation-specific domain code (entities, value objects, rules, repository contracts) outside `simulations/<type>/`
+- Handlers and storage for one type stay in their layer. Decision code there goes in a `decision/` subfolder.
 
 ## Simulation Type Architecture (ADR-001)
 
@@ -259,24 +266,24 @@ for (const register of [registerDebateSimulationType, registerDecisionSimulation
 
 #### Rule 4: Shared Utilities Use Generics
 
-Shared code in `core/voting/` and `core/relationships/` works via interfaces:
+Shared code in `core/voting/` and `core/relationships/` works through generics:
 
 ```typescript
-// ✅ CORRECT: Generic over ballot type
-interface IVotingMechanism<TBallot extends BaseBallot> {
-  recordVote(ballot: TBallot): Result<void, VotingError>;
-  hasConsensus(rules: VotingRules): boolean;
+// ✅ CORRECT: Generic over ballot type (src/core/voting/VoteCalculator.ts)
+class GenericVoteCalculator {
+  calculateStatus<TBallot extends BinaryBallot>(
+    ballots: readonly TBallot[],
+    participantIds: readonly AgentId[],
+    rules: VotingRules
+  ): VoteStatus;
 }
 
-// Debate composes with CloseVote
-class DebateSimulation {
-  private voting: IVotingMechanism<CloseVote>;
-}
+// Debate composes it with CloseVote (src/simulations/debate/services/VoteCalculator.ts)
+this.genericCalculator = new GenericVoteCalculator();
 
-// Decision composes with ApprovalVote
-class DecisionSimulation {
-  private voting: IVotingMechanism<ApprovalVote>;
-}
+// Decision adapts each ApprovalBallot to a yes/no BinaryBallot per proposal
+// (src/simulations/decision/services/VoteCalculator.ts)
+new DecisionVoteCalculator(new GenericVoteCalculator());
 ```
 
 ### What's Shared vs Simulation-Specific
@@ -364,7 +371,7 @@ Then check:
 - [ ] All methods return Result types?
 - [ ] All dependencies injected?
 - [ ] Domain entities immutable?
-- [ ] Business logic in core only?
+- [ ] Business logic in core or simulations only?
 - [ ] Tests for business logic?
 
 ## Development Commands
@@ -623,7 +630,7 @@ Before requesting review:
 - [ ] Follows hexagonal architecture
 - [ ] Uses Result types (no throws)
 - [ ] Dependencies injected
-- [ ] Domain logic in core only
+- [ ] Domain logic in core or simulations only
 - [ ] Interfaces are thin translators
 - [ ] Tests cover business logic
 - [ ] No security vulnerabilities
