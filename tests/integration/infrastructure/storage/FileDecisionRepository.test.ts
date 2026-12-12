@@ -114,13 +114,28 @@ const maxTimestamp = expectOk(
 const bytes = (data: object) =>
   Buffer.byteLength(JSON.stringify({ data }, null, 2));
 
-function atContentBudget(budget: number) {
+function atContentBudget(
+  budget: number,
+  { minProposals = 1, blocking = false, requireNoBlocking = true } = {}
+) {
   const { evaluating } = states();
   const [objection] = evaluating.objections;
   assert(objection);
-  const unresolved = { ...objection, severity: ObjectionSeverity.CONCERN };
+  const unresolved = {
+    ...objection,
+    severity: blocking ? ObjectionSeverity.BLOCKING : ObjectionSeverity.CONCERN,
+  };
   const base = {
     ...evaluating,
+    config: {
+      ...evaluating.config,
+      minProposalsBeforeVoting: minProposals,
+      requireNoBlockingObjections: requireNoBlocking,
+    },
+    status:
+      minProposals > 200
+        ? DecisionStatus.GATHERING_PROPOSALS
+        : DecisionStatus.EVALUATING,
     topic: '🌐'.repeat(500),
     createdAt: maxTimestamp,
     participantIds: Array.from({ length: 500 }, (_, i) =>
@@ -187,8 +202,37 @@ function atContentBudget(budget: number) {
   );
 }
 
-const reserve = decisionCompletionReserve(500, 200);
+const reserve = decisionCompletionReserve(500, 200, 1, 0);
 const contentBudget = DECISION_RECORD_BYTE_BUDGET - reserve;
+const maxResolutionNote = '\ud800'.repeat(1000);
+
+function resolveBlocker(
+  decision: DecisionSimulation,
+  record: DecisionSimulation['objections'][number]
+) {
+  return expectOk(
+    decision.resolveObjection(
+      record.objectionId,
+      record.agentId,
+      maxResolutionNote,
+      maxTimestamp
+    )
+  );
+}
+
+function castFullBallots(decision: DecisionSimulation) {
+  let voting = expectOk(decision.transitionToVoting());
+  for (const agentId of voting.participantIds) {
+    voting = expectOk(
+      voting.recordBallot({
+        agentId,
+        proposalIds: voting.proposalIds,
+        timestamp: maxTimestamp,
+      })
+    );
+  }
+  return voting;
+}
 
 function contentUpdates(decision: DecisionSimulation) {
   const [agentId] = decision.participantIds;
@@ -313,22 +357,85 @@ describe('FileDecisionRepository', () => {
     }
   );
 
+  it('reserves a maximum-size resolution for an open blocker at the budget', () => {
+    const decision = atContentBudget(contentBudget - 6256, { blocking: true });
+    const [blocker] = decision.objections;
+    assert(blocker);
+    expect(contentUpdates(decision).evaluate().isErr()).toBe(true);
+    const ready = resolveBlocker(decision, blocker);
+    expect(ready.transitionToVoting().isOk()).toBe(true);
+  });
+
+  it('reserves the last required proposal and the longer ballots at the budget', () => {
+    const decision = atContentBudget(contentBudget - 39_080, {
+      minProposals: 201,
+    });
+    expect(contentUpdates(decision).evaluate().isErr()).toBe(true);
+    const ready = expectOk(contentUpdates(decision).propose());
+    expect(ready.transitionToVoting().isOk()).toBe(true);
+  });
+
+  it('does not reserve a resolution when the vote allows an open blocker', () => {
+    const decision = atContentBudget(contentBudget - 80, {
+      blocking: true,
+      requireNoBlocking: false,
+    });
+    const updated = expectOk(contentUpdates(decision).evaluate());
+    expect(updated.transitionToVoting().isOk()).toBe(true);
+  });
+
+  it('saves the result after one participant reaches the blocker limit', async () => {
+    let decision = atContentBudget(contentBudget - 14_000);
+    const [agentId] = decision.participantIds;
+    const [targetProposalId] = decision.proposalIds;
+    assert(agentId && targetProposalId);
+    const objections = Array.from({ length: 3 }, (_, i) =>
+      expectOk(
+        Objection.create(
+          {
+            simulationId: decision.id,
+            agentId,
+            targetProposalId,
+            timestamp: maxTimestamp,
+            severity: ObjectionSeverity.BLOCKING,
+            textContent: `Blocker ${i}`,
+          },
+          cryptoService
+        )
+      )
+    );
+    for (const objection of objections) {
+      const result = decision.recordObjection(objection);
+      if (result.isOk()) decision = result.value;
+    }
+    expect(decision.countOpenBlockingObjections()).toBe(2);
+    expectOk(await decisions.create(decision));
+
+    for (const record of decision.objections) {
+      if (objections.some(({ id }) => id === record.objectionId)) {
+        decision = resolveBlocker(decision, record);
+      }
+    }
+    expectOk(await decisions.save(decision));
+    const voting = castFullBallots(decision);
+    expectOk(await decisions.save(voting));
+    const decided = expectOk(
+      voting.decide({ decidedBy: agentId, winningProposalId: targetProposalId })
+    );
+    expectOk(await decisions.save(decided));
+    const file = await readFile(
+      join(basePath, 'objects', 'simulations', `${decided.id}.json`)
+    );
+    expect(file.byteLength).toBeLessThan(MAX_OBJECT_FILE_BYTES);
+  });
+
   it('saves all full ballots and the final decision at the content budget', async () => {
     const decision = atContentBudget(contentBudget);
     expect(bytes(decision)).toBe(contentBudget);
     expect(contentBudget + reserve).toBeLessThan(MAX_OBJECT_FILE_BYTES);
     expectOk(await decisions.create(decision));
 
-    let voting = expectOk(decision.transitionToVoting());
-    for (const agentId of voting.participantIds) {
-      voting = expectOk(
-        voting.recordBallot({
-          agentId,
-          proposalIds: voting.proposalIds,
-          timestamp: maxTimestamp,
-        })
-      );
-    }
+    const voting = castFullBallots(decision);
     expectOk(await decisions.save(voting));
     const [decidedBy] = voting.participantIds;
     const [winningProposalId] = voting.proposalIds;

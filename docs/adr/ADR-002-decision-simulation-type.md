@@ -59,8 +59,8 @@ Use an explicit `type` field in stored simulation records. The debate writer set
 
 Store decision records through `ObjectStorage` in `proposals`, `evaluations`, and `objections`. Use exclusive writes for these records. Recompute each record ID on load and reject a mismatch. Read records in batches of 32. A save does not replace a stored decision with status `decided` or `abandoned`.
 
-The decision refuses content that would exceed its byte budget.
-The budget reserves space for a full ballot from each participant and for the final result.
+The decision refuses content before it uses space for required proposals or blocker resolutions.
+The budget also reserves space for a full ballot from each participant and for the final result.
 
 ### 4. Decision Use Cases
 

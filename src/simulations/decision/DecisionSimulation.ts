@@ -599,7 +599,11 @@ export class DecisionSimulation
     const next = this.withChanges(changes);
     const reserve = decisionCompletionReserve(
       next.participantIds.length,
-      next.proposalIds.length
+      next.proposalIds.length,
+      next.config.minProposalsBeforeVoting,
+      next.config.requireNoBlockingObjections
+        ? next.countOpenBlockingObjections()
+        : 0
     );
     if (decisionContentBytes(next) + reserve > DECISION_RECORD_BYTE_BUDGET) {
       return err(
