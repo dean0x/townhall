@@ -48,10 +48,12 @@ EOF
 townhall debate "Should AI be regulated?"
 
 # Output:
-# ✓ Debate initialized: abc123def456...
-# Topic: Should AI be regulated?
-# Status: active
-# Ready for arguments
+# ✓ Debate simulation started
+#   ID: abc123def456...
+#   Topic: Should AI be regulated?
+#   Status: active
+#   Max Rounds: 10
+#   Created: 1/27/2025, 10:30:00 AM
 ```
 
 ### 4. Make an Argument

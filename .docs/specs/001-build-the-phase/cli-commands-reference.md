@@ -47,9 +47,12 @@ townhall debate "<topic>"
 **Example:**
 ```bash
 $ townhall debate "Should AI be regulated?"
-✓ Debate initialized: abc123def456...
-Topic: Should AI be regulated?
-Status: active
+✓ Debate simulation started
+  ID: abc123def456...
+  Topic: Should AI be regulated?
+  Status: active
+  Max Rounds: 10
+  Created: 1/27/2025, 10:30:00 AM
 ```
 
 ---
