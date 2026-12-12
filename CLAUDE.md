@@ -158,8 +158,15 @@ src/
 │   │   ├── DebateSimulation.ts
 │   │   ├── DebateConfig.ts
 │   │   └── index.ts
-│   └── decision/        # Future: Decision simulation
-│       └── ...
+│   └── decision/        # Decision simulation
+│       ├── entities/   # Proposal, Evaluation, Objection
+│       ├── repositories/
+│       ├── services/
+│       ├── value-objects/
+│       ├── DecisionSimulation.ts
+│       ├── DecisionConfig.ts
+│       ├── register.ts
+│       └── index.ts
 │
 ├── application/         # Use case orchestration
 │   ├── commands/       # Command definitions
@@ -174,10 +181,11 @@ src/
 │   └── logging/        # Logger implementation
 │
 ├── interfaces/          # User-facing adapters
-│   ├── cli/           # CLI commands
-│   │   └── commands/
-│   │       ├── base/  # Shared commands (init, status, log)
-│   │       └── debate/ # Debate-specific commands
+│   ├── cli/           # CLI adapter
+│   │   ├── base/      # Shared command base classes
+│   │   ├── commands/  # All commands, flat (one file per command)
+│   │   ├── output/    # Output escape helpers
+│   │   └── container-config.ts # Composition root
 │   ├── api/           # REST routes
 │   ├── mcp/           # MCP tools
 │   └── sdk/           # Public SDK
@@ -193,13 +201,13 @@ src/
 
 ## Simulation Type Architecture (ADR-001)
 
-> **Reference**: See `docs/adr/ADR-001-simulation-type-registration.md` for full context
+> **Reference**: See `docs/adr/ADR-001-simulation-type-registration.md` and `docs/adr/ADR-002-decision-simulation-type.md` for full context
 
 ### Decision: Static Registry with Composition
 
 Simulation types (debate, decision, brainstorm) are **self-contained modules** that:
 1. Live in `simulations/<type>/`
-2. Register explicitly in `SimulationTypeRegistry`
+2. Register explicitly in the registry that the composition root creates
 3. **Compose** shared utilities from `core/` (not inherit)
 
 ### Boundary Rules (CRITICAL)
@@ -232,18 +240,21 @@ export interface ISimulation<TConfig, TStatus> { ... }
 export interface IAction { ... }
 ```
 
-#### Rule 3: Registry is the Only Cross-Boundary Point
+#### Rule 3: The Composition Root is the Only Cross-Boundary Point
 
-`SimulationTypeRegistry` is the **ONLY** place that imports multiple simulation configs:
+The composition root `src/interfaces/cli/container-config.ts` is the **ONLY** place that imports all simulation types. It creates one registry with `createSimulationTypeRegistry()` and registers each type explicitly:
 
 ```typescript
-// src/core/simulation/SimulationTypeRegistry.ts
+// src/interfaces/cli/container-config.ts
 // This is the ONLY file that knows about all simulation types
-import { DebateConfig } from '../../simulations/debate';
-import { DecisionConfig } from '../../simulations/decision';
+import { registerDebateSimulationType } from '../../simulations/debate/register';
+import { registerDecisionSimulationType } from '../../simulations/decision/register';
 
-registry.register(DebateConfig);
-registry.register(DecisionConfig);
+const registry = createSimulationTypeRegistry();
+for (const register of [registerDebateSimulationType, registerDecisionSimulationType]) {
+  const result = register(registry);
+  // handle result.isErr()
+}
 ```
 
 #### Rule 4: Shared Utilities Use Generics
@@ -283,10 +294,10 @@ class DecisionSimulation {
 
 1. Create `src/simulations/<type>/` directory
 2. Implement `ISimulation` interface
-3. Create config implementing `ISimulationConfig`
+3. Create config implementing `ISimulationTypeConfig`
 4. Define type-specific entities in `entities/`
-5. Register in `SimulationTypeRegistry.ts`
-6. Add CLI commands in `interfaces/cli/commands/<type>/`
+5. Add `register.ts` with a `register<Type>SimulationType(registry)` function, and call it in `src/interfaces/cli/container-config.ts`
+6. Add CLI commands in the flat `interfaces/cli/commands/` folder
 
 ### Violations That Will Be Rejected
 
@@ -378,6 +389,7 @@ Each Vitest run (`npm test`, `npm run test:watch`, `npm run test:coverage`) remo
 - CI fails on any Biome error, warning or info.
 - Fix each Biome finding in the code. Do not turn a rule off, do not add `biome-ignore`, and do not rename to `_` to hide a finding.
 - Do not add `any`. Do not add `as` or `as unknown as` to silence a rule.
+- Do not add a brand cast. Create new branded IDs with the factory in `src/shared/contentId.ts`, which holds the only brand cast for new IDs. The older casts in the debate code are tracked in #51. Do not copy them.
 
 ## Common Violations and Fixes
 
@@ -462,11 +474,18 @@ findById(id: string): Result<Argument, NotFoundError> {
 tests/
 ├── unit/
 │   ├── core/           # Domain logic tests
-│   └── application/    # Handler tests with mocked repos
-├── integration/
-│   └── infrastructure/ # Repository tests with real I/O
-└── e2e/
-    └── interfaces/     # Full flow tests
+│   ├── simulations/    # Simulation type tests (debate/, decision/)
+│   ├── application/    # Handler tests with mocked repos
+│   ├── infrastructure/ # Adapter tests
+│   ├── interfaces/     # CLI command tests
+│   └── shared/         # Shared helper tests
+├── integration/        # Cross-layer tests (read counts, multi-simulation)
+│   ├── infrastructure/ # Repository tests with real I/O
+│   └── interfaces/     # CLI tests with real storage
+├── architecture/       # Layer boundary tests
+├── contract/           # Contract tests (commands, tokens, validators)
+├── e2e/                # Full flow tests (run dist/index.js)
+└── helpers/            # Shared test helpers
 ```
 
 ## Git Commit Standards
@@ -534,6 +553,7 @@ For ANY architectural change:
 
 **Existing ADRs:**
 - `docs/adr/ADR-001-simulation-type-registration.md` - Multi-simulation architecture
+- `docs/adr/ADR-002-decision-simulation-type.md` - Decision type, registry instance, shared HEAD and typed storage
 
 ## Performance Guidelines
 
