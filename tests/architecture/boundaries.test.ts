@@ -1,8 +1,11 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
-const src = resolve(import.meta.dirname, '../../src');
+const root = resolve(import.meta.dirname, '../..');
+const src = join(root, 'src');
 const debate = join('simulations', 'debate');
 const decision = join('simulations', 'decision');
 const boundaryRules = [
@@ -11,6 +14,10 @@ const boundaryRules = [
     forbidden: ['simulations', 'application', 'infrastructure', 'interfaces'],
   },
   { from: 'application', forbidden: ['infrastructure', 'interfaces'] },
+  {
+    from: 'simulations',
+    forbidden: ['application', 'infrastructure', 'interfaces'],
+  },
   { from: debate, forbidden: [decision] },
   { from: decision, forbidden: [debate] },
   { from: join('application', 'commands', 'decision'), forbidden: [debate] },
@@ -19,6 +26,10 @@ const boundaryRules = [
   { from: join('application', 'events', 'decision'), forbidden: [debate] },
   { from: join('infrastructure', 'storage', 'decision'), forbidden: [debate] },
 ];
+
+const sourceFiles = readdirSync(src, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && /\.[cm]?ts$/.test(entry.name))
+  .map((entry) => join(entry.parentPath, entry.name));
 
 const quotedString = /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'/;
 const commentsAndTemplates =
@@ -80,6 +91,45 @@ function boundaryViolations(file: string, source: string): string[] {
 }
 
 describe('Source import boundaries', () => {
+  it('resolves each configured source alias to its target', () => {
+    // Let TypeScript parse the config so comments and trailing commas work.
+    const config = execFileSync(
+      process.execPath,
+      [
+        join(root, 'node_modules', 'typescript', 'bin', 'tsc'),
+        '--showConfig',
+        '--project',
+        join(root, 'tsconfig.json'),
+      ],
+      { encoding: 'utf8', timeout: 4_000 }
+    );
+    const { compilerOptions } = z
+      .object({
+        compilerOptions: z.object({
+          paths: z.record(z.string(), z.array(z.string())),
+        }),
+      })
+      .parse(JSON.parse(config));
+    const probe = 'fixture.ts';
+
+    for (const [alias, targets] of Object.entries(compilerOptions.paths)) {
+      const specifier = alias.replace('*', probe);
+      expect([sourcePath(join(src, probe), specifier)], alias).toEqual(
+        targets.map((target) =>
+          relative(src, resolve(root, target.replace('*', probe)))
+        )
+      );
+    }
+  });
+
+  it.each(boundaryRules)('scans source files under $from', ({ from }) => {
+    expect(
+      sourceFiles.some((file) =>
+        isInDirectory(dirname(relative(src, file)), from)
+      )
+    ).toBe(true);
+  });
+
   it.each([
     {
       name: 'side-effect import',
@@ -129,6 +179,9 @@ describe('Source import boundaries', () => {
     ['core', 'interfaces', '../interfaces'],
     ['application', 'infrastructure', '../infrastructure'],
     ['application', 'interfaces', '../interfaces'],
+    ['simulations/debate', 'application', '../../application'],
+    ['simulations/decision', 'infrastructure', '../../infrastructure'],
+    ['simulations/other', 'interfaces', '../../interfaces'],
     ['core', 'application/ports/ILogger', '@application/ports/ILogger'],
     [
       'application/handlers/decision',
@@ -184,6 +237,9 @@ describe('Source import boundaries', () => {
 
   it.each([
     ['core', '../shared'],
+    ['simulations/debate', '../../core'],
+    ['simulations/decision', '../../shared'],
+    ['simulations/debate', '../decision-v2'],
     ['application/handlers/decision', '../../../simulations/decision'],
     ['application/handlers', '../../simulations/debate'],
     [
@@ -232,15 +288,9 @@ describe('Source import boundaries', () => {
   });
 
   it('finds no forbidden references in the source tree', () => {
-    const violations = readdirSync(src, {
-      recursive: true,
-      withFileTypes: true,
-    })
-      .filter((entry) => entry.isFile() && /\.[cm]?ts$/.test(entry.name))
-      .flatMap((entry) => {
-        const file = join(entry.parentPath, entry.name);
-        return boundaryViolations(file, readFileSync(file, 'utf8'));
-      });
+    const violations = sourceFiles.flatMap((file) =>
+      boundaryViolations(file, readFileSync(file, 'utf8'))
+    );
 
     expect(violations).toEqual([]);
   });
