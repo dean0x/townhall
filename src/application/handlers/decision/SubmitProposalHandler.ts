@@ -27,6 +27,7 @@ import { loadPreVoteDecision } from './loadPreVoteDecision';
 export interface SubmitProposalResult {
   readonly simulationId: SimulationId;
   readonly proposalId: ProposalId;
+  readonly title: string;
   readonly status: DecisionStatus;
 }
 
@@ -96,6 +97,7 @@ export class SubmitProposalHandler
     return ok({
       simulationId: decision.id,
       proposalId: proposal.id,
+      title: proposal.title,
       status: updated.value.status,
     });
   }

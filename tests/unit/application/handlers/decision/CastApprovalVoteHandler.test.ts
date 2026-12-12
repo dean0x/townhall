@@ -14,8 +14,11 @@ import {
   MAX_DECISION_PROPOSALS,
   Objection,
   ObjectionSeverity,
+  type Proposal,
+  type ProposalId,
 } from '../../../../../src/simulations/decision';
 import {
+  createDecisionRecordRepositoryFake,
   createDecisionWriteHandlerFakes,
   DECISION_TEST_TIME,
 } from '../../../../helpers/decision-handler-fakes';
@@ -33,9 +36,22 @@ function setup() {
     agentId: fakes.agent.id,
     proposalRefs: [first.id.slice(0, 7), second.id],
   };
+  const proposalRepo = createDecisionRecordRepositoryFake<
+    ProposalId,
+    Proposal
+  >();
+  proposalRepo.findByIds.mockResolvedValue(
+    ok(
+      new Map([
+        [first.id, first],
+        [second.id, second],
+      ])
+    )
+  );
   const handler = new CastApprovalVoteHandler(
     fakes.agentRepo,
     fakes.decisionRepo,
+    proposalRepo,
     fakes.timestampService,
     fakes.eventBus,
     fakes.logger
@@ -72,6 +88,7 @@ describe('CastApprovalVoteHandler', () => {
       expect(expectOk(await handler.handle(command))).toEqual({
         simulationId: evaluating.id,
         proposalIds,
+        proposalTitles: [first.title, second.title],
       });
       expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({

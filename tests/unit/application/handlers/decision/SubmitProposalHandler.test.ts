@@ -60,6 +60,7 @@ describe('SubmitProposalHandler', () => {
     expect(result).toEqual({
       simulationId: decision.id,
       proposalId,
+      title: 'Plant trees',
       status: DecisionStatus.EVALUATING,
     });
     expect(proposalRepo.save).toHaveBeenCalledExactlyOnceWith(

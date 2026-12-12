@@ -185,6 +185,11 @@ describe('FinalizeDecisionHandler', () => {
       expect(expectOk(await handler.handle(command))).toEqual({
         simulationId: active.id,
         winningProposalId,
+        ...(scenario.winner && {
+          winnerTitle: first.title,
+          approvalCount: 1,
+          participantCount: active.participantIds.length,
+        }),
       });
       expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
@@ -405,6 +410,9 @@ describe('FinalizeDecisionHandler', () => {
       expect(result).toEqual({
         simulationId: active.id,
         winningProposalId: first.id,
+        winnerTitle: first.title,
+        approvalCount: 1,
+        participantCount: active.participantIds.length,
         warning: expect.any(String),
       });
       expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
