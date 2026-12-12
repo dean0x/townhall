@@ -14,23 +14,12 @@ import type { VotingRules } from './VotingRules';
 /**
  * Interface for voting mechanisms that can work with any ballot type.
  *
- * Simulation types compose this interface with their ballot type:
- * - DebateSimulation uses IVotingMechanism<CloseVote>
- * - DecisionSimulation uses IVotingMechanism<ApprovalVote>
+ * No class implements this interface.
+ * Debate's `VoteCalculator` passes `CloseVote` ballots to `GenericVoteCalculator`.
+ * For each proposal, `DecisionVoteCalculator` converts each `ApprovalBallot`
+ * to a yes or no `BinaryBallot`.
  *
  * @typeParam TBallot - The specific ballot type (must extend BaseBallot)
- *
- * @example
- * ```typescript
- * // In DebateSimulation
- * class DebateSimulation {
- *   private voting: IVotingMechanism<CloseVote>;
- *
- *   recordCloseVote(vote: CloseVote) {
- *     return this.voting.recordVote(vote);
- *   }
- * }
- * ```
  */
 export interface IVotingMechanism<TBallot extends BaseBallot> {
   /**

@@ -62,6 +62,9 @@ Simulation types **compose** generic utilities from `core/` rather than inheriti
 
 ### Directory Structure
 
+This tree shows the original layout with status notes for the registry and decision type.
+See [ADR-002](ADR-002-decision-simulation-type.md) for the current design.
+
 ```
 src/
 ├── core/
@@ -69,7 +72,7 @@ src/
 │   │   ├── ISimulation.ts
 │   │   ├── IAction.ts
 │   │   ├── ISimulationConfig.ts
-│   │   └── SimulationTypeRegistry.ts
+│   │   └── SimulationTypeRegistry.ts # Exports createSimulationTypeRegistry()
 │   │
 │   ├── voting/                  # SHARED: Generic voting mechanics
 │   │   ├── IVotingMechanism.ts
@@ -98,7 +101,7 @@ src/
 │   │   ├── DebateRelationshipValidator.ts
 │   │   └── index.ts
 │   │
-│   └── decision/                # Future simulation type
+│   └── decision/                # Implemented decision type
 │       ├── entities/
 │       ├── DecisionSimulation.ts
 │       └── ...
@@ -115,7 +118,9 @@ src/
 
 ### Shared Voting Design
 
-The voting mechanism is generic over ballot type:
+The voting mechanism is generic over ballot type.
+This example shows the original ballot shapes.
+The decision type uses [`ApprovalBallot`](../../src/simulations/decision/ApprovalBallot.ts) to store the IDs of the proposals that an agent approves.
 
 ```typescript
 // core/voting/IVotingMechanism.ts
@@ -146,29 +151,17 @@ interface ApprovalVote extends BaseBallot {
 
 ### Shared Relationships Design
 
-The relationship graph is generic; validation rules are simulation-specific:
+The relationship graph is generic. Each simulation type defines its own validation rules.
+[`IRelationshipValidator`](../../src/core/relationships/IRelationshipValidator.ts) accepts a source, a list of targets, and a relationship type.
+For example, [`DecisionRelationshipValidator`](../../src/simulations/decision/services/RelationshipValidator.ts) checks that an evaluation targets the proposal it names in the same decision.
 
 ```typescript
-// core/relationships/IRelationship.ts
-interface IRelationship<TType extends string = string> {
-  readonly fromId: ActionId;
-  readonly toIds: readonly ActionId[];  // Supports multiple targets
-  readonly type: TType;
-  readonly strength?: number;
-}
-
-// core/relationships/IRelationshipValidator.ts
-interface IRelationshipValidator<TSource, TTarget> {
-  validate(source: TSource, targets: TTarget[]): Result<void, ValidationError>;
-}
-
-// simulations/debate/DebateRelationshipValidator.ts
-class DebateRelationshipValidator implements IRelationshipValidator<Rebuttal, Argument> {
-  validate(rebuttal: Rebuttal, targets: Argument[]): Result<void, ValidationError> {
-    // Debate-specific rules:
-    // - Can't rebut own argument
-    // - Must be in same simulation
-  }
+function validateEvaluation(
+  validator: IRelationshipValidator<DecisionActionRef, DecisionActionRef, DecisionRelationshipType>,
+  evaluation: Evaluation,
+  proposal: Proposal
+): Result<void, ValidationError> {
+  return validator.validate(evaluation, [proposal], 'evaluates');
 }
 ```
 
@@ -198,7 +191,9 @@ export interface IAction { ... }
 
 ### Rule 3: Registration is the Only Cross-Boundary Point
 
-The `SimulationTypeRegistry` is the only place where simulation types are "known" together:
+This example shows the original design.
+The [composition root](../../src/interfaces/cli/container-config.ts) now registers both types explicitly.
+See [ADR-002](ADR-002-decision-simulation-type.md#1-registry-instance) for the current example.
 
 ```typescript
 // This is the ONLY file that imports multiple simulation configs
@@ -211,18 +206,8 @@ registry.register(DecisionConfig);
 
 ### Rule 4: Shared Utilities Use Interfaces
 
-Shared code in `core/` works with interfaces, not concrete types:
-
-```typescript
-// core/voting/VoteCalculator.ts
-class VoteCalculator {
-  // Works with any ballot type via interface
-  calculateStatus<T extends BaseBallot>(
-    ballots: T[],
-    rules: VotingRules
-  ): VoteStatus { ... }
-}
-```
+[`GenericVoteCalculator.calculateStatus`](../../src/core/voting/VoteCalculator.ts) accepts binary ballots, participant IDs, and optional vote rules.
+A debate supplies `CloseVote` ballots. For each proposal, `DecisionVoteCalculator` converts each approval ballot to a binary vote.
 
 ## Consequences
 
@@ -290,9 +275,12 @@ Base classes like `BaseSimulation` with template methods.
 3. Update imports throughout codebase
 
 ### Phase 4: Implement Second Simulation Type
-1. Create `simulations/decision/` following established pattern
-2. Validate that shared utilities work correctly
-3. Ensure no cross-simulation coupling
+
+Townhall implements the decision type in `src/simulations/decision/`.
+Both types use the shared utilities. Neither simulation module imports the other.
+The [composition root](../../src/interfaces/cli/container-config.ts) creates one registry per `configureContainer()` call with `createSimulationTypeRegistry()`.
+It calls each type's register function explicitly.
+See [ADR-002](ADR-002-decision-simulation-type.md) for the current registry, active reference, and storage design.
 
 ## References
 

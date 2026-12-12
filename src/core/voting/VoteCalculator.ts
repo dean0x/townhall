@@ -1,10 +1,7 @@
 /**
  * ARCHITECTURE: Generic vote calculation service
  * Pattern: Pure functions operating on ballot collections
- * Rationale: Separates calculation logic from storage/entities
- *
- * This is a generic version that works with any BinaryBallot type.
- * The existing VoteCalculator in services/ will be updated to use this.
+ * Rationale: Separates calculation logic from storage and entities
  */
 
 import type { AgentId } from '../value-objects/AgentId';
@@ -18,22 +15,9 @@ import type { VotingRules } from './VotingRules';
 import { DEFAULT_VOTING_RULES } from './VotingRules';
 
 /**
- * Generic vote calculator that works with any binary ballot type.
+ * Calculate vote results from `BinaryBallot` values without a change to simulation state.
  *
- * This class provides pure calculation functions that operate on
- * collections of ballots. It doesn't store state - that's the
- * responsibility of the simulation or voting mechanism.
- *
- * @example
- * ```typescript
- * const calculator = new GenericVoteCalculator();
- *
- * const status = calculator.calculateStatus(
- *   votes,           // CloseVote[] or ApprovalVote[]
- *   participantIds,  // AgentId[]
- *   rules           // VotingRules
- * );
- * ```
+ * For example, pass `CloseVote` ballots or the `BinaryBallot` values for one proposal.
  */
 export class GenericVoteCalculator {
   /**
