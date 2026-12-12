@@ -6,10 +6,10 @@ Townhall follows **Hexagonal Architecture** (Ports & Adapters) with **CQRS** (Co
 
 ## Architecture Principles
 
-1. **Dependency Rule**: Dependencies point inward. Core has no dependencies.
+1. **Dependency Rule**: Dependencies point inward. Core does not import concrete simulation types or outer layers.
 2. **Immutability**: All entities are immutable with factory methods
 3. **Result Types**: No exceptions in business logic, use Result<T,E>
-4. **Content-Addressed**: Git-like storage with SHA-256 hashing
+4. **Content-Addressed**: Use SHA-256 IDs for stored objects. An active simulation keeps its ID across saves.
 5. **Event-Driven**: Commands and queries through buses
 6. **Dependency Injection**: IoC via TSyringe
 
@@ -18,7 +18,7 @@ Townhall follows **Hexagonal Architecture** (Ports & Adapters) with **CQRS** (Co
 ```
 ┌─────────────────────────────────────┐
 │         Interfaces Layer            │
-│  (CLI, API, MCP, SDK - Adapters)   │
+│            (CLI adapter)             │
 ├─────────────────────────────────────┤
 │       Application Layer             │
 │  (Use Cases, Handlers, Commands)   │
@@ -33,40 +33,41 @@ Townhall follows **Hexagonal Architecture** (Ports & Adapters) with **CQRS** (Co
 
 ### Dependency Flow
 
+```text
+Interfaces → Application → Simulations → Core
+Interfaces → Infrastructure → Simulations
+Application → Core
+Infrastructure → Application ports and Core
 ```
-Interfaces → Application → Core → Nothing
-    ↓           ↓
-Infrastructure ←┘
-```
+
+### Simulation Types
+
+Townhall implements two types. Each type has its own module under `src/simulations/`.
+
+| Type | Module | Actions and votes |
+|------|--------|-------------------|
+| Debate | `src/simulations/debate/` | Arguments, rebuttals, concessions, and votes to close the debate |
+| Decision | `src/simulations/decision/` | Proposals, evaluations, objections, objection resolutions, and approval ballots |
+
+Both types implement `ISimulation`. Each type defines its own phases, entities, and validation rules.
+Neither simulation module imports the other. Core defines the shared interfaces and does not import either type.
+The types use shared code from `core/voting/` and `core/relationships/` without a common base class.
+See [ADR-002](adr/ADR-002-decision-simulation-type.md) for the current design.
+See [ADR-001](adr/ADR-001-simulation-type-registration.md) for the original decision.
+
+A decision accepts proposals, evaluations, and objections before the vote. Agents can approve one or more proposals in one ballot.
+The first `approve` can start the vote after the decision reaches the proposal minimum.
+By default, open blockers prevent this step.
+`decide` selects a winner from the ballots and saves the result.
 
 ## Core Layer
 
-Pure business logic with zero external dependencies.
+Core holds domain logic and shared contracts. It does not depend on concrete simulations, outer layers, or I/O adapters.
 
 ### Entities
 
-Immutable domain objects representing business concepts:
-
-```typescript
-// src/core/entities/Argument.ts
-export class Argument {
-  private constructor(
-    public readonly id: ArgumentId,
-    public readonly agentId: AgentId,
-    public readonly type: ArgumentType,
-    public readonly content: ArgumentContent,
-    public readonly timestamp: Timestamp,
-    public readonly simulationId: SimulationId,
-    public readonly metadata: ArgumentMetadata
-  ) {
-    Object.freeze(this);
-  }
-
-  public static create(params: CreateArgumentParams): Argument {
-    // Factory method with validation
-  }
-}
-```
+`src/core/entities/Agent.ts` defines an immutable agent for both types.
+Each simulation module owns its action entities. For example, `Argument` belongs to debate and `Proposal` belongs to decision.
 
 ### Value Objects
 
@@ -87,29 +88,15 @@ export const ArgumentIdGenerator = Object.freeze({
 
 ### Repository Interfaces
 
-Contracts for data access (implementations in Infrastructure):
-
-```typescript
-// src/core/repositories/IArgumentRepository.ts
-export interface IArgumentRepository {
-  save(argument: Argument): Promise<Result<ArgumentId, StorageError>>;
-  findById(id: ArgumentId): Promise<Result<Argument, NotFoundError>>;
-  findBySimulation(simulationId: SimulationId): Promise<Result<Argument[], StorageError>>;
-}
-```
+Shared contracts such as `IAgentRepository` and `ISimulationCatalog` live in `src/core/repositories/`.
+Each simulation module defines its own repository contracts. For example, debate defines `IArgumentRepository` and decision defines `IDecisionRepository`.
+The infrastructure layer implements these contracts.
 
 ### Domain Services
 
-Business logic that doesn't fit in entities:
-
-```typescript
-// src/core/services/ArgumentValidator.ts
-export class ArgumentValidator implements IArgumentValidator {
-  validate(argument: Argument): Result<void, ValidationError> {
-    // Validation logic
-  }
-}
-```
+Core supplies `GenericVoteCalculator` and `RelationshipGraph` for both types.
+Debate uses `CloseVote`. The decision vote calculator adapts `ApprovalBallot` to the shared calculator for each proposal.
+Each simulation module supplies its own validation rules. For example, `ArgumentValidator` checks debate arguments and `DecisionRelationshipValidator` checks decision relationships.
 
 ## Application Layer
 
@@ -117,58 +104,26 @@ Orchestrates use cases by coordinating domain objects.
 
 ### Commands & Queries
 
-DTOs for application operations:
+Commands and queries carry use case inputs. For example, `CreateArgumentCommand` carries the agent ID, argument type, content, and optional citation IDs.
+Decision use cases use `decision/` subfolders in `src/application/`:
 
-```typescript
-// src/application/commands/CreateArgumentCommand.ts
-export interface CreateArgumentCommand {
-  readonly agentId: AgentId;
-  readonly type: ArgumentType;
-  readonly content: ArgumentContent;
-}
+```text
+src/application/
+├── commands/decision/
+├── queries/decision/
+├── handlers/decision/
+└── events/decision/
 ```
 
 ### Handlers
 
-Process commands and queries:
-
-```typescript
-// src/application/handlers/CreateArgumentHandler.ts
-@injectable()
-export class CreateArgumentHandler implements ICommandHandler<CreateArgumentCommand, CreateArgumentResult> {
-  constructor(
-    @inject(Tokens.ArgumentRepository.symbol) private argumentRepo: IArgumentRepository,
-    @inject(Tokens.ArgumentValidator.symbol) private validator: IArgumentValidator
-  ) {}
-
-  async handle(command: CreateArgumentCommand): Promise<Result<CreateArgumentResult, Error>> {
-    // 1. Validate
-    // 2. Create entity
-    // 3. Persist
-    // 4. Return result
-  }
-}
-```
+Handlers process commands and queries. They receive repository contracts and other ports through dependency injection.
+`CreateArgumentHandler` loads the active debate, creates an `Argument`, and saves it through `IArgumentRepository`.
+`CreateDecisionHandler` creates and saves a decision before it makes the decision active.
 
 ### Command/Query Bus
 
-Mediator pattern for decoupling:
-
-```typescript
-// src/application/handlers/CommandBus.ts
-export class CommandBus {
-  private handlers = new Map<string, ICommandHandler<any, any>>();
-
-  register(commandName: string, handler: ICommandHandler<any, any>): void {
-    this.handlers.set(commandName, handler);
-  }
-
-  async execute<T, R>(command: T, commandName: string): Promise<Result<R, Error>> {
-    const handler = this.handlers.get(commandName);
-    return handler.handle(command);
-  }
-}
-```
+`CommandBus` and `QueryBus` send requests to handlers by name. If no handler exists for a request, the bus returns an error.
 
 ## Infrastructure Layer
 
@@ -176,34 +131,16 @@ Implements core interfaces with external concerns.
 
 ### Storage Implementation
 
-Content-addressed file storage:
-
-```typescript
-// src/infrastructure/storage/ObjectStorage.ts
-export class ObjectStorage {
-  async store(type: string, data: any): Promise<Result<string, StorageError>> {
-    const id = data.id || createHash('sha256').update(JSON.stringify(data)).digest('hex');
-    const path = join(this.basePath, 'objects', type, `${id}.json`);
-    // Write to filesystem
-  }
-}
-```
+`src/infrastructure/storage/ObjectStorage.ts` reads and writes JSON objects. It uses an explicit ID if one is available.
+If no ID is available, it computes a SHA-256 hash of the serialized data.
 
 ### Repository Implementations
 
-```typescript
-// src/infrastructure/storage/FileArgumentRepository.ts
-@injectable()
-export class FileArgumentRepository implements IArgumentRepository {
-  constructor(
-    @inject(Tokens.ObjectStorage.symbol) private storage: ObjectStorage
-  ) {}
-
-  async save(argument: Argument): Promise<Result<ArgumentId, StorageError>> {
-    return this.storage.store('arguments', this.serializeArgument(argument));
-  }
-}
-```
+- `FileArgumentRepository` and `FileSimulationRepository` store debate data.
+- `FileDecisionRepository` stores the decision aggregate.
+- `FileDecisionRecordRepository` stores proposals, evaluations, and objections. The handlers load these records by their IDs from the aggregate.
+- The two decision repositories live in `src/infrastructure/storage/decision/`.
+- `FileSimulationCatalog` lists and switches simulations of either type. It reads simulation summaries from the stored records.
 
 ### External Services
 
@@ -220,62 +157,38 @@ export class InMemoryEventBus implements IEventBus {
 
 ## Interfaces Layer
 
-Thin adapters translating external inputs to application commands.
+The CLI adapter translates external input to application requests and formats the results.
 
 ### CLI Adapter
 
-```typescript
-// src/interfaces/cli/commands/ArgumentCommand.ts
-export class ArgumentCommand {
-  constructor(private commandBus: ICommandBus) {}
+`TownhallCLI.ts` registers commands with Commander. The command files share one flat directory:
 
-  async execute(options: ArgumentOptions): Promise<void> {
-    // 1. Parse CLI options
-    // 2. Create command
-    const command: CreateArgumentCommand = {
-      agentId: options.agent,
-      type: options.type,
-      content: this.buildContent(options)
-    };
-
-    // 3. Execute via command bus
-    const result = await this.commandBus.execute(command, 'CreateArgumentCommand');
-
-    // 4. Format output for CLI
-    if (result.isOk()) {
-      console.log('✓ Argument created:', result.value.argumentId);
-    }
-  }
-}
+```text
+src/interfaces/cli/
+├── base/                 # Shared command base classes
+├── commands/             # All commands, one file per command
+├── output/               # Output escape helpers
+├── TownhallCLI.ts
+└── container-config.ts   # Composition root
 ```
+
+- Start a debate with `townhall debate <topic>`.
+- Start a decision with `townhall decision <topic>`.
+- Use `propose`, `evaluate`, `object`, `resolve`, `approve`, and `decide` to act on a decision.
+- Use `status` and `log` to inspect the active simulation. Use `list` and `checkout` for stored simulations of either type.
+
+See [CLI Usage](cli-usage.md) for options and examples.
 
 ### Dependency Injection Setup
 
-```typescript
-// src/interfaces/cli/container-config.ts
-export function configureContainer(): typeof container {
-  // Core services
-  container.register(Tokens.ArgumentValidator.symbol, { useClass: ArgumentValidator });
+The composition root, `src/interfaces/cli/container-config.ts`, is the only place that imports all simulation types.
+Each call to `configureContainer()` creates one registry instance with `createSimulationTypeRegistry()`.
+It calls `registerDebateSimulationType` and `registerDecisionSimulationType` explicitly.
+Each function adds metadata from its own module and has no side effect on import.
 
-  // Infrastructure
-  container.register(Tokens.ObjectStorage.symbol, {
-    useFactory: () => new ObjectStorage('.townhall')
-  });
-  container.register(Tokens.ArgumentRepository.symbol, { useClass: FileArgumentRepository });
-
-  // Application handlers
-  container.register(Tokens.CreateArgumentHandler.symbol, { useClass: CreateArgumentHandler });
-
-  // Command bus with handler registration
-  container.register(Tokens.CommandBus.symbol, {
-    useFactory: () => {
-      const bus = new CommandBus();
-      bus.register('CreateArgumentCommand', resolve(Tokens.CreateArgumentHandler));
-      return bus;
-    }
-  });
-}
-```
+The core registry does not import concrete simulation types. It keeps a private map for each instance.
+The composition root binds the registry to `Tokens.SimulationTypeRegistry` after both calls succeed.
+The CLI does not use the registry to dispatch commands. The composition root binds repositories, handlers, and buses separately.
 
 ## Data Flow Examples
 
@@ -292,9 +205,11 @@ CommandBus.execute()
     ↓
 CreateArgumentHandler.handle()
     ↓
-Argument.create() (Core Layer)
+IDebateRepository.getActive()
     ↓
-ArgumentRepository.save()
+Argument.create() (Debate Module)
+    ↓
+FileArgumentRepository.save()
     ↓
 ObjectStorage.store() (Infrastructure Layer)
     ↓
@@ -304,55 +219,57 @@ Filesystem
 ### Querying Debate History
 
 ```
-CLI Request
+townhall log (active debate)
     ↓
-LogCommand (Interface Layer)
+LogCommand gets the active summary from ISimulationCatalog
     ↓
-GetDebateHistoryQuery (Application Layer)
+QueryBus.execute(GetDebateHistoryQuery with the debate ID)
     ↓
-QueryBus.execute()
+GetDebateHistoryHandler loads the debate and its arguments
     ↓
-GetDebateHistoryHandler.handle()
-    ↓
-SimulationRepository.getActive() (Infrastructure)
-    ↓
-ArgumentRepository.findBySimulation()
-    ↓
-Format & Return
+LogCommand formats the result
 ```
+
+### Querying Decision History
+
+If the active type is `decision`, `LogCommand` sends `GetDecisionLogQuery` with the decision ID.
+The handler loads proposals, evaluations, and objections by the IDs that the decision stores.
 
 ## Storage Structure
 
-Git-inspired content-addressed storage:
+The tree shows the stored files for both types. The store creates some directories only when it first writes data to them.
 
-```
+```text
 .townhall/
 ├── objects/
-│   ├── arguments/
-│   │   └── <sha256>.json
-│   ├── simulations/
-│   │   └── <sha256>.json
-│   └── agents/
-│       └── <sha256>.json
+│   ├── arguments/        # Arguments, rebuttals, and concessions
+│   ├── citations/
+│   ├── simulations/      # Debate and decision aggregates
+│   ├── proposals/        # Decision records
+│   ├── evaluations/      # Decision records
+│   └── objections/       # Decision records
 ├── refs/
-│   └── HEAD              # Points to active simulation
-├── index/
-│   ├── by-agent/
-│   ├── by-simulation/
-│   └── by-type/
+│   └── HEAD              # One active simulation ID for both types
 └── agents/
     └── *.md              # Agent definition files
 ```
 
+### Active Simulation Reference
+
+`ActiveSimulationRef` manages `.townhall/refs/HEAD`. The file holds one lowercase SHA-256 ID.
+Both types share this reference, so only one simulation can be active in a repository.
+The creation handler saves the new simulation before it switches HEAD. The previous simulation stays in storage.
+`checkout` checks the target through `FileSimulationCatalog` before it replaces HEAD.
+After `decide` saves the result, it tries to clear HEAD only if HEAD still holds that decision's ID.
+
+When a type-specific repository finds the other type, it returns `SimulationTypeMismatchError` with the expected and actual types.
+
 ### Content Addressing
 
-Each object is stored by its content hash:
-
-```typescript
-const content = JSON.stringify(argumentData);
-const hash = createHash('sha256').update(content).digest('hex');
-const path = `objects/arguments/${hash}.json`;
-```
+Object files use the path `objects/<type>/<id>.json`. Simulation saves update the aggregate under the same ID.
+The stored simulation has a `type` field of `debate` or `decision`. A record with no `type` uses the debate format.
+Decision proposal, evaluation, and objection records use content IDs and exclusive writes. The repository checks each record's ID on load.
+See [ADR-002](adr/ADR-002-decision-simulation-type.md) for the reference and storage rules.
 
 ## Error Handling
 
@@ -411,38 +328,14 @@ Unit Tests (70%)
 
 ### Unit Tests
 
-Test pure domain logic:
-
-```typescript
-describe('Argument', () => {
-  it('should create deductive argument with valid structure', () => {
-    const argument = Argument.create({
-      type: ArgumentType.DEDUCTIVE,
-      content: { premises: [...], conclusion: '...' }
-    });
-    expect(argument).toBeDefined();
-  });
-});
-```
+Test shared domain logic in `tests/unit/core/` and type-specific logic in `tests/unit/simulations/`.
+The core tests use both types to check voting rules, vote calculation, and graph operations.
 
 ### Integration Tests
 
-Test repository implementations:
-
-```typescript
-describe('FileArgumentRepository', () => {
-  it('should persist and retrieve argument', async () => {
-    const repo = new FileArgumentRepository();
-    const argument = createTestArgument();
-
-    const saveResult = await repo.save(argument);
-    expect(saveResult.isOk()).toBe(true);
-
-    const findResult = await repo.findById(argument.id);
-    expect(findResult.value).toEqual(argument);
-  });
-});
-```
+Test storage adapters with real files under `tests/integration/infrastructure/`.
+`tests/integration/multi-simulation.test.ts` checks that actions reach the correct simulation after checkout.
+It also checks that both types refuse actions for the other type.
 
 ### Contract Tests
 
@@ -466,10 +359,8 @@ describe('CreateArgumentHandler Contract', () => {
 
 ### Optimization Points
 
-1. **Content Addressing**: O(1) lookups by hash
-2. **Indexes**: Pre-built for common queries
-3. **Lazy Loading**: Load relationships on demand
-4. **Caching**: In-memory cache for active debate
+1. **Object Lookup**: Use the object ID to get its file path directly.
+2. **Decision Record Reads**: Read only the IDs in the aggregate, in batches of up to 32.
 
 ### Performance Targets
 
@@ -481,25 +372,17 @@ describe('CreateArgumentHandler Contract', () => {
 
 ### Input Validation
 
-All boundaries validate with Zod:
-
-```typescript
-const ArgumentSchema = z.object({
-  type: z.enum(['deductive', 'inductive', 'empirical']),
-  content: z.object({
-    premises: z.array(z.string()).min(2),
-    conclusion: z.string()
-  })
-});
-```
+The CLI and storage adapters use Zod schemas for structured input.
+Simulation modules also check their own action and state rules.
 
 ### Agent Isolation
 
-Each agent has unique UUID preventing impersonation.
+The agent ID identifies a local agent record. It does not authenticate the caller.
 
 ### Immutable Storage
 
-Content-addressed storage ensures tamper-proof history.
+The decision record repository uses exclusive writes for proposals, evaluations, and objections.
+The simulation aggregate is a separate record that can change.
 
 ## Future Extensions
 
@@ -514,26 +397,35 @@ Content-addressed storage ensures tamper-proof history.
 
 - Database backend option
 - Distributed storage
-- Multi-debate support
 - Real-time subscriptions
 
 ## Development Guidelines
 
 ### Adding New Commands
 
-1. Define command in `application/commands/`
-2. Create handler in `application/handlers/`
-3. Register in container configuration
-4. Add CLI adapter in `interfaces/cli/commands/`
-5. Write contract tests
+1. Define the command in `src/application/commands/`. For a decision command, use the `decision/` subfolder.
+2. Create the handler in `src/application/handlers/`. For a decision handler, use the `decision/` subfolder.
+3. Bind the handler in `src/interfaces/cli/container-config.ts`.
+4. Add the CLI adapter in the flat `src/interfaces/cli/commands/` folder.
+5. Register the CLI command in `TownhallCLI.ts`.
+6. Write contract tests.
 
 ### Adding New Entities
 
-1. Define entity in `core/entities/`
-2. Create value objects in `core/value-objects/`
-3. Define repository interface in `core/repositories/`
-4. Implement repository in `infrastructure/storage/`
-5. Write unit tests
+1. Put shared entities, value objects, and repository interfaces in the respective `src/core/` folders.
+2. Put type-specific equivalents in the respective folders under `src/simulations/<type>/`.
+3. Implement the repository in `src/infrastructure/storage/`.
+4. Write unit tests.
+
+### Adding a New Simulation Type
+
+1. Create `src/simulations/<type>/`.
+2. Implement `ISimulation`.
+3. Create a config that implements `ISimulationTypeConfig`.
+4. Define type-specific entities in `entities/`.
+5. Add `register<Type>SimulationType(registry)` in `register.ts`.
+6. Call the register function in `src/interfaces/cli/container-config.ts`.
+7. Add CLI commands in the flat `src/interfaces/cli/commands/` folder.
 
 ### Code Style
 
