@@ -7,7 +7,10 @@ import { AgentIdGenerator } from '../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../src/core/value-objects/Timestamp';
 import { FileDecisionRepository } from '../../../../src/infrastructure/storage/decision/FileDecisionRepository';
 import { FileSimulationRepository } from '../../../../src/infrastructure/storage/FileSimulationRepository';
-import { ObjectStorage } from '../../../../src/infrastructure/storage/ObjectStorage';
+import {
+  MAX_OBJECT_FILE_BYTES,
+  ObjectStorage,
+} from '../../../../src/infrastructure/storage/ObjectStorage';
 import {
   ConflictError,
   SimulationTypeMismatchError,
@@ -21,7 +24,17 @@ import {
   Objection,
   ObjectionIdGenerator,
   ObjectionSeverity,
+  Proposal,
+  ProposalIdGenerator,
 } from '../../../../src/simulations/decision';
+import {
+  DECISION_RECORD_BYTE_BUDGET,
+  decisionCompletionReserve,
+} from '../../../../src/simulations/decision/decisionByteBudget';
+import {
+  Evaluation,
+  EvaluationSentiment,
+} from '../../../../src/simulations/decision/entities/Evaluation';
 import { createDecisionWriteHandlerFakes } from '../../../helpers/decision-handler-fakes';
 import { MockCryptoService } from '../../../helpers/MockCryptoService';
 import { expectErr, expectOk } from '../../../helpers/result-assertions';
@@ -95,6 +108,143 @@ function states() {
   return { gathering, evaluating, voting, decided, vote };
 }
 
+const maxTimestamp = expectOk(
+  TimestampGenerator.fromString('+010000-01-01T00:00:00.000Z')
+);
+const bytes = (data: object) =>
+  Buffer.byteLength(JSON.stringify({ data }, null, 2));
+
+function atContentBudget(budget: number) {
+  const { evaluating } = states();
+  const [objection] = evaluating.objections;
+  assert(objection);
+  const unresolved = { ...objection, severity: ObjectionSeverity.CONCERN };
+  const base = {
+    ...evaluating,
+    topic: '🌐'.repeat(500),
+    createdAt: maxTimestamp,
+    participantIds: Array.from({ length: 500 }, (_, i) =>
+      expectOk(
+        AgentIdGenerator.fromString(
+          `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
+        )
+      )
+    ),
+    proposalIds: [
+      objection.proposalId,
+      ...Array.from({ length: 199 }, (_, i) =>
+        expectOk(ProposalIdGenerator.fromHash(i.toString(16).padStart(64, '0')))
+      ),
+    ],
+    objections: [unresolved],
+    resolutions: [],
+  };
+  const record = (i: number) => ({
+    ...unresolved,
+    objectionId: expectOk(
+      ObjectionIdGenerator.fromHash(i.toString(16).padStart(64, '0'))
+    ),
+  });
+  const fullNote = '🌐'.repeat(1000);
+  const resolution = (
+    { objectionId, agentId }: typeof unresolved,
+    note: string
+  ) => ({
+    objectionId,
+    agentId,
+    note,
+    timestamp: maxTimestamp,
+  });
+  const withNotes = (count: number) => {
+    const entries = Array.from({ length: count }, (_, i) => record(i));
+    return {
+      ...base,
+      objections: [unresolved, ...entries],
+      resolutions: entries.map((entry) => resolution(entry, fullNote)),
+    };
+  };
+  const first = bytes(withNotes(1));
+  const entryBytes = bytes(withNotes(2)) - first;
+  const data = withNotes(1 + Math.ceil((budget - first) / entryBytes));
+  const excess = bytes(data) - budget;
+  const resolutions = data.resolutions.map((entry, index) => {
+    const size = 4000 - Math.min(3999, Math.max(0, excess - index * 3999));
+    const suffix = ['', 'x', '"', '界'][size % 4] ?? '';
+    return { ...entry, note: '🌐'.repeat(Math.floor(size / 4)) + suffix };
+  });
+  const [last, ...previous] = resolutions;
+  assert(last);
+  const pending = expectOk(
+    DecisionSimulation.reconstitute({ ...data, resolutions: previous })
+  );
+  return expectOk(
+    pending.resolveObjection(
+      last.objectionId,
+      last.agentId,
+      last.note,
+      last.timestamp
+    )
+  );
+}
+
+const reserve = decisionCompletionReserve(500, 200);
+const contentBudget = DECISION_RECORD_BYTE_BUDGET - reserve;
+
+function contentUpdates(decision: DecisionSimulation) {
+  const [agentId] = decision.participantIds;
+  const [record] = decision.objections;
+  assert(agentId && record);
+  const fields = { simulationId: decision.id, agentId, timestamp };
+  const subject = {
+    ...fields,
+    targetProposalId: record.proposalId,
+    textContent: 'New review',
+  };
+  return {
+    propose: () =>
+      decision.recordProposal(
+        expectOk(
+          Proposal.create(
+            { ...fields, title: 'New proposal', textContent: 'Start small' },
+            cryptoService
+          )
+        )
+      ),
+    evaluate: () =>
+      decision.recordEvaluation(
+        expectOk(
+          Evaluation.create(
+            { ...subject, sentiment: EvaluationSentiment.CRITICAL },
+            cryptoService
+          )
+        )
+      ),
+    object: () =>
+      decision.recordObjection(
+        expectOk(
+          Objection.create(
+            { ...subject, severity: ObjectionSeverity.CONCERN },
+            cryptoService
+          )
+        )
+      ),
+    resolve: () =>
+      decision.resolveObjection(
+        record.objectionId,
+        record.agentId,
+        'Reviewed',
+        timestamp
+      ),
+  };
+}
+
+const contentActions: (keyof ReturnType<typeof contentUpdates>)[] = [
+  'propose',
+  'evaluate',
+  'object',
+  'resolve',
+];
+
 describe('FileDecisionRepository', () => {
   let basePath: string;
   let storage: ObjectStorage;
@@ -145,6 +295,53 @@ describe('FileDecisionRepository', () => {
     });
     expect(expectOk(await decisions.findById(evaluating.id))).toStrictEqual(
       evaluating
+    );
+  });
+
+  it.each(contentActions)(
+    'refuses to %s at the content budget and keeps the stored decision',
+    async (action) => {
+      const decision = atContentBudget(contentBudget);
+      expectOk(await decisions.create(decision));
+      const result = contentUpdates(decision)[action]();
+      expect(result.isErr() ? result.error.message : null).toBe(
+        'The decision is too large for more content. If ready, cast ballots and decide.'
+      );
+      expect(expectOk(await decisions.findById(decision.id))).toStrictEqual(
+        decision
+      );
+    }
+  );
+
+  it('saves all full ballots and the final decision at the content budget', async () => {
+    const decision = atContentBudget(contentBudget);
+    expect(bytes(decision)).toBe(contentBudget);
+    expect(contentBudget + reserve).toBeLessThan(MAX_OBJECT_FILE_BYTES);
+    expectOk(await decisions.create(decision));
+
+    let voting = expectOk(decision.transitionToVoting());
+    for (const agentId of voting.participantIds) {
+      voting = expectOk(
+        voting.recordBallot({
+          agentId,
+          proposalIds: voting.proposalIds,
+          timestamp: maxTimestamp,
+        })
+      );
+    }
+    expectOk(await decisions.save(voting));
+    const [decidedBy] = voting.participantIds;
+    const [winningProposalId] = voting.proposalIds;
+    assert(decidedBy && winningProposalId);
+    const decided = expectOk(voting.decide({ decidedBy, winningProposalId }));
+    expectOk(await decisions.save(decided));
+
+    const file = await readFile(
+      join(basePath, 'objects', 'simulations', `${decided.id}.json`)
+    );
+    expect(file.byteLength).toBeLessThan(MAX_OBJECT_FILE_BYTES);
+    expect(expectOk(await decisions.findById(decided.id))).toStrictEqual(
+      decided
     );
   });
 
