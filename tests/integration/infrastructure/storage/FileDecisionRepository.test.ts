@@ -451,7 +451,7 @@ describe('FileDecisionRepository', () => {
         'simulations',
         `${decision.id}.json`
       );
-      const envelope = z.object({ data: z.unknown() });
+      const envelope = z.object({ data: z.looseObject({}) });
       const { data: stored } = envelope.parse(
         JSON.parse(await readFile(path, 'utf8'))
       );
@@ -459,6 +459,15 @@ describe('FileDecisionRepository', () => {
       expect(stored).not.toHaveProperty('argumentIds');
       expect(stored).not.toHaveProperty('votesToClose');
       expect(legacySimulationSchema.safeParse(stored).success).toBe(false);
+      if (status === DecisionStatus.VOTING) {
+        expect(
+          legacySimulationSchema.safeParse({
+            ...stored,
+            argumentIds: [],
+            votesToClose: [],
+          }).success
+        ).toBe(true);
+      }
     }
   );
 });
