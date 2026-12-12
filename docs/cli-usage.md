@@ -67,15 +67,17 @@ Alice specializes in structured logical arguments...
 ### 3. Start a Debate
 
 ```bash
-townhall simulate debate "Should remote work be mandatory?"
+townhall debate "Should remote work be mandatory?"
 ```
 
 Output:
 ```
-✓ Debate initialized: 7e966330892c...
-Topic: Should remote work be mandatory?
-Status: active
-Created: 2025-01-27 10:30:00
+✓ Debate simulation started
+  ID: 7e966330892c...
+  Topic: Should remote work be mandatory?
+  Status: active
+  Max Rounds: 10
+  Created: 1/27/2025, 10:30:00 AM
 ```
 
 ### 4. Submit Arguments
@@ -278,16 +280,82 @@ townhall init [options]
 Options:
 - None (uses current directory)
 
-### townhall simulate
+### townhall debate
 
 Start a new debate simulation.
 
 ```bash
-townhall simulate debate "<topic>"
+townhall debate "<topic>" [--max-rounds <n>]
 ```
 
 Arguments:
 - `topic` - The debate topic (required)
+
+### townhall decision
+
+Start a decision simulation and make it active.
+
+```bash
+townhall decision "<topic>" [--min-proposals <n>]
+```
+
+Arguments:
+- `topic` - The decision topic (required). Use 1 to 500 characters after trim. Do not use control characters.
+
+Options:
+- `--min-proposals <n>` - Minimum number of proposals before a vote. Use a whole number from 1 to 500. The default is 2.
+
+The decision reserves space for required proposals, blocker resolutions, all ballots, and the result.
+If the decision has no space for more content, use current participants to add any required proposals.
+Resolve open blockers before the first ballot. Then use `approve` and `decide`.
+
+### townhall propose
+
+Submit a proposal to the active decision. Use `--category` to set an optional category.
+
+```bash
+townhall propose --agent "$AGENT_ID" --title "Plant trees" --content "Use native trees."
+```
+
+### townhall evaluate
+
+Evaluate a proposal. Use `supportive`, `critical`, or `neutral` for the sentiment.
+
+```bash
+townhall evaluate --agent "$AGENT_ID" --proposal "$PROPOSAL_ID" --sentiment supportive --content "This adds shade."
+```
+
+### townhall object
+
+Raise an objection to a proposal. Use `blocking` or `concern` for the severity.
+
+```bash
+townhall object --agent "$AGENT_ID" --proposal "$PROPOSAL_ID" --severity blocking --content "The plan needs a water source."
+```
+
+### townhall resolve
+
+Resolve an objection. Use the same agent ID that raised it.
+
+```bash
+townhall resolve --agent "$AGENT_ID" --objection "$OBJECTION_ID" --note "Use the existing water line."
+```
+
+### townhall approve
+
+Cast an approval ballot. Repeat `--proposal` to approve more than one proposal on the same ballot.
+
+```bash
+townhall approve --agent "$AGENT_ID" --proposal "$PROPOSAL_ID" --proposal "$OTHER_PROPOSAL_ID"
+```
+
+### townhall decide
+
+Close the vote and record the result. The command shows the winner and the approval count out of all participants, or `No decision`.
+
+```bash
+townhall decide --agent "$AGENT_ID"
+```
 
 ### townhall argument
 
@@ -390,7 +458,7 @@ townhall list
 
 ### townhall status
 
-Show the status of the active simulation. For a decision, show the phase, proposal count, open blockers, and ballot count.
+Show the status of the active simulation. For a decision, show the phase, proposal count, open blockers, and ballot count. If a proposal wins, show its short ID.
 
 ```bash
 townhall status
@@ -445,7 +513,7 @@ Common errors and solutions:
 ❌ Failed to create argument: No active debate to submit to
 ```
 
-Solution: Start a debate first with `townhall simulate debate "<topic>"`
+Solution: Start a debate first with `townhall debate "<topic>"`
 
 ### Invalid UUID
 
@@ -490,7 +558,7 @@ townhall init
 # Define agents (create .townhall/agents/*.md files)
 
 # Start debate
-townhall simulate debate "Is AI consciousness possible?"
+townhall debate "Is AI consciousness possible?"
 
 # Alice argues for possibility
 townhall argument --agent alice-uuid --type deductive \

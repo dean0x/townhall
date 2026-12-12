@@ -19,16 +19,23 @@ import type {
 } from '../../simulations/debate/repositories';
 import type { CommandContext } from './base/BaseCommand';
 // All commands with Result types
+import { ApproveCommand } from './commands/ApproveCommand';
 import { ArgumentCommand } from './commands/ArgumentCommand';
 import { CheckoutCommand } from './commands/CheckoutCommand';
 import { CitationCommand } from './commands/CitationCommand';
 import { ConcedeCommand } from './commands/ConcedeCommand';
+import { DebateCommand } from './commands/DebateCommand';
+import { DecideCommand } from './commands/DecideCommand';
+import { DecisionCommand } from './commands/DecisionCommand';
+import { EvaluateCommand } from './commands/EvaluateCommand';
 import { InitCommand } from './commands/InitCommand';
 import { ListCommand } from './commands/ListCommand';
 import { LogCommand } from './commands/LogCommand';
+import { ObjectCommand } from './commands/ObjectCommand';
+import { ProposeCommand } from './commands/ProposeCommand';
 import { RebuttalCommand } from './commands/RebuttalCommand';
+import { ResolveCommand } from './commands/ResolveCommand';
 import { ShowCommand } from './commands/ShowCommand';
-import { SimulateCommand } from './commands/SimulateCommand';
 import { StatusCommand } from './commands/StatusCommand';
 import { TraceCommand } from './commands/TraceCommand';
 import { VoteCommand } from './commands/VoteCommand';
@@ -108,12 +115,19 @@ export class TownhallCLI {
   private setupCommands(): void {
     this.program
       .name('townhall')
-      .description('Git-inspired CLI for structured agent debate simulations')
+      .description('Git-inspired CLI for structured agent simulations')
       .version('1.0.0');
 
     // Register all commands (using Result types)
     const initCommand = new InitCommand(this.commandBus, this.context);
-    const simulateCommand = new SimulateCommand(this.commandBus, this.context);
+    const debateCommand = new DebateCommand(this.commandBus, this.context);
+    const decisionCommand = new DecisionCommand(this.commandBus, this.context);
+    const proposeCommand = new ProposeCommand(this.commandBus, this.context);
+    const evaluateCommand = new EvaluateCommand(this.commandBus, this.context);
+    const objectCommand = new ObjectCommand(this.commandBus, this.context);
+    const resolveCommand = new ResolveCommand(this.commandBus, this.context);
+    const approveCommand = new ApproveCommand(this.commandBus, this.context);
+    const decideCommand = new DecideCommand(this.commandBus, this.context);
     const checkoutCommand = new CheckoutCommand(this.commandBus, this.context);
     const statusCommand = new StatusCommand(
       this.catalog,
@@ -150,7 +164,14 @@ export class TownhallCLI {
 
     // Add commands to program
     this.program.addCommand(initCommand.build());
-    this.program.addCommand(simulateCommand.build());
+    this.program.addCommand(debateCommand.build());
+    this.program.addCommand(decisionCommand.build());
+    this.program.addCommand(proposeCommand.build());
+    this.program.addCommand(evaluateCommand.build());
+    this.program.addCommand(objectCommand.build());
+    this.program.addCommand(resolveCommand.build());
+    this.program.addCommand(approveCommand.build());
+    this.program.addCommand(decideCommand.build());
     this.program.addCommand(checkoutCommand.build());
     this.program.addCommand(statusCommand.build());
     this.program.addCommand(listCommand.build());

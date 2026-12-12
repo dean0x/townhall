@@ -4,6 +4,7 @@
  */
 
 import 'reflect-metadata';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { container } from 'tsyringe';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateArgumentCommand } from '../../src/application/commands/CreateArgumentCommand';
@@ -156,6 +157,65 @@ describe('Command/Query Handler Contracts', () => {
       expect(expectErr(await queryBus.execute({}, route))).toBeInstanceOf(
         NotFoundError
       );
+    });
+
+    it('returns the result specific to each decision query route', async () => {
+      const agentId = expectOk(
+        AgentIdGenerator.fromString('f05482e4-324d-4b50-8be3-a49f870cd968')
+      );
+      const topic = 'Choose a pilot project';
+      const title = 'Plant trees';
+      await mkdir('.townhall/agents', { recursive: true });
+      await writeFile(
+        `.townhall/agents/${agentId}.md`,
+        `---\nid: ${agentId}\nname: Test agent\ntype: human\ncapabilities: [analysis]\n---\nTest participant.`
+      );
+      expectOk(
+        await commandBus.execute(
+          { topic, minProposalsBeforeVoting: 1 },
+          'CreateDecisionCommand'
+        )
+      );
+      const { proposalId } = expectOk(
+        await commandBus.execute<unknown, { proposalId: string }>(
+          { agentId, title, textContent: 'Use native trees.' },
+          'SubmitProposalCommand'
+        )
+      );
+      expectOk(
+        await commandBus.execute(
+          {
+            agentId,
+            proposalRef: proposalId,
+            sentiment: EvaluationSentiment.SUPPORTIVE,
+            textContent: 'This adds shade.',
+          },
+          'SubmitEvaluationCommand'
+        )
+      );
+
+      expect(
+        expectOk(await queryBus.execute({}, 'GetDecisionLogQuery'))
+      ).toMatchObject({ topic });
+      expect(
+        expectOk(await queryBus.execute({}, 'ListProposalsQuery'))
+      ).toMatchObject([{ id: proposalId, title }]);
+      expect(
+        expectOk(
+          await queryBus.execute(
+            { proposalRef: proposalId },
+            'GetProposalEvaluationsQuery'
+          )
+        )
+      ).toMatchObject([
+        {
+          targetProposalId: proposalId,
+          sentiment: EvaluationSentiment.SUPPORTIVE,
+        },
+      ]);
+      expect(
+        expectOk(await queryBus.execute({}, 'GetVotingStatusQuery'))
+      ).toMatchObject({ totalVotes: 0, participantCount: 1 });
     });
   });
 

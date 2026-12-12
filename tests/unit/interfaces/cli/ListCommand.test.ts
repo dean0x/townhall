@@ -56,7 +56,7 @@ describe('ListCommand', () => {
     const { command, output } = setup();
     await command.parseAsync([], { from: 'user' });
     expect(output).toHaveBeenCalledWith('No simulations found.');
-    expect(output).toHaveBeenCalledWith('  townhall simulate decision <topic>');
+    expect(output).toHaveBeenCalledWith('  townhall decision <topic>');
   });
 
   it('rejects an extra option', async () => {

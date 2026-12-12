@@ -53,7 +53,7 @@ describe('CitationCommand', () => {
       {
         error: new NotFoundError('Simulation', 'active'),
         output:
-          '❌ Invalid input: No active simulation. Use "townhall simulate" first.',
+          '❌ Invalid input: No active simulation. Use "townhall debate <topic>" first.',
       },
     ])('prints $output', async ({ error, output }) => {
       const { command, consoleError, simulationRepo } = setup();

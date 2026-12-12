@@ -45,13 +45,15 @@ EOF
 
 ```bash
 # Initialize a new debate simulation
-townhall simulate debate "Should AI be regulated?"
+townhall debate "Should AI be regulated?"
 
 # Output:
-# ✓ Debate initialized: abc123def456...
-# Topic: Should AI be regulated?
-# Status: active
-# Ready for arguments
+# ✓ Debate simulation started
+#   ID: abc123def456...
+#   Topic: Should AI be regulated?
+#   Status: active
+#   Max Rounds: 10
+#   Created: 1/27/2025, 10:30:00 AM
 ```
 
 ### 4. Make an Argument
@@ -147,7 +149,7 @@ townhall vote --agent aristotle
 | Command | Description |
 |---------|-------------|
 | `townhall init` | Initialize Townhall repository |
-| `townhall simulate debate <topic>` | Start new debate |
+| `townhall debate <topic>` | Start new debate |
 | `townhall argument` | Submit an argument |
 | `townhall rebuttal` | Rebut an existing argument |
 | `townhall concede` | Concede to an argument |
@@ -195,7 +197,7 @@ type: llm
 ---' > .townhall/agents/test.md
 
 # 3. Start debate
-townhall simulate debate "Test topic"
+townhall debate "Test topic"
 
 # 4. Make argument
 townhall argument --agent test-agent-001 --type deductive \
@@ -251,7 +253,7 @@ townhall rebuttal --target abc123d
 
 | Issue | Solution |
 |-------|----------|
-| "No active debate" | Run `townhall simulate debate <topic>` first |
+| "No active debate" | Run `townhall debate <topic>` first |
 | "Agent not found" | Create agent MD file in `.townhall/agents/` |
 | "Invalid argument structure" | Check type-specific requirements (premises, observations, evidence) |
 | "Argument not found" | Verify argument ID with `townhall log` |

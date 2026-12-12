@@ -15,7 +15,7 @@
 
 ### 2. CLI Commands (7 total)
 - `townhall init` - Initialize repository
-- `townhall simulate` - Start debate
+- `townhall debate` - Start debate
 - `townhall argument` - Submit arguments (3 types)
 - `townhall rebuttal` - Challenge arguments
 - `townhall concede` - Accept arguments

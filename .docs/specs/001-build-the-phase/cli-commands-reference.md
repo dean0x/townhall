@@ -33,12 +33,12 @@ $ townhall init
 
 ---
 
-### 2. `townhall simulate` - Start Debate
+### 2. `townhall debate` - Start Debate
 
 Starts a new debate simulation with a given topic. Only one debate can be active system-wide.
 
 ```bash
-townhall simulate debate "<topic>"
+townhall debate "<topic>"
 ```
 
 **Parameters:**
@@ -46,10 +46,13 @@ townhall simulate debate "<topic>"
 
 **Example:**
 ```bash
-$ townhall simulate debate "Should AI be regulated?"
-✓ Debate initialized: abc123def456...
-Topic: Should AI be regulated?
-Status: active
+$ townhall debate "Should AI be regulated?"
+✓ Debate simulation started
+  ID: abc123def456...
+  Topic: Should AI be regulated?
+  Status: active
+  Max Rounds: 10
+  Created: 1/27/2025, 10:30:00 AM
 ```
 
 ---
@@ -278,7 +281,7 @@ All commands return structured errors:
 | Command | Purpose | Key Options |
 |---------|---------|-------------|
 | `init` | Initialize repository | - |
-| `simulate debate` | Start new debate | `<topic>` |
+| `debate` | Start new debate | `<topic>` |
 | `argument` | Submit argument | `--type`, `--agent` |
 | `rebuttal` | Challenge argument | `--target`, `--type` |
 | `concede` | Accept argument | `--target`, `--type` |

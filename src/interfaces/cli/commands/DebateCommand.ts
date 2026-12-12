@@ -1,81 +1,52 @@
-/**
- * ARCHITECTURE: Interface layer - Simulate command (refactored)
- * Pattern: Simple command adapter with Result-based error handling
- * Rationale: Thin translation layer with proper error propagation
- */
-
-import { Command } from 'commander';
+import type { Command } from 'commander';
+import { z } from 'zod';
 import type { InitializeDebateCommand } from '../../../application/commands/InitializeDebateCommand';
 import type { ICommandBus } from '../../../application/handlers/CommandBus';
 import type { InitializeDebateResult } from '../../../application/handlers/InitializeDebateHandler';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import {
+  DomainError,
+  InternalError,
+  ValidationError,
+} from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+import { escapeControl } from '../output/escape';
 
-interface SimulateOptions {
-  topic: string;
-  maxRounds?: string | undefined;
-}
+const debateOptions = z.tuple([
+  z.string(),
+  z.strictObject({ maxRounds: z.string().optional() }),
+]);
 
-interface ValidatedSimulateOptions {
+interface ValidatedDebateOptions {
   topic: string;
   maxRounds: number;
 }
 
-export class SimulateCommand extends BaseCommand {
+export class DebateCommand extends BaseCommand {
+  protected override readonly optionsSchema = debateOptions;
+
   constructor(
     private readonly commandBus: ICommandBus,
     context: CommandContext
   ) {
-    super('simulate', 'Simulation commands', context);
+    super('debate', 'Start a new debate simulation', context);
   }
 
   protected setupOptions(command: Command): void {
-    // Create subcommand structure: simulate debate <topic>
-    const debateCmd = new Command('debate')
-      .description('Start a new debate simulation')
+    command
       .argument('<topic>', 'The debate topic')
-      .option('--max-rounds <number>', 'Maximum number of debate rounds', '10')
-      .action(
-        async (topic: string, options: Pick<SimulateOptions, 'maxRounds'>) => {
-          const result = await this.executeWithOptions({
-            topic,
-            maxRounds: options.maxRounds,
-          });
-          if (result.isErr()) {
-            this.handleError(result.error);
-          }
-        }
-      );
-
-    command.addCommand(debateCmd);
+      .option('--max-rounds <number>', 'Maximum number of debate rounds', '10');
   }
 
-  // Override build to handle subcommand structure
-  public override build(): Command {
-    this.setupOptions(this.command);
-    return this.command;
-  }
-
-  private async executeWithOptions(
-    options: SimulateOptions
-  ): Promise<Result<void, DomainError>> {
-    const validationResult = this.validateOptions(options);
-    if (validationResult.isErr()) {
-      return err(validationResult.error);
-    }
-    return await this.execute(validationResult.value);
-  }
-
-  protected validateOptions(
-    options: SimulateOptions
-  ): Result<ValidatedSimulateOptions, ValidationError> {
+  protected validateOptions([topic, options]: z.infer<
+    typeof debateOptions
+  >): Result<ValidatedDebateOptions, ValidationError> {
     // Validate topic
-    if (!options.topic || options.topic.trim().length === 0) {
+    if (topic.trim().length === 0) {
       return err(new ValidationError('Topic cannot be empty', 'topic'));
     }
 
-    if (options.topic.length > 500) {
+    if (topic.length > 500) {
       return err(
         new ValidationError('Topic must be less than 500 characters', 'topic')
       );
@@ -93,13 +64,13 @@ export class SimulateCommand extends BaseCommand {
     }
 
     return ok({
-      topic: options.topic.trim(),
+      topic: topic.trim(),
       maxRounds,
     });
   }
 
   protected async execute(
-    validatedOptions: ValidatedSimulateOptions
+    validatedOptions: ValidatedDebateOptions
   ): Promise<Result<void, DomainError>> {
     this.context.logger.info('Starting debate simulation', {
       topic: validatedOptions.topic,
@@ -116,14 +87,19 @@ export class SimulateCommand extends BaseCommand {
     >(command, 'InitializeDebateCommand');
 
     if (result.isErr()) {
-      return err(result.error as DomainError);
+      const { error } = result;
+      return err(
+        error instanceof DomainError
+          ? error
+          : new InternalError(error.message, error)
+      );
     }
 
     const debate = result.value;
     this.displaySuccess('Debate simulation started', {
-      ID: debate.simulationId,
-      Topic: debate.topic,
-      Status: debate.status,
+      ID: escapeControl(debate.simulationId),
+      Topic: escapeControl(debate.topic),
+      Status: escapeControl(debate.status),
       'Max Rounds': validatedOptions.maxRounds,
       Created: new Date(debate.createdAt).toLocaleString(),
     });

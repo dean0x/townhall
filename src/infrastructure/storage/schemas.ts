@@ -20,6 +20,7 @@ import {
   MAX_DECISION_PROPOSALS,
   validateDecisionConfig,
 } from '../../simulations/decision/DecisionSimulationConfig';
+import { MAX_RESOLUTION_NOTE_LENGTH } from '../../simulations/decision/entities/actionFields';
 import { ObjectionSeverity } from '../../simulations/decision/entities/Objection';
 import { DECISION_STATUSES } from '../../simulations/decision/value-objects/DecisionStatus';
 
@@ -228,7 +229,7 @@ const DecisionObjectionDataSchema = z.object({
 const DecisionResolutionDataSchema = z.object({
   objectionId: DecisionRecordIdSchema,
   agentId: AgentIdSchema,
-  note: decisionTextSchema(1000),
+  note: decisionTextSchema(MAX_RESOLUTION_NOTE_LENGTH),
   timestamp: DecisionTimestampSchema,
 });
 

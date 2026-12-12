@@ -27,6 +27,11 @@ import {
   MAX_DECISION_PARTICIPANTS,
   validateDecisionConfig,
 } from './DecisionSimulationConfig';
+import {
+  DECISION_RECORD_BYTE_BUDGET,
+  decisionCompletionReserve,
+  decisionContentBytes,
+} from './decisionByteBudget';
 import { normalizeDecisionText } from './entities/actionFields';
 import type { Evaluation } from './entities/Evaluation';
 import { type Objection, ObjectionSeverity } from './entities/Objection';
@@ -203,13 +208,13 @@ export class DecisionSimulation
       if (this.proposalIds.includes(proposal.id)) {
         return err(new BusinessRuleError('Proposal is already recorded'));
       }
-      return this.join(proposal.agentId).map((participantIds) => {
+      return this.join(proposal.agentId).andThen((participantIds) => {
         const proposalIds = Object.freeze([...this.proposalIds, proposal.id]);
         const status =
           proposalIds.length >= this.config.minProposalsBeforeVoting
             ? DecisionStatus.EVALUATING
             : this.status;
-        return this.withChanges({ participantIds, proposalIds, status });
+        return this.withContentChanges({ participantIds, proposalIds, status });
       });
     });
   }
@@ -229,8 +234,8 @@ export class DecisionSimulation
       if (this.evaluationIds.includes(evaluation.id)) {
         return err(new BusinessRuleError('Evaluation is already recorded'));
       }
-      return this.join(evaluation.agentId).map((participantIds) =>
-        this.withChanges({
+      return this.join(evaluation.agentId).andThen((participantIds) =>
+        this.withContentChanges({
           participantIds,
           evaluationIds: Object.freeze([...this.evaluationIds, evaluation.id]),
         })
@@ -255,14 +260,14 @@ export class DecisionSimulation
       ) {
         return err(new BusinessRuleError('Objection is already recorded'));
       }
-      return this.join(objection.agentId).map((participantIds) => {
+      return this.join(objection.agentId).andThen((participantIds) => {
         const record = Object.freeze({
           objectionId: objection.id,
           proposalId: objection.targetProposalId,
           agentId: objection.agentId,
           severity: objection.severity,
         });
-        return this.withChanges({
+        return this.withContentChanges({
           participantIds,
           objections: Object.freeze([...this.objections, record]),
         });
@@ -297,14 +302,14 @@ export class DecisionSimulation
       if (this.resolutions.some((entry) => entry.objectionId === objectionId)) {
         return err(new BusinessRuleError('Objection is already resolved'));
       }
-      return normalizeDecisionText(note, 'note').map((normalizedNote) => {
+      return normalizeDecisionText(note, 'note').andThen((normalizedNote) => {
         const resolution = Object.freeze({
           objectionId,
           agentId: resolverId,
           note: normalizedNote,
           timestamp,
         });
-        return this.withChanges({
+        return this.withContentChanges({
           resolutions: Object.freeze([...this.resolutions, resolution]),
         });
       });
@@ -588,6 +593,26 @@ export class DecisionSimulation
       return limitError('participants', MAX_DECISION_PARTICIPANTS);
     }
     return ok(Object.freeze([...this.participantIds, agentId]));
+  }
+
+  private withContentChanges(changes: Partial<DecisionState>): UpdateResult {
+    const next = this.withChanges(changes);
+    const reserve = decisionCompletionReserve(
+      next.participantIds.length,
+      next.proposalIds.length,
+      next.config.minProposalsBeforeVoting,
+      next.config.requireNoBlockingObjections
+        ? next.countOpenBlockingObjections()
+        : 0
+    );
+    if (decisionContentBytes(next) + reserve > DECISION_RECORD_BYTE_BUDGET) {
+      return err(
+        new BusinessRuleError(
+          'The decision is too large for more content. If ready, cast ballots and decide.'
+        )
+      );
+    }
+    return ok(next);
   }
 
   private withChanges({

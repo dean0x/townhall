@@ -15,11 +15,13 @@ export type DecisionActionParams = Pick<
   'simulationId' | 'agentId' | 'timestamp' | 'textContent'
 >;
 
+export const MAX_RESOLUTION_NOTE_LENGTH = 1000;
+
 const maxLengths = {
   title: 200,
   textContent: 10_000,
   category: 50,
-  note: 1000,
+  note: MAX_RESOLUTION_NOTE_LENGTH,
 };
 
 /** Trim decision text and check its control characters and Unicode code point count. */

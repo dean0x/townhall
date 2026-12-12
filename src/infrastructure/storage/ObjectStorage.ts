@@ -13,6 +13,8 @@ import { StorageError } from '../../shared/errors';
 import { err, ok, type Result } from '../../shared/result';
 import { hasErrorCode } from './NodeSystemError';
 
+export const MAX_OBJECT_FILE_BYTES = 10_000_000;
+
 export interface StoreOptions {
   /**
    * Publish only if the object does not exist.
@@ -46,7 +48,6 @@ function isStorageObject(value: unknown): value is StorageObject {
 export class ObjectStorage {
   private readonly basePath: string;
   private readonly MAX_JSON_DEPTH = 50;
-  private readonly MAX_FILE_SIZE = 10_000_000; // 10MB
   private readonly FORBIDDEN_KEYS = new Set([
     '__proto__',
     'constructor',
@@ -246,7 +247,7 @@ export class ObjectStorage {
       } else {
         // No ID provided - generate hash (validate size before stringify)
         const serialized = JSON.stringify(data);
-        if (Buffer.byteLength(serialized, 'utf8') > this.MAX_FILE_SIZE) {
+        if (Buffer.byteLength(serialized, 'utf8') > MAX_OBJECT_FILE_BYTES) {
           return err(new StorageError('Data exceeds size limit', 'validation'));
         }
         id = createHash('sha256').update(serialized, 'utf8').digest('hex');
@@ -262,7 +263,7 @@ export class ObjectStorage {
 
       // SECURITY: Validate final object size before writing
       const finalContent = JSON.stringify(obj, null, 2);
-      if (Buffer.byteLength(finalContent, 'utf8') > this.MAX_FILE_SIZE) {
+      if (Buffer.byteLength(finalContent, 'utf8') > MAX_OBJECT_FILE_BYTES) {
         return err(new StorageError('Object exceeds size limit', 'validation'));
       }
 
@@ -342,7 +343,7 @@ export class ObjectStorage {
 
       // PERFORMANCE: Check file size before reading to avoid loading large files into memory
       const stats = await fs.stat(filePath);
-      if (stats.size > this.MAX_FILE_SIZE) {
+      if (stats.size > MAX_OBJECT_FILE_BYTES) {
         return err(new StorageError('File size exceeds limit', 'validation'));
       }
 

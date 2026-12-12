@@ -111,7 +111,8 @@ User-facing adapters
 ├── cli/
 │   ├── commands/
 │   │   ├── ArgumentCommand.ts
-│   │   └── SimulateCommand.ts
+│   │   ├── DebateCommand.ts
+│   │   └── DecisionCommand.ts
 │   ├── TownhallCLI.ts
 │   └── index.ts              # CLI entry point
 ├── api/

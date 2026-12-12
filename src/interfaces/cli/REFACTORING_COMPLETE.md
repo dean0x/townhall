@@ -12,7 +12,7 @@ Successfully refactored **all CLI commands** to use Result-based error handling,
 |---------|--------|------|--------------|
 | ArgumentCommand | ✅ Complete | `ArgumentCommand.refactored.ts` | Complex validation for 3 argument types |
 | RebuttalCommand | ✅ Complete | `RebuttalCommand.refactored.ts` | Sophisticated validation and error handling |
-| SimulateCommand | ✅ Complete | `SimulateCommand.refactored.ts` | Subcommand structure with Result types |
+| DebateCommand | ✅ Complete | `DebateCommand.ts` | Top-level command with Result types |
 | InitCommand | ✅ Complete | `InitCommand.refactored.ts` | Simple initialization with proper error propagation |
 | VoteCommand | ✅ Complete | `VoteCommand.refactored.ts` | Vote direction validation with Result types |
 | ConcedeCommand | ✅ Complete | `ConcedeCommand.refactored.ts` | Reason mapping with proper validation |
@@ -107,7 +107,7 @@ Standardized error display based on error codes:
 
 ### 2. Refactored Commands Incrementally
 1. Started with complex commands (Argument, Rebuttal) ✅
-2. Refactored medium commands (Simulate, Vote, Concede) ✅
+2. Refactored medium commands (Debate, Vote, Concede) ✅
 3. Completed simple commands (Init, Log) ✅
 
 ### 3. Updated Integration

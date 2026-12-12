@@ -43,8 +43,8 @@ export class ListCommand extends BaseCommand {
       console.log('No simulations found.');
       console.log('');
       console.log('To start a new simulation:');
-      console.log('  townhall simulate debate <topic>');
-      console.log('  townhall simulate decision <topic>');
+      console.log('  townhall debate <topic>');
+      console.log('  townhall decision <topic>');
       return ok(undefined);
     }
 

@@ -75,7 +75,7 @@ protected async execute(validated: ValidatedOptions): Promise<Result<void, Domai
 |---------|--------|-----------------|-------|
 | ArgumentCommand | ✅ Complete | `ArgumentCommand.refactored.ts` | Full Result type support |
 | RebuttalCommand | ✅ Complete | `RebuttalCommand.refactored.ts` | Full Result type support |
-| SimulateCommand | ✅ Complete | `SimulateCommand.refactored.ts` | Full Result type support |
+| DebateCommand | ✅ Complete | `DebateCommand.ts` | Full Result type support |
 | InitCommand | ⏳ Pending | - | Needs refactoring |
 | LogCommand | ⏳ Pending | - | Query handler, needs Result types |
 | ConcedeCommand | ⏳ Pending | - | Similar pattern to ArgumentCommand |
@@ -184,7 +184,7 @@ protected async execute(options: ValidatedOptions): Promise<Result<void, DomainE
 
 1. **Phase 1**: Create base infrastructure (BaseCommand) ✅
 2. **Phase 2**: Refactor high-risk commands (Argument, Rebuttal) ✅
-3. **Phase 3**: Refactor simple commands (Simulate, Vote)
+3. **Phase 3**: Refactor simple commands (Debate, Vote)
 4. **Phase 4**: Refactor complex commands (Log with queries)
 5. **Phase 5**: Update main CLI class
 6. **Phase 6**: Remove old implementations

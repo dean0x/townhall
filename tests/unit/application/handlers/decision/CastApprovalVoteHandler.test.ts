@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCastApprovalVoteCommand } from '../../../../../src/application/commands/decision/CastApprovalVoteCommand';
 import { CastApprovalVoteHandler } from '../../../../../src/application/handlers/decision';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
+import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import {
   BusinessRuleError,
   NotFoundError,
@@ -10,12 +11,16 @@ import {
 } from '../../../../../src/shared/errors';
 import { err, ok } from '../../../../../src/shared/result';
 import {
+  DecisionSimulation,
   DecisionStatus,
   MAX_DECISION_PROPOSALS,
   Objection,
   ObjectionSeverity,
+  type Proposal,
+  type ProposalId,
 } from '../../../../../src/simulations/decision';
 import {
+  createDecisionRecordRepositoryFake,
   createDecisionWriteHandlerFakes,
   DECISION_TEST_TIME,
 } from '../../../../helpers/decision-handler-fakes';
@@ -33,9 +38,22 @@ function setup() {
     agentId: fakes.agent.id,
     proposalRefs: [first.id.slice(0, 7), second.id],
   };
+  const proposalRepo = createDecisionRecordRepositoryFake<
+    ProposalId,
+    Proposal
+  >();
+  proposalRepo.findByIds.mockResolvedValue(
+    ok(
+      new Map([
+        [first.id, first],
+        [second.id, second],
+      ])
+    )
+  );
   const handler = new CastApprovalVoteHandler(
     fakes.agentRepo,
     fakes.decisionRepo,
+    proposalRepo,
     fakes.timestampService,
     fakes.eventBus,
     fakes.logger
@@ -72,6 +90,7 @@ describe('CastApprovalVoteHandler', () => {
       expect(expectOk(await handler.handle(command))).toEqual({
         simulationId: evaluating.id,
         proposalIds,
+        proposalTitles: [first.title, second.title],
       });
       expect(decisionRepo.save).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
@@ -224,6 +243,20 @@ describe('CastApprovalVoteHandler', () => {
       expect(failure.message).toBe('Resolve blocking objections before voting');
     if (scenario === 'second ballot')
       expect(failure.message).toBe('Agent has already voted');
+    expectNoWrite(fixture);
+  });
+
+  it('does not record a ballot if a listed proposal belongs to another decision', async () => {
+    const fixture = setup();
+    const { evaluating, handler, command, decisionRepo } = fixture;
+    const id = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    const other = expectOk(
+      DecisionSimulation.reconstitute({ ...evaluating, id })
+    );
+    decisionRepo.getActive.mockResolvedValue(ok(other));
+
+    const result = await handler.handle(command);
+    expect(expectErr(result)).toBeInstanceOf(StorageError);
     expectNoWrite(fixture);
   });
 

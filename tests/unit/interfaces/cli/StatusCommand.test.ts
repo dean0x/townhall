@@ -98,7 +98,7 @@ describe('StatusCommand', () => {
     await command.parseAsync([], { from: 'user' });
 
     expect(output).toHaveBeenCalledWith('No simulation checked out.');
-    expect(output).toHaveBeenCalledWith('  townhall simulate decision <topic>');
+    expect(output).toHaveBeenCalledWith('  townhall decision <topic>');
     expect(errors).not.toHaveBeenCalled();
   });
 

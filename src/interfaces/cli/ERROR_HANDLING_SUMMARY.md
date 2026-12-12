@@ -34,7 +34,7 @@ Key features:
 - Support for all rebuttal types
 - Clean error messages for validation failures
 
-#### SimulateCommand.refactored.ts
+#### DebateCommand.ts
 - Simple example of Result-based command
 - Topic and maxRounds validation
 - Clean success/error reporting
@@ -106,7 +106,7 @@ Standardized error display based on error codes:
 ### Completed (3/7 commands)
 - ✅ ArgumentCommand
 - ✅ RebuttalCommand
-- ✅ SimulateCommand
+- ✅ DebateCommand
 
 ### Remaining (4/7 commands)
 - ⏳ InitCommand

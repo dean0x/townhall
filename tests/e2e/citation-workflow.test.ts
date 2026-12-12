@@ -78,11 +78,11 @@ A test agent for citation testing.`,
   describe('Complete citation workflow', () => {
     it('should create citation, reference in argument, and retrieve stats', () => {
       // 1. Start debate simulation
-      const simulateResult = execSync(
-        `node ${cliPath} simulate debate "Climate change impacts"`,
+      const debateResult = execSync(
+        `node ${cliPath} debate "Climate change impacts"`,
         { encoding: 'utf8', cwd: process.cwd() }
       );
-      expect(simulateResult).toContain('Debate simulation started');
+      expect(debateResult).toContain('Debate simulation started');
 
       // 2. Create first citation (peer-reviewed paper)
       const citation1Result = execSync(
@@ -169,7 +169,7 @@ A test agent for citation testing.`,
 
     it('should resolve short citation IDs in arguments', () => {
       // Start debate
-      execSync(`node ${cliPath} simulate debate "Test topic"`, {
+      execSync(`node ${cliPath} debate "Test topic"`, {
         encoding: 'utf8',
         cwd: process.cwd(),
       });
@@ -205,7 +205,7 @@ A test agent for citation testing.`,
 
     it('should handle multiple citations in single argument', () => {
       // Start debate
-      execSync(`node ${cliPath} simulate debate "Multi-citation test"`, {
+      execSync(`node ${cliPath} debate "Multi-citation test"`, {
         encoding: 'utf8',
         cwd: process.cwd(),
       });
@@ -258,7 +258,7 @@ A test agent for citation testing.`,
 
     it('should calculate accurate peer-reviewed percentage', () => {
       // Start debate
-      execSync(`node ${cliPath} simulate debate "Peer review test"`, {
+      execSync(`node ${cliPath} debate "Peer review test"`, {
         encoding: 'utf8',
         cwd: process.cwd(),
       });
@@ -292,7 +292,7 @@ A test agent for citation testing.`,
 
     it('should show empty stats for simulation with no citations', () => {
       // Start debate
-      execSync(`node ${cliPath} simulate debate "Empty test"`, {
+      execSync(`node ${cliPath} debate "Empty test"`, {
         encoding: 'utf8',
         cwd: process.cwd(),
       });

@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 import type { IAgentRepository } from '../../../core/repositories/IAgentRepository';
 import type { ITimestampService } from '../../../core/services/ITimestampService';
+import type { AgentId } from '../../../core/value-objects/AgentId';
 import type { SimulationId } from '../../../core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../core/value-objects/Timestamp';
 import { BusinessRuleError } from '../../../shared/errors';
@@ -10,7 +11,9 @@ import {
   type DecisionSimulation,
   DecisionStatus,
   DecisionTokens,
+  type IDecisionRecordRepository,
   type IDecisionRepository,
+  type Proposal,
   type ProposalId,
 } from '../../../simulations/decision';
 import {
@@ -22,10 +25,12 @@ import type { IEventBus } from '../../ports/IEventBus';
 import type { ILogger } from '../../ports/ILogger';
 import type { ICommandHandler } from '../CommandBus';
 import { loadActiveDecisionForAgent } from './loadActiveDecision';
+import { loadListedDecisionRecords } from './loadListedDecisionRecords';
 
 export interface CastApprovalVoteResult {
   readonly simulationId: SimulationId;
   readonly proposalIds: readonly ProposalId[];
+  readonly proposalTitles: readonly string[];
 }
 
 @injectable()
@@ -37,6 +42,11 @@ export class CastApprovalVoteHandler
     private readonly agentRepo: Pick<IAgentRepository, 'findById'>,
     @inject(DecisionTokens.DecisionRepository.symbol)
     private readonly decisionRepo: IDecisionRepository,
+    @inject(DecisionTokens.DecisionProposalRepository.symbol)
+    private readonly proposalRepo: Pick<
+      IDecisionRecordRepository<Proposal, ProposalId>,
+      'findByIds'
+    >,
     @inject(Tokens.TimestampService.symbol)
     private readonly timestampService: ITimestampService,
     @inject(Tokens.EventBus.symbol) private readonly eventBus: IEventBus,
@@ -73,17 +83,30 @@ export class CastApprovalVoteHandler
         ? decision.transitionToVoting()
         : ok(decision);
     if (voting.isErr()) return err(voting.error);
+    return this.saveVote(voting.value, agentId, proposalIds);
+  }
 
+  private async saveVote(
+    decision: DecisionSimulation,
+    agentId: AgentId,
+    proposalIds: readonly ProposalId[]
+  ): Promise<Result<CastApprovalVoteResult, Error>> {
     const timestamp = TimestampGenerator.fromString(
       this.timestampService.now()
     );
     if (timestamp.isErr()) return err(timestamp.error);
-    const updated = voting.value.recordBallot({
+    const updated = decision.recordBallot({
       agentId,
       proposalIds,
       timestamp: timestamp.value,
     });
     if (updated.isErr()) return err(updated.error);
+    const proposals = await loadListedDecisionRecords(
+      this.proposalRepo,
+      decision.id,
+      proposalIds
+    );
+    if (proposals.isErr()) return err(proposals.error);
     const saved = await this.decisionRepo.save(updated.value);
     if (saved.isErr()) return err(saved.error);
 
@@ -98,7 +121,11 @@ export class CastApprovalVoteHandler
       this.eventBus,
       this.logger
     );
-    return ok({ simulationId: decision.id, proposalIds });
+    return ok({
+      simulationId: decision.id,
+      proposalIds,
+      proposalTitles: proposals.value.map(({ title }) => title),
+    });
   }
 }
 

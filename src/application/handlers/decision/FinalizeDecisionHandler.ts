@@ -3,6 +3,7 @@ import type { IAgentRepository } from '../../../core/repositories/IAgentReposito
 import type { ITimestampService } from '../../../core/services/ITimestampService';
 import type { SimulationId } from '../../../core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../core/value-objects/Timestamp';
+import { InternalError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import { Tokens } from '../../../shared/tokens';
 import {
@@ -15,6 +16,7 @@ import {
   type IDecisionRepository,
   type Proposal,
   type ProposalId,
+  type VotingResults,
 } from '../../../simulations/decision';
 import type { FinalizeDecisionCommand } from '../../commands/decision';
 import { publishAfterSave } from '../../events/decision';
@@ -24,11 +26,19 @@ import type { ICommandHandler } from '../CommandBus';
 import { loadActiveDecisionForAgent } from './loadActiveDecision';
 import { loadListedDecisionRecords } from './loadListedDecisionRecords';
 
-export interface FinalizeDecisionResult {
+type WinnerSummary =
+  | { readonly winningProposalId: null }
+  | {
+      readonly winningProposalId: ProposalId;
+      readonly winnerTitle: string;
+      readonly approvalCount: number;
+      readonly participantCount: number;
+    };
+
+export type FinalizeDecisionResult = WinnerSummary & {
   readonly simulationId: SimulationId;
-  readonly winningProposalId: ProposalId | null;
   readonly warning?: string;
-}
+};
 
 @injectable()
 export class FinalizeDecisionHandler
@@ -86,7 +96,7 @@ export class FinalizeDecisionHandler
     const saved = await this.decisionRepo.save(updated.value);
     if (saved.isErr()) return err(saved.error);
 
-    const result = { simulationId: decision.id, winningProposalId };
+    const result = { ...tallied.value, simulationId: decision.id };
     const warning = await this.clearActiveAfterSave(decision.id);
     await publishAfterSave(
       {
@@ -102,7 +112,9 @@ export class FinalizeDecisionHandler
     return ok(warning === undefined ? result : { ...result, warning });
   }
 
-  private async tally(decision: DecisionSimulation) {
+  private async tally(
+    decision: DecisionSimulation
+  ): Promise<Result<WinnerSummary, Error>> {
     const {
       proposalIds,
       evaluationIds,
@@ -132,15 +144,39 @@ export class FinalizeDecisionHandler
         );
       }
     }
-    return ok(
-      this.calculator.calculateResults({
-        proposals: proposals.value,
-        ballots,
-        participantIds,
-        rules,
-        evaluationCounts,
-      })
+    const results = this.calculator.calculateResults({
+      proposals: proposals.value,
+      ballots,
+      participantIds,
+      rules,
+      evaluationCounts,
+    });
+    return this.summarize(results, proposals.value, participantIds.length);
+  }
+
+  private summarize(
+    { winningProposalId, proposalResults }: VotingResults,
+    proposals: readonly Proposal[],
+    participantCount: number
+  ): Result<WinnerSummary, InternalError> {
+    if (winningProposalId === null) return ok({ winningProposalId });
+    const winner = proposals.find(({ id }) => id === winningProposalId);
+    const tally = proposalResults.find(
+      ({ proposalId }) => proposalId === winningProposalId
     );
+    if (winner === undefined || tally === undefined) {
+      return err(
+        new InternalError(
+          'The vote tally has no details for the winning proposal'
+        )
+      );
+    }
+    return ok({
+      winningProposalId,
+      winnerTitle: winner.title,
+      approvalCount: tally.approvalCount,
+      participantCount,
+    });
   }
 
   private async clearActiveAfterSave(
