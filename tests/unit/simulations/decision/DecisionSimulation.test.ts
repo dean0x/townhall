@@ -939,12 +939,19 @@ describe('decision record limits', () => {
     let sim = withProposals(1);
     const target = proposal(sim, 0);
     for (let index = 0; index < 5000; index++) {
-      sim = expectOk(sim.recordObjection(objection(target, index)));
+      sim = expectOk(
+        sim.recordObjection(objection(target, index, ObjectionSeverity.CONCERN))
+      );
     }
 
-    const result = sim.recordObjection(objection(target, 5000));
+    const result = sim.recordObjection(
+      objection(target, 5000, ObjectionSeverity.CONCERN)
+    );
 
-    expect(expectErr(result)).toBeInstanceOf(ValidationError);
+    expect(expectErr(result)).toMatchObject({
+      field: 'objections',
+      message: 'Decision can have at most 5000 objections',
+    });
     expect(sim.objections).toHaveLength(5000);
   });
 
