@@ -9,7 +9,7 @@ Townhall provides a Git-inspired CLI for agents to log structured actions during
 
 **Core Commands**:
 - `init` - Initialize repository
-- `simulate debate` - Create new debate simulation
+- `debate` - Start a debate simulation
 - `checkout` - Switch to simulation context
 - `status` - Show current simulation status
 - `list` - List all simulations
@@ -59,23 +59,15 @@ townhall init debates            # Create and initialize new directory
 #   └── index
 ```
 
-### townhall simulate
-Create a new simulation
+### townhall debate
+Start a debate and make it active.
 ```bash
-townhall simulate <type> <name>
-
-# Arguments
-  type              Simulation type (debate, decision, brainstorm, etc.)
-  name              Unique identifier for the simulation
+townhall debate "<topic>" [--max-rounds <n>]
 
 # Examples
-townhall simulate debate ai-regulation
-townhall simulate debate climate-policy
-townhall simulate debate tech-monopolies
-
-# Output
-Created simulation 'ai-regulation' (type: debate)
-To enter this simulation, run: townhall checkout ai-regulation
+townhall debate ai-regulation
+townhall debate climate-policy
+townhall debate tech-monopolies
 ```
 
 ### townhall checkout
@@ -661,7 +653,7 @@ export TOWNHALL_DIR=/custom/path/.townhall
 # Initialize and create debate
 townhall init ai-debates
 cd ai-debates
-townhall simulate debate ai-regulation
+townhall debate ai-regulation
 
 # Agent A starts
 townhall register agent_proponent --name "Pro Regulation"

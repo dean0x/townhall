@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SubmitProposalHandler } from '../../../../../src/application/handlers/decision';
 import { SimulationTypeFactory } from '../../../../../src/core/simulation/SimulationType';
+import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import {
   BusinessRuleError,
   ConflictError,
@@ -169,6 +170,23 @@ describe('SubmitProposalHandler', () => {
     expect(expectErr(await handler.handle(command))).toBeInstanceOf(
       StorageError
     );
+    expect(proposalRepo.save).not.toHaveBeenCalled();
+    expect(decisionRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('does not add a proposal if a listed title belongs to another decision', async () => {
+    const { handler, command, decision, decisionRepo, proposal, proposalRepo } =
+      setup();
+    const record = proposal('Build a path');
+    const otherId = expectOk(SimulationIdGenerator.fromHash('a'.repeat(64)));
+    const active = expectOk(decision.recordProposal(record));
+    decisionRepo.getActive.mockResolvedValue(ok(active));
+    proposalRepo.findByIds.mockResolvedValue(
+      ok(new Map([[record.id, { ...record, simulationId: otherId }]]))
+    );
+
+    const result = await handler.handle(command);
+    expect(expectErr(result)).toBeInstanceOf(StorageError);
     expect(proposalRepo.save).not.toHaveBeenCalled();
     expect(decisionRepo.save).not.toHaveBeenCalled();
   });

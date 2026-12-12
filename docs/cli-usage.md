@@ -303,6 +303,10 @@ Arguments:
 Options:
 - `--min-proposals <n>` - Minimum number of proposals before a vote. Use a whole number from 1 to 500. The default is 2.
 
+The decision reserves space for required proposals, blocker resolutions, all ballots, and the result.
+If the decision has no space for more content, use current participants to add any required proposals.
+Resolve open blockers before the first ballot. Then use `approve` and `decide`.
+
 ### townhall propose
 
 Submit a proposal to the active decision. Use `--category` to set an optional category.

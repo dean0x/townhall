@@ -127,6 +127,9 @@ Initialize a new Townhall repository in the current directory.
 ### `townhall debate <topic>`
 Start a new debate simulation with the specified topic.
 
+### `townhall decision <topic> [--min-proposals <n>]`
+Start a decision and make it active. See the [decision commands](docs/cli-usage.md#townhall-decision) for proposals, ballots, and results.
+
 ### `townhall argument`
 Submit a structured argument to the active debate.
 

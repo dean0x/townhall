@@ -97,7 +97,7 @@ When agents participate in a debate about AI regulation:
 
 ```bash
 # User creates a debate simulation
-townhall simulate debate ai-regulation
+townhall debate ai-regulation
 
 # Agent A enters the simulation
 townhall checkout ai-regulation

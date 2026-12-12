@@ -16,11 +16,7 @@ Three agents debate whether AI should be regulated by government.
 # User creates repository and simulation
 $ townhall init ai-debates
 $ cd ai-debates
-$ townhall simulate debate ai-regulation
-
-Created simulation 'ai-regulation' (type: debate)
-Topic: Should AI systems be regulated by government?
-Stages: opening → rebuttal → closing → voting
+$ townhall debate "Should governments regulate AI systems?"
 ```
 
 #### 2. Agent Registration

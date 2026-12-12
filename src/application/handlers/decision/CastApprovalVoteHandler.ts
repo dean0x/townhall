@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 import type { IAgentRepository } from '../../../core/repositories/IAgentRepository';
 import type { ITimestampService } from '../../../core/services/ITimestampService';
+import type { AgentId } from '../../../core/value-objects/AgentId';
 import type { SimulationId } from '../../../core/value-objects/SimulationId';
 import { TimestampGenerator } from '../../../core/value-objects/Timestamp';
 import { BusinessRuleError } from '../../../shared/errors';
@@ -82,12 +83,19 @@ export class CastApprovalVoteHandler
         ? decision.transitionToVoting()
         : ok(decision);
     if (voting.isErr()) return err(voting.error);
+    return this.saveVote(voting.value, agentId, proposalIds);
+  }
 
+  private async saveVote(
+    decision: DecisionSimulation,
+    agentId: AgentId,
+    proposalIds: readonly ProposalId[]
+  ): Promise<Result<CastApprovalVoteResult, Error>> {
     const timestamp = TimestampGenerator.fromString(
       this.timestampService.now()
     );
     if (timestamp.isErr()) return err(timestamp.error);
-    const updated = voting.value.recordBallot({
+    const updated = decision.recordBallot({
       agentId,
       proposalIds,
       timestamp: timestamp.value,

@@ -34,7 +34,7 @@ Key features:
 - Support for all rebuttal types
 - Clean error messages for validation failures
 
-#### DebateCommand.refactored.ts
+#### DebateCommand.ts
 - Simple example of Result-based command
 - Topic and maxRounds validation
 - Clean success/error reporting

@@ -75,7 +75,7 @@ protected async execute(validated: ValidatedOptions): Promise<Result<void, Domai
 |---------|--------|-----------------|-------|
 | ArgumentCommand | ✅ Complete | `ArgumentCommand.refactored.ts` | Full Result type support |
 | RebuttalCommand | ✅ Complete | `RebuttalCommand.refactored.ts` | Full Result type support |
-| DebateCommand | ✅ Complete | `DebateCommand.refactored.ts` | Full Result type support |
+| DebateCommand | ✅ Complete | `DebateCommand.ts` | Full Result type support |
 | InitCommand | ⏳ Pending | - | Needs refactoring |
 | LogCommand | ⏳ Pending | - | Query handler, needs Result types |
 | ConcedeCommand | ⏳ Pending | - | Similar pattern to ArgumentCommand |

@@ -1,10 +1,11 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { FinalizeDecisionHandler } from '../../../../../src/application/handlers/decision';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { SimulationIdGenerator } from '../../../../../src/core/value-objects/SimulationId';
 import { GenericVoteCalculator } from '../../../../../src/core/voting';
 import {
   BusinessRuleError,
+  InternalError,
   StorageError,
 } from '../../../../../src/shared/errors';
 import { err, ok } from '../../../../../src/shared/result';
@@ -103,12 +104,13 @@ function setup({
     ok(new Map([[evaluation.id, evaluation]]))
   );
   decisionRepo.getActive.mockResolvedValue(ok(active));
+  const calculator = new DecisionVoteCalculator(new GenericVoteCalculator());
   const handler = new FinalizeDecisionHandler(
     fakes.agentRepo,
     decisionRepo,
     proposalRepo,
     evaluationRepo,
-    new DecisionVoteCalculator(new GenericVoteCalculator()),
+    calculator,
     fakes.timestampService,
     fakes.eventBus,
     fakes.logger
@@ -119,6 +121,8 @@ function setup({
     second,
     active,
     handler,
+    calculator,
+    unlisted,
     proposalRepo,
     evaluationRepo,
     evaluation,
@@ -348,6 +352,28 @@ describe('FinalizeDecisionHandler', () => {
     );
     expectNoFinalize(fixture);
   });
+
+  it.each(['unlisted winner', 'absent count'])(
+    'does not finalize an incomplete tally: %s',
+    async (scenario) => {
+      const fixture = setup();
+      const { handler, command, calculator, first, unlisted } = fixture;
+      const proposalId = unlisted.id;
+      vi.spyOn(calculator, 'calculateResults').mockReturnValueOnce({
+        winningProposalId:
+          scenario === 'unlisted winner' ? proposalId : first.id,
+        proposalResults: [
+          { proposalId, approvalCount: 1, approvalPercentage: 1 },
+        ],
+        totalVotes: 1,
+        participationRate: 0.5,
+      });
+
+      const result = await handler.handle(command);
+      expect(expectErr(result)).toBeInstanceOf(InternalError);
+      expectNoFinalize(fixture);
+    }
+  );
 
   it('does not clear the active ref or publish if the save fails', async () => {
     const { handler, command, decisionRepo, eventBus } = setup();

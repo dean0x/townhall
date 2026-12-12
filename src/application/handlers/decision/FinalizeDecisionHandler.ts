@@ -16,6 +16,7 @@ import {
   type IDecisionRepository,
   type Proposal,
   type ProposalId,
+  type VotingResults,
 } from '../../../simulations/decision';
 import type { FinalizeDecisionCommand } from '../../commands/decision';
 import { publishAfterSave } from '../../events/decision';
@@ -143,16 +144,23 @@ export class FinalizeDecisionHandler
         );
       }
     }
-    const { winningProposalId, proposalResults } =
-      this.calculator.calculateResults({
-        proposals: proposals.value,
-        ballots,
-        participantIds,
-        rules,
-        evaluationCounts,
-      });
+    const results = this.calculator.calculateResults({
+      proposals: proposals.value,
+      ballots,
+      participantIds,
+      rules,
+      evaluationCounts,
+    });
+    return this.summarize(results, proposals.value, participantIds.length);
+  }
+
+  private summarize(
+    { winningProposalId, proposalResults }: VotingResults,
+    proposals: readonly Proposal[],
+    participantCount: number
+  ): Result<WinnerSummary, InternalError> {
     if (winningProposalId === null) return ok({ winningProposalId });
-    const winner = proposals.value.find(({ id }) => id === winningProposalId);
+    const winner = proposals.find(({ id }) => id === winningProposalId);
     const tally = proposalResults.find(
       ({ proposalId }) => proposalId === winningProposalId
     );
@@ -167,7 +175,7 @@ export class FinalizeDecisionHandler
       winningProposalId,
       winnerTitle: winner.title,
       approvalCount: tally.approvalCount,
-      participantCount: participantIds.length,
+      participantCount,
     });
   }
 
