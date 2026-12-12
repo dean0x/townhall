@@ -116,7 +116,12 @@ const bytes = (data: object) =>
 
 function atContentBudget(
   budget: number,
-  { minProposals = 1, blocking = false, requireNoBlocking = true } = {}
+  {
+    minProposals = 1,
+    blocking = false,
+    requireNoBlocking = true,
+    participants = 500,
+  } = {}
 ) {
   const { evaluating } = states();
   const [objection] = evaluating.objections;
@@ -138,7 +143,7 @@ function atContentBudget(
         : DecisionStatus.EVALUATING,
     topic: '🌐'.repeat(500),
     createdAt: maxTimestamp,
-    participantIds: Array.from({ length: 500 }, (_, i) =>
+    participantIds: Array.from({ length: participants }, (_, i) =>
       expectOk(
         AgentIdGenerator.fromString(
           `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`
@@ -206,6 +211,14 @@ const reserve = decisionCompletionReserve(500, 200, 1, 0);
 const contentBudget = DECISION_RECORD_BYTE_BUDGET - reserve;
 const maxResolutionNote = '\ud800'.repeat(1000);
 
+function expectContentBudgetError(
+  result: ReturnType<DecisionSimulation['recordProposal']>
+) {
+  expect(result.isErr() ? result.error.message : null).toBe(
+    'The decision is too large for more content. If ready, cast ballots and decide.'
+  );
+}
+
 function resolveBlocker(
   decision: DecisionSimulation,
   record: DecisionSimulation['objections'][number]
@@ -254,11 +267,15 @@ function contentUpdates(decision: DecisionSimulation) {
           )
         )
       ),
-    evaluate: () =>
+    evaluate: (evaluatorId = agentId) =>
       decision.recordEvaluation(
         expectOk(
           Evaluation.create(
-            { ...subject, sentiment: EvaluationSentiment.CRITICAL },
+            {
+              ...subject,
+              agentId: evaluatorId,
+              sentiment: EvaluationSentiment.CRITICAL,
+            },
             cryptoService
           )
         )
@@ -347,21 +364,44 @@ describe('FileDecisionRepository', () => {
     async (action) => {
       const decision = atContentBudget(contentBudget);
       expectOk(await decisions.create(decision));
-      const result = contentUpdates(decision)[action]();
-      expect(result.isErr() ? result.error.message : null).toBe(
-        'The decision is too large for more content. If ready, cast ballots and decide.'
-      );
+      expectContentBudgetError(contentUpdates(decision)[action]());
       expect(expectOk(await decisions.findById(decision.id))).toStrictEqual(
         decision
       );
     }
   );
 
+  it('refuses an evaluation that leaves no room for a new participant ballot', () => {
+    const participants = 499;
+    const reserve = decisionCompletionReserve(participants, 200, 1, 0);
+    const decision = atContentBudget(
+      DECISION_RECORD_BYTE_BUDGET - reserve - 256,
+      {
+        participants,
+      }
+    );
+    const newAgent = expectOk(
+      AgentIdGenerator.fromString('00000000-0000-4000-8000-000000000499')
+    );
+    const { evaluate } = contentUpdates(decision);
+
+    expectOk(evaluate());
+    expectContentBudgetError(evaluate(newAgent));
+  });
+
+  it('refuses an optional proposal that leaves no room for longer ballots', () => {
+    const decision = atContentBudget(contentBudget - 256);
+    const { evaluate, propose } = contentUpdates(decision);
+
+    expectOk(evaluate());
+    expectContentBudgetError(propose());
+  });
+
   it('reserves a maximum-size resolution for an open blocker at the budget', () => {
     const decision = atContentBudget(contentBudget - 6256, { blocking: true });
     const [blocker] = decision.objections;
     assert(blocker);
-    expect(contentUpdates(decision).evaluate().isErr()).toBe(true);
+    expectContentBudgetError(contentUpdates(decision).evaluate());
     const ready = resolveBlocker(decision, blocker);
     expect(ready.transitionToVoting().isOk()).toBe(true);
   });
@@ -370,7 +410,7 @@ describe('FileDecisionRepository', () => {
     const decision = atContentBudget(contentBudget - 39_080, {
       minProposals: 201,
     });
-    expect(contentUpdates(decision).evaluate().isErr()).toBe(true);
+    expectContentBudgetError(contentUpdates(decision).evaluate());
     const ready = expectOk(contentUpdates(decision).propose());
     expect(ready.transitionToVoting().isOk()).toBe(true);
   });
@@ -384,7 +424,7 @@ describe('FileDecisionRepository', () => {
     expect(updated.transitionToVoting().isOk()).toBe(true);
   });
 
-  it('saves the result after one participant reaches the blocker limit', async () => {
+  it('saves the result after the content budget refuses a third blocker', async () => {
     let decision = atContentBudget(contentBudget - 14_000);
     const [agentId] = decision.participantIds;
     const [targetProposalId] = decision.proposalIds;
@@ -404,10 +444,11 @@ describe('FileDecisionRepository', () => {
         )
       )
     );
-    for (const objection of objections) {
-      const result = decision.recordObjection(objection);
-      if (result.isOk()) decision = result.value;
-    }
+    const [first, second, third] = objections;
+    assert(first && second && third);
+    decision = expectOk(decision.recordObjection(first));
+    decision = expectOk(decision.recordObjection(second));
+    expectContentBudgetError(decision.recordObjection(third));
     expect(decision.countOpenBlockingObjections()).toBe(2);
     expectOk(await decisions.create(decision));
 
