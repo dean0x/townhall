@@ -308,7 +308,7 @@ For example, it creates a decision through the command bus and reads it through 
 
 ### Optimization Points
 
-1. **Object Lookup**: Use the object ID to get its file path directly.
+1. **Object Lookup**: Use the object type and ID to get its file path.
 2. **Decision Record Reads**: Read only the IDs in the aggregate, in batches of up to 32.
 
 ### Read Counts
@@ -321,15 +321,16 @@ For example, with 150 proposals and 50 ballots, `decide` reads each listed propo
 ### Input Validation
 
 The CLI and storage adapters use Zod schemas for structured input.
+`ObjectStorage` checks the object type and supplied ID format, and checks that the resolved file path is inside the storage root.
 Simulation modules also check their own action and state rules.
 
 ### Agent Isolation
 
 The agent ID identifies a local agent record. It does not authenticate the caller.
 
-### Immutable Storage
+### Write-once decision records
 
-The decision record repository uses exclusive writes for proposals, evaluations, and objections.
+The decision record repository does not replace existing proposals, evaluations, or objections.
 The simulation aggregate is a separate record that can change.
 
 ## Future Extensions
