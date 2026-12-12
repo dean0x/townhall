@@ -4,7 +4,7 @@
  */
 
 import { execSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -140,6 +140,19 @@ A test agent for debugging purposes.`;
         { encoding: 'utf8', cwd: process.cwd() }
       );
       expect(voteResult).toContain('Vote cast successfully');
+    });
+  });
+
+  describe('Version', () => {
+    it('prints the package.json version', () => {
+      const { version } = JSON.parse(
+        readFileSync(join(process.cwd(), 'package.json'), 'utf8')
+      );
+      const output = execSync(`node ${cliPath} --version`, {
+        encoding: 'utf8',
+        timeout: 5000,
+      });
+      expect(output.trim()).toBe(version);
     });
   });
 

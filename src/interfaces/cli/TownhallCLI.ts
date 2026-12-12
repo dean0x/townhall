@@ -40,6 +40,7 @@ import { StatusCommand } from './commands/StatusCommand';
 import { TraceCommand } from './commands/TraceCommand';
 import { VoteCommand } from './commands/VoteCommand';
 import { Tokens } from './container-config';
+import { CLI_VERSION } from './version';
 
 @injectable()
 export class TownhallCLI {
@@ -116,7 +117,7 @@ export class TownhallCLI {
     this.program
       .name('townhall')
       .description('Git-inspired CLI for structured agent simulations')
-      .version('1.0.0');
+      .version(CLI_VERSION);
 
     // Register all commands (using Result types)
     const initCommand = new InitCommand(this.commandBus, this.context);
