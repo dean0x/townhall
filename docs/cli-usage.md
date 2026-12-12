@@ -452,7 +452,7 @@ townhall list
 
 ### townhall status
 
-Show the status of the active simulation. For a decision, show the phase, proposal count, open blockers, and ballot count.
+Show the status of the active simulation. For a decision, show the phase, proposal count, open blockers, and ballot count. If a proposal wins, show its short ID.
 
 ```bash
 townhall status

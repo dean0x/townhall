@@ -81,6 +81,13 @@ export class StatusCommand extends BaseCommand {
       Proposals: decision.proposalCount,
       'Open blocking objections': decision.openBlockingObjectionCount,
       Votes: `${decision.ballotCount} ballots of ${decision.participantCount} participants`,
+      ...(decision.winningProposalId === null
+        ? {}
+        : {
+            'Winning proposal': escapeControl(
+              decision.winningProposalId.slice(0, 7)
+            ),
+          }),
     });
     return ok(undefined);
   }
