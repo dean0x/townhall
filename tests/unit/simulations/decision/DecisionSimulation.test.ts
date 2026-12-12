@@ -936,15 +936,25 @@ describe('decision record limits', () => {
   });
 
   it('rejects objection 5001', () => {
-    let sim = withProposals(1);
-    const target = proposal(sim, 0);
-    for (let index = 0; index < 5000; index++) {
-      sim = expectOk(
-        sim.recordObjection(objection(target, index, ObjectionSeverity.CONCERN))
-      );
-    }
+    const start = withProposals(1);
+    const target = proposal(start, 0);
+    const sim = expectOk(
+      DecisionSimulation.reconstitute({
+        ...start,
+        participantIds: [author, reviewer],
+        objections: Array.from({ length: 4999 }, (_, index) => ({
+          objectionId: objection(target, index, ObjectionSeverity.CONCERN).id,
+          proposalId: target.id,
+          agentId: reviewer,
+          severity: ObjectionSeverity.CONCERN,
+        })),
+      })
+    );
 
-    const result = sim.recordObjection(
+    const atCapacity = expectOk(
+      sim.recordObjection(objection(target, 4999, ObjectionSeverity.CONCERN))
+    );
+    const result = atCapacity.recordObjection(
       objection(target, 5000, ObjectionSeverity.CONCERN)
     );
 
@@ -952,7 +962,7 @@ describe('decision record limits', () => {
       field: 'objections',
       message: 'Decision can have at most 5000 objections',
     });
-    expect(sim.objections).toHaveLength(5000);
+    expect(atCapacity.objections).toHaveLength(5000);
   });
 
   it('rejects a new participant at capacity but still accepts an existing participant', () => {
