@@ -3,10 +3,21 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const src = resolve(import.meta.dirname, '../../src');
-const checkedDirectories = [
-  'core',
-  'simulations/debate',
-  'simulations/decision',
+const debate = join('simulations', 'debate');
+const decision = join('simulations', 'decision');
+const boundaryRules = [
+  {
+    from: 'core',
+    forbidden: ['simulations', 'application', 'infrastructure', 'interfaces'],
+  },
+  { from: 'application', forbidden: ['infrastructure', 'interfaces'] },
+  { from: debate, forbidden: [decision] },
+  { from: decision, forbidden: [debate] },
+  { from: join('application', 'commands', 'decision'), forbidden: [debate] },
+  { from: join('application', 'queries', 'decision'), forbidden: [debate] },
+  { from: join('application', 'handlers', 'decision'), forbidden: [debate] },
+  { from: join('application', 'events', 'decision'), forbidden: [debate] },
+  { from: join('infrastructure', 'storage', 'decision'), forbidden: [debate] },
 ];
 
 const quotedString = /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'/;
@@ -30,9 +41,16 @@ const moduleReferences = new RegExp(
   'gm'
 );
 
+function isInDirectory(path: string, directory: string): boolean {
+  return path === directory || path.startsWith(`${directory}${sep}`);
+}
+
 function boundaryViolations(file: string, source: string): string[] {
   const importer = relative(src, file);
-  const [layer, simulation] = importer.split(sep);
+  const forbidden = boundaryRules.flatMap(({ from, forbidden }) =>
+    isInDirectory(importer, from) ? forbidden : []
+  );
+  if (forbidden.length === 0) return [];
 
   const code = source.replace(literalsAndComments, ' $1 ');
   return Array.from(code.matchAll(moduleReferences)).flatMap(
@@ -46,20 +64,14 @@ function boundaryViolations(file: string, source: string): string[] {
       }
 
       const dependency = relative(src, resolve(dirname(file), specifier));
-      const [targetLayer, targetSimulation] = dependency.split(sep);
-      const crossesSimulations =
-        (simulation === 'debate' && targetSimulation === 'decision') ||
-        (simulation === 'decision' && targetSimulation === 'debate');
-
-      return targetLayer === 'simulations' &&
-        (layer === 'core' || crossesSimulations)
+      return forbidden.some((directory) => isInDirectory(dependency, directory))
         ? [`${importer} -> ${dependency}`]
         : [];
     }
   );
 }
 
-describe('Simulation import boundaries', () => {
+describe('Source import boundaries', () => {
   it.each([
     {
       name: 'side-effect import',
@@ -103,6 +115,76 @@ describe('Simulation import boundaries', () => {
     ]);
   });
 
+  it.each([
+    ['core', 'application', '../application'],
+    ['core', 'infrastructure', '../infrastructure'],
+    ['core', 'interfaces', '../interfaces'],
+    ['application', 'infrastructure', '../infrastructure'],
+    ['application', 'interfaces', '../interfaces'],
+    [
+      'application/commands/decision',
+      'simulations/debate',
+      '../../../simulations/debate',
+    ],
+    [
+      'application/queries/decision',
+      'simulations/debate',
+      '../../../simulations/debate',
+    ],
+    [
+      'application/handlers/decision',
+      'simulations/debate',
+      '../../../simulations/debate',
+    ],
+    [
+      'application/events/decision',
+      'simulations/debate',
+      '../../../simulations/debate',
+    ],
+    [
+      'infrastructure/storage/decision',
+      'simulations/debate',
+      '../../../simulations/debate',
+    ],
+  ])('reports a reference from %s to %s', (directory, target, specifier) => {
+    const file = join(directory, 'fixture.ts');
+    expect(
+      boundaryViolations(join(src, file), `import '${specifier}';`)
+    ).toEqual([`${file} -> ${join(target)}`]);
+  });
+
+  it('reports a forbidden reference in the registry too', () => {
+    const file = join('core', 'simulation', 'SimulationTypeRegistry.ts');
+    expect(
+      boundaryViolations(
+        join(src, file),
+        "import '../../simulations/decision';"
+      )
+    ).toEqual([`${file} -> ${join('simulations', 'decision')}`]);
+  });
+
+  it.each([
+    ['core', '../shared'],
+    ['application/handlers/decision', '../../../simulations/decision'],
+    ['application/handlers', '../../simulations/debate'],
+    [
+      'infrastructure/storage/decision',
+      '../../../application/commands/decision',
+    ],
+    ['interfaces/cli', '../../core'],
+    ['interfaces/cli', '../../application'],
+    ['interfaces/cli', '../../infrastructure'],
+    ['interfaces/cli', '../../simulations/debate'],
+    ['interfaces/cli', '../../simulations/decision'],
+  ])('allows a reference from %s to %s', (directory, specifier) => {
+    expect(
+      boundaryViolations(
+        join(src, directory, 'fixture.ts'),
+        `import '${specifier}';`
+      )
+    ).toEqual([]);
+  });
+
   it('ignores examples in comments and string literals', () => {
     const source = [
       '/*',
@@ -130,18 +212,16 @@ describe('Simulation import boundaries', () => {
     );
   });
 
-  it('finds no forbidden references in core, debate, or decision', () => {
-    const violations = checkedDirectories.flatMap((directory) =>
-      readdirSync(join(src, directory), {
-        recursive: true,
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isFile() && /\.[cm]?ts$/.test(entry.name))
-        .flatMap((entry) => {
-          const file = join(entry.parentPath, entry.name);
-          return boundaryViolations(file, readFileSync(file, 'utf8'));
-        })
-    );
+  it('finds no forbidden references in the source tree', () => {
+    const violations = readdirSync(src, {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((entry) => entry.isFile() && /\.[cm]?ts$/.test(entry.name))
+      .flatMap((entry) => {
+        const file = join(entry.parentPath, entry.name);
+        return boundaryViolations(file, readFileSync(file, 'utf8'));
+      });
 
     expect(violations).toEqual([]);
   });
