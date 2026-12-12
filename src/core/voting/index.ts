@@ -7,8 +7,8 @@
  * - VoteStatus: Current state of voting
  * - GenericVoteCalculator: Pure calculation functions
  *
- * Simulation types extend BaseBallot with type-specific fields
- * (e.g., CloseVote adds `reason`, ApprovalVote adds `confidence`).
+ * Debate uses `CloseVote` ballots. Decision uses `ApprovalBallot` ballots.
+ * The calculator accepts `BinaryBallot` values.
  */
 
 // Ballot types

@@ -8,27 +8,10 @@ import type { AgentId } from '../value-objects/AgentId';
 import type { Timestamp } from '../value-objects/Timestamp';
 
 /**
- * Minimal interface that all ballot types must implement.
+ * Fields common to all ballot types.
  *
- * Different simulation types extend this with type-specific fields:
- * - Debate: CloseVote adds `vote: boolean` and `reason?: string`
- * - Decision: ApprovalVote adds `vote: boolean` and `confidence: number`
- * - Brainstorm: IdeaRating adds `ideaId: string` and `rating: 1-5`
- *
- * @example
- * ```typescript
- * // Debate's close vote
- * interface CloseVote extends BaseBallot {
- *   readonly vote: boolean;
- *   readonly reason?: string;
- * }
- *
- * // Decision's approval vote
- * interface ApprovalVote extends BaseBallot {
- *   readonly vote: boolean;
- *   readonly confidence: number;
- * }
- * ```
+ * Debate's `CloseVote` extends `BinaryBallot` with an optional reason.
+ * Decision's `ApprovalBallot` implements `BaseBallot` and lists the approved proposal IDs.
  */
 export interface BaseBallot {
   /** Agent who cast this vote */
