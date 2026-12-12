@@ -10,6 +10,27 @@ import { expectOk } from '../helpers/result-assertions';
 
 const cli = resolve(import.meta.dirname, '../../dist/index.js');
 const agentId = 'f05482e4-324d-4b50-8be3-a49f870cd968';
+const argument = [
+  'argument',
+  '--agent',
+  agentId,
+  '--type',
+  'deductive',
+  '--premise',
+  'The park has two entrances.',
+  'The north entrance has a ramp.',
+  '--conclusion',
+  'Open the north entrance.',
+];
+const propose = [
+  'propose',
+  '--agent',
+  agentId,
+  '--title',
+  'North lot',
+  '--content',
+  'Use the lot next to the main road.',
+];
 let cwd: string | undefined;
 
 function run(args: readonly string[], status = 0) {
@@ -59,30 +80,11 @@ it('routes actions after checkout and refuses each action on the other type', as
   const debates = new FileSimulationRepository(storage, store);
   const decisions = new FileDecisionRepository(storage, store);
   const debateId = readId(run(['debate', 'Park access rules']).stdout);
+  expect(expectOk(await debates.getActive()).id).toBe(debateId);
   const decisionId = readId(
     run(['decision', 'Choose a site for the park']).stdout
   );
-  const argument = [
-    'argument',
-    '--agent',
-    agentId,
-    '--type',
-    'deductive',
-    '--premise',
-    'The park has two entrances.',
-    'The north entrance has a ramp.',
-    '--conclusion',
-    'Open the north entrance.',
-  ];
-  const propose = [
-    'propose',
-    '--agent',
-    agentId,
-    '--title',
-    'North lot',
-    '--content',
-    'Use the lot next to the main road.',
-  ];
+  expect(expectOk(await decisions.getActive()).id).toBe(decisionId);
 
   run(['checkout', debateId]);
   expectTypeMismatch(propose, 'debate');

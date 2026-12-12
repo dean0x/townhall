@@ -60,34 +60,47 @@ describe('GenericVoteCalculator with both simulation types', () => {
     });
   });
 
-  it('counts approval ballots per proposal through the decision adapter', () => {
-    const trees = expectOk(ProposalIdGenerator.fromHash('a'.repeat(64)));
-    const path = expectOk(ProposalIdGenerator.fromHash('b'.repeat(64)));
-    const ballot = (agentId: string, proposalIds: readonly string[]) =>
-      expectOk(ApprovalBallot.create({ agentId, proposalIds, timestamp }));
-    const calculator = new DecisionVoteCalculator(new GenericVoteCalculator());
+  const trees = expectOk(ProposalIdGenerator.fromHash('a'.repeat(64)));
+  const path = expectOk(ProposalIdGenerator.fromHash('b'.repeat(64)));
 
-    const result = calculator.calculateResults({
-      ballots: [ballot(ada, [trees]), ballot(bea, [trees]), ballot(cy, [path])],
-      proposals: [
-        { id: trees, timestamp },
-        { id: path, timestamp },
-      ],
-      participantIds: participants,
-      rules: DEFAULT_DECISION_VOTING_RULES,
-      evaluationCounts: new Map(),
-    });
+  it.each([
+    { approvalThreshold: 2 / 3, winner: trees },
+    { approvalThreshold: 0.75, winner: null },
+  ])(
+    'counts approvals at a threshold of $approvalThreshold',
+    ({ approvalThreshold, winner }) => {
+      const ballot = (agentId: string, proposalIds: readonly string[]) =>
+        expectOk(ApprovalBallot.create({ agentId, proposalIds, timestamp }));
+      const calculator = new DecisionVoteCalculator(
+        new GenericVoteCalculator()
+      );
 
-    expect(result).toMatchObject({
-      winningProposalId: trees,
-      totalVotes: 3,
-      participationRate: 0.75,
-      proposalResults: [
-        { proposalId: trees, approvalCount: 2, approvalPercentage: 2 / 3 },
-        { proposalId: path, approvalCount: 1, approvalPercentage: 1 / 3 },
-      ],
-    });
-  });
+      const result = calculator.calculateResults({
+        ballots: [
+          ballot(ada, [trees]),
+          ballot(bea, [trees]),
+          ballot(cy, [path]),
+        ],
+        proposals: [
+          { id: trees, timestamp },
+          { id: path, timestamp },
+        ],
+        participantIds: participants,
+        rules: { ...DEFAULT_DECISION_VOTING_RULES, approvalThreshold },
+        evaluationCounts: new Map(),
+      });
+
+      expect(result).toMatchObject({
+        winningProposalId: winner,
+        totalVotes: 3,
+        participationRate: 0.75,
+        proposalResults: [
+          { proposalId: trees, approvalCount: 2, approvalPercentage: 2 / 3 },
+          { proposalId: path, approvalCount: 1, approvalPercentage: 1 / 3 },
+        ],
+      });
+    }
+  );
 });
 
 describe.each([
@@ -96,6 +109,12 @@ describe.each([
 ])('VotingRules for $name', ({ rules }) => {
   it('accepts the rules for the simulation type', () => {
     expect(validateVotingRules(rules)).toBeNull();
+  });
+
+  it.each([0, 1])('accepts minimum participation of %s', (minimum) => {
+    expect(
+      validateVotingRules({ ...rules, minimumParticipation: minimum })
+    ).toBeNull();
   });
 
   it.each([-0.01, 1.01])('rejects minimum participation of %s', (minimum) => {

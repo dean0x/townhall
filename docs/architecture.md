@@ -10,7 +10,7 @@ Townhall follows **Hexagonal Architecture** (Ports & Adapters) with **CQRS** (Co
 2. **Immutability**: All entities are immutable with factory methods
 3. **Result Types**: No exceptions in business logic, use Result<T,E>
 4. **Content-Addressed**: Use SHA-256 IDs for stored objects. An active simulation keeps its ID across saves.
-5. **Event-Driven**: Commands and queries through buses
+5. **CQRS**: `CommandBus` and `QueryBus` route requests to handlers. Some CLI reads use the catalog or a repository directly.
 6. **Dependency Injection**: IoC via TSyringe
 
 ## Layer Architecture
@@ -58,7 +58,7 @@ See [ADR-001](adr/ADR-001-simulation-type-registration.md) for the original deci
 A decision accepts proposals, evaluations, and objections before the vote. Agents can approve one or more proposals in one ballot.
 The first `approve` can start the vote after the decision reaches the proposal minimum.
 By default, open blockers prevent this step.
-`decide` selects a winner from the ballots and saves the result.
+`decide` counts the ballots and saves the result. If no proposal qualifies, the CLI prints `No decision`.
 
 ## Core Layer
 
@@ -71,19 +71,13 @@ Each simulation module owns its action entities. For example, `Argument` belongs
 
 ### Value Objects
 
-Immutable, self-validating values:
+Use `createContentIdFactory` from `src/shared/contentId.ts` for new branded content IDs.
+For example, `ProposalIdGenerator.fromHash` accepts a lowercase SHA-256 hash and returns a `Result`.
 
 ```typescript
-// src/simulations/debate/value-objects/ArgumentId.ts
-export type ArgumentId = Brand<string, 'ArgumentId'>;
-
-export const ArgumentIdGenerator = Object.freeze({
-  fromContent(content: string, cryptoService: ICryptoService): ArgumentId {
-    const hash = cryptoService.hash(content, 'sha256');
-    return hash as ArgumentId;
-  },
-  // Other methods are not shown.
-});
+// src/simulations/decision/value-objects/ProposalId.ts
+export type ProposalId = Brand<string, 'ProposalId'>;
+export const ProposalIdGenerator = createContentIdFactory('ProposalId');
 ```
 
 ### Repository Interfaces
@@ -142,18 +136,10 @@ If no ID is available, it computes a SHA-256 hash of the serialized data.
 - The two decision repositories live in `src/infrastructure/storage/decision/`.
 - `FileSimulationCatalog` lists and switches simulations of either type. It reads simulation summaries from the stored records.
 
-### External Services
+### Domain Events
 
-```typescript
-// src/infrastructure/events/InMemoryEventBus.ts
-export class InMemoryEventBus implements IEventBus {
-  private subscribers = new Map<string, EventHandler[]>();
-
-  publish(event: DomainEvent): void {
-    // Notify subscribers
-  }
-}
-```
+`InMemoryEventBus` implements `IEventBus`. It keeps a set of handlers for each event type.
+`publish` returns `Promise<void>`. It waits for all handlers for that type. The CLI registers no subscribers.
 
 ## Interfaces Layer
 
@@ -275,46 +261,22 @@ See [ADR-002](adr/ADR-002-decision-simulation-type.md) for the reference and sto
 
 ### Result Types
 
-No exceptions in business logic:
-
-```typescript
-export type Result<T, E> = Ok<T, E> | Err<T, E>;
-
-// Usage
-async function findArgument(id: ArgumentId): Promise<Result<Argument, NotFoundError>> {
-  const data = await storage.get(id);
-  if (!data) {
-    return err(new NotFoundError('Argument', id));
-  }
-  return ok(deserialize(data));
-}
-```
+Use `Result<T, E>` for operations that can fail. `src/shared/result.ts` exports `Result`, `ok`, and `err` from `neverthrow`.
+Check `isErr()` before you use the value. For example, the debate handler treats a missing debate and a type mismatch differently.
 
 ### Error Types
 
-Standardized error hierarchy:
-
-```typescript
-export abstract class DomainError extends Error {
-  constructor(message: string, public readonly code: string) {
-    super(message);
-  }
-}
-
-export class NotFoundError extends DomainError {
-  constructor(resource: string, id: string) {
-    super(`${resource} ${id} not found`, 'NOT_FOUND');
-  }
-}
-
-export class ValidationError extends DomainError {
-  constructor(message: string) {
-    super(message, 'VALIDATION_ERROR');
-  }
-}
-```
+`src/shared/errors.ts` defines `DomainError` and its subclasses. Each error has a code and a message.
+`CreateArgumentHandler` returns a `ValidationError` if `getActive()` returns `NotFoundError`.
+If the active simulation is a decision, it returns `SimulationTypeMismatchError` unchanged.
 
 ## Testing Strategy
+
+### Import Boundaries
+
+`tests/architecture/boundaries.test.ts` checks imports and re-exports. Core cannot import simulation modules or outer layers. The registry has no exception.
+Application code cannot import infrastructure or interfaces. Neither simulation module can import the other.
+The decision folders in application and storage cannot import `simulations/debate/`.
 
 ### Test Pyramid
 
@@ -339,21 +301,8 @@ It also checks that both types refuse actions for the other type.
 
 ### Contract Tests
 
-Ensure handlers meet interface contracts:
-
-```typescript
-describe('CreateArgumentHandler Contract', () => {
-  it('should return expected result shape', async () => {
-    const result = await handler.handle(command);
-    expect(result.value).toMatchObject({
-      argumentId: expect.any(String),
-      shortHash: expect.any(String),
-      sequenceNumber: expect.any(Number),
-      timestamp: expect.any(String)
-    });
-  });
-});
-```
+`tests/contract/command-contracts.test.ts` checks the registry and command and query routes.
+For example, it creates a decision through the command bus and reads it through the query bus.
 
 ## Performance Considerations
 
@@ -362,11 +311,10 @@ describe('CreateArgumentHandler Contract', () => {
 1. **Object Lookup**: Use the object ID to get its file path directly.
 2. **Decision Record Reads**: Read only the IDs in the aggregate, in batches of up to 32.
 
-### Performance Targets
+### Read Counts
 
-- Argument creation: <100ms
-- Query response: <50ms
-- Debate initialization: <200ms
+`tests/integration/decision-read-count.test.ts` checks the number of storage reads, not elapsed time.
+For example, with 150 proposals and 50 ballots, `decide` reads each listed proposal once.
 
 ## Security Considerations
 

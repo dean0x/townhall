@@ -45,6 +45,19 @@ function isInDirectory(path: string, directory: string): boolean {
   return path === directory || path.startsWith(`${directory}${sep}`);
 }
 
+function sourcePath(file: string, specifier: string): string | undefined {
+  if (specifier.startsWith('.') || isAbsolute(specifier)) {
+    return relative(src, resolve(dirname(file), specifier));
+  }
+  // The source aliases in tsconfig.json map @<layer>/* to src/<layer>/*.
+  if (
+    /^@(core|application|infrastructure|interfaces|shared)\//.test(specifier)
+  ) {
+    return relative(src, resolve(src, specifier.slice(1)));
+  }
+  return undefined;
+}
+
 function boundaryViolations(file: string, source: string): string[] {
   const importer = relative(src, file);
   const forbidden = boundaryRules.flatMap(({ from, forbidden }) =>
@@ -56,14 +69,9 @@ function boundaryViolations(file: string, source: string): string[] {
   return Array.from(code.matchAll(moduleReferences)).flatMap(
     ([, staticSpecifier, callSpecifier]) => {
       const specifier = (staticSpecifier ?? callSpecifier)?.slice(1, -1);
-      if (
-        !specifier ||
-        (!specifier.startsWith('.') && !isAbsolute(specifier))
-      ) {
-        return [];
-      }
-
-      const dependency = relative(src, resolve(dirname(file), specifier));
+      if (!specifier) return [];
+      const dependency = sourcePath(file, specifier);
+      if (dependency === undefined) return [];
       return forbidden.some((directory) => isInDirectory(dependency, directory))
         ? [`${importer} -> ${dependency}`]
         : [];
@@ -121,6 +129,17 @@ describe('Source import boundaries', () => {
     ['core', 'interfaces', '../interfaces'],
     ['application', 'infrastructure', '../infrastructure'],
     ['application', 'interfaces', '../interfaces'],
+    ['core', 'application/ports/ILogger', '@application/ports/ILogger'],
+    [
+      'application/handlers/decision',
+      'infrastructure/storage/ObjectStorage',
+      '@infrastructure/storage/ObjectStorage',
+    ],
+    [
+      'application/handlers/decision',
+      'interfaces/cli/TownhallCLI',
+      '@interfaces/cli/TownhallCLI',
+    ],
     [
       'application/commands/decision',
       'simulations/debate',

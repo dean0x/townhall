@@ -152,30 +152,16 @@ interface ApprovalVote extends BaseBallot {
 ### Shared Relationships Design
 
 The relationship graph is generic. Each simulation type defines its own validation rules.
-This example shows the original validator shapes.
-For the current decision rules, see [`DecisionRelationshipValidator`](../../src/simulations/decision/services/RelationshipValidator.ts).
+[`IRelationshipValidator`](../../src/core/relationships/IRelationshipValidator.ts) accepts a source, a list of targets, and a relationship type.
+For example, [`DecisionRelationshipValidator`](../../src/simulations/decision/services/RelationshipValidator.ts) checks that an evaluation targets the proposal it names in the same decision.
 
 ```typescript
-// core/relationships/IRelationship.ts
-interface IRelationship<TType extends string = string> {
-  readonly fromId: ActionId;
-  readonly toIds: readonly ActionId[];  // Supports multiple targets
-  readonly type: TType;
-  readonly strength?: number;
-}
-
-// core/relationships/IRelationshipValidator.ts
-interface IRelationshipValidator<TSource, TTarget> {
-  validate(source: TSource, targets: TTarget[]): Result<void, ValidationError>;
-}
-
-// simulations/debate/DebateRelationshipValidator.ts
-class DebateRelationshipValidator implements IRelationshipValidator<Rebuttal, Argument> {
-  validate(rebuttal: Rebuttal, targets: Argument[]): Result<void, ValidationError> {
-    // Debate-specific rules:
-    // - Can't rebut own argument
-    // - Must be in same simulation
-  }
+function validateEvaluation(
+  validator: IRelationshipValidator<DecisionActionRef, DecisionActionRef, DecisionRelationshipType>,
+  evaluation: Evaluation,
+  proposal: Proposal
+): Result<void, ValidationError> {
+  return validator.validate(evaluation, [proposal], 'evaluates');
 }
 ```
 
@@ -220,18 +206,8 @@ registry.register(DecisionConfig);
 
 ### Rule 4: Shared Utilities Use Interfaces
 
-Shared code in `core/` works with interfaces, not concrete types:
-
-```typescript
-// core/voting/VoteCalculator.ts
-class VoteCalculator {
-  // Works with any ballot type via interface
-  calculateStatus<T extends BaseBallot>(
-    ballots: T[],
-    rules: VotingRules
-  ): VoteStatus { ... }
-}
-```
+[`GenericVoteCalculator.calculateStatus`](../../src/core/voting/VoteCalculator.ts) accepts binary ballots, participant IDs, and optional vote rules.
+A debate supplies `CloseVote` ballots. For each proposal, `DecisionVoteCalculator` converts each approval ballot to a binary vote.
 
 ## Consequences
 
