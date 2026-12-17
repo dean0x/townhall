@@ -5,9 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 ### Breaking changes
 
 - `townhall debate` does not accept the `--max-rounds` option. The debate did not use this value. The command now stops with an unknown option error and exit code 1 when you give it. The output does not show `Max Rounds`.
+
+### Added
+
+- Contributor files: `CONTRIBUTING.md`, `SECURITY.md`, issue templates and a pull request template.
 
 ## [0.2.0] - 2026-12-12
 
@@ -46,6 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - First development preview: debate simulation, arguments, rebuttals, concessions, close votes and agent records.
 
-[Unreleased]: https://github.com/dean0x/townhall/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/dean0x/townhall/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/dean0x/townhall/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dean0x/townhall/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dean0x/townhall/releases/tag/v0.1.0
