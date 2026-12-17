@@ -5,9 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Removed
+### Breaking changes
 
-- `townhall debate` no longer accepts the `--max-rounds` option, and its output no longer shows `Max Rounds`. The debate did not use this value. The command now stops with an unknown option error when you give it.
+- `townhall debate` does not accept the `--max-rounds` option. The debate did not use this value. The command now stops with an unknown option error and exit code 1 when you give it. The output does not show `Max Rounds`.
 
 ## [0.2.0] - 2026-12-12
 

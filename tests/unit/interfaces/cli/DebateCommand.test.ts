@@ -63,7 +63,7 @@ describe('DebateCommand', () => {
   it('rejects the max rounds option', async () => {
     const { run, handle } = setup();
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
-    vi.spyOn(process, 'exit').mockImplementation(() => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('CLI exit');
     });
     await run(['debate', 'Park rules', '--max-rounds', '20']);
@@ -71,6 +71,7 @@ describe('DebateCommand', () => {
     expect(stderr).toHaveBeenCalledWith(
       expect.stringContaining("unknown option '--max-rounds'")
     );
+    expect(exit).toHaveBeenCalledWith(1);
     expect(handle).not.toHaveBeenCalled();
   });
 
