@@ -76,7 +76,6 @@ Output:
   ID: 7e966330892c...
   Topic: Should remote work be mandatory?
   Status: active
-  Max Rounds: 10
   Created: 1/27/2025, 10:30:00 AM
 ```
 
@@ -285,7 +284,7 @@ Options:
 Start a new debate simulation.
 
 ```bash
-townhall debate "<topic>" [--max-rounds <n>]
+townhall debate "<topic>"
 ```
 
 Arguments:
