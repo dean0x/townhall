@@ -36,7 +36,7 @@ Key features:
 
 #### DebateCommand.ts
 - Simple example of Result-based command
-- Topic and maxRounds validation
+- Topic validation
 - Clean success/error reporting
 
 ### 3. Refactored Main CLI (`TownhallCLI.refactored.ts`)

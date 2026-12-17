@@ -41,14 +41,16 @@ function setup() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('DebateCommand', () => {
-  it('starts a debate and shows the requested max rounds', async () => {
+  it('starts a debate and shows no round limit', async () => {
     const { run, handle, output } = setup();
-    await run(['debate', '  Park rules  ', '--max-rounds', '20']);
+    await run(['debate', '  Park rules  ']);
 
     expect(handle).toHaveBeenCalledWith({ topic: 'Park rules' });
     expect(output).toHaveBeenCalledWith('✓ Debate simulation started');
     expect(output).toHaveBeenCalledWith('  Topic: Park rules');
-    expect(output).toHaveBeenCalledWith('  Max Rounds: 20');
+    expect(output).not.toHaveBeenCalledWith(
+      expect.stringContaining('Max Rounds')
+    );
   });
 
   it('shows invisible topic characters as visible codes', async () => {
@@ -58,12 +60,16 @@ describe('DebateCommand', () => {
     expect(output).toHaveBeenCalledWith('  Topic: Park\\u200b rules');
   });
 
-  it('rejects max rounds above 100', async () => {
-    const { run, handle, errors } = setup();
-    await run(['debate', 'Park rules', '--max-rounds', '101']);
+  it('rejects the max rounds option', async () => {
+    const { run, handle } = setup();
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw new Error('CLI exit');
+    });
+    await run(['debate', 'Park rules', '--max-rounds', '20']);
 
-    expect(errors).toHaveBeenCalledWith(
-      expect.stringContaining('Max rounds must be a number between 1 and 100')
+    expect(stderr).toHaveBeenCalledWith(
+      expect.stringContaining("unknown option '--max-rounds'")
     );
     expect(handle).not.toHaveBeenCalled();
   });
@@ -77,9 +83,7 @@ describe('DebateCommand', () => {
     await run(['--help']);
 
     expect(stdout).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /debate \[options\] <topic>\s+Start a new debate simulation/
-      )
+      expect.stringMatching(/debate <topic>\s+Start a new debate simulation/)
     );
     expect(stdout).toHaveBeenCalledWith(
       expect.stringMatching(

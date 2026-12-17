@@ -62,7 +62,7 @@ townhall init debates            # Create and initialize new directory
 ### townhall debate
 Start a debate and make it active.
 ```bash
-townhall debate "<topic>" [--max-rounds <n>]
+townhall debate "<topic>"
 
 # Examples
 townhall debate ai-regulation
