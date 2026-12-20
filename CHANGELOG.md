@@ -5,11 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-20
+
 ### Fixed
 
-- A debate that allows abstention can reach unanimous consensus with fewer ballots than participants. The default debate rules do not change.
-- Under majority rules, the remaining yes-vote count accounts for both the majority and the participation minimum. It reports when consensus is not possible.
-- A debate does not load when its stored close votes hold two votes from one participant or a vote from a non-participant.
+- Debate vote rules: when a debate allows abstention, unanimous consensus does not need a ballot from each participant. A participant with no ballot counts as an abstention. The default debate rules do not change.
+- The "votes needed" count under majority rules includes both the majority and the participation minimum. It reports when consensus is not possible.
+- A debate does not load when its stored close votes hold two votes from one participant or a vote from a non-participant. The `vote` command never writes such votes, so debates that the CLI stored are not affected.
 
 ## [0.3.0] - 2026-12-17
 
@@ -58,7 +60,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - First development preview: debate simulation, arguments, rebuttals, concessions, close votes and agent records.
 
-[Unreleased]: https://github.com/dean0x/townhall/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/dean0x/townhall/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/dean0x/townhall/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dean0x/townhall/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dean0x/townhall/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dean0x/townhall/releases/tag/v0.1.0
