@@ -153,10 +153,6 @@ export class GenericVoteCalculator {
   ): number {
     const status = this.calculateStatus(ballots, participantIds, rules);
 
-    if (status.hasConsensus) {
-      return 0;
-    }
-
     // If unanimity required and there's a no vote, consensus is impossible
     if (rules.requireUnanimity && status.noVotes > 0) {
       return -1;

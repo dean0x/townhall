@@ -453,6 +453,42 @@ describe('GenericVoteCalculator', () => {
       }
     );
 
+    it('needs only two more yes votes for majority without abstention', () => {
+      const first = createAgentId(1);
+      const participants = [first, ...[2, 3, 4].map(createAgentId)];
+      const ballots = [createBallot(first, true)];
+      const rules: VotingRules = {
+        ...MAJORITY_VOTING_RULES,
+        allowAbstention: false,
+      };
+
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, rules)
+      ).toBe(2);
+    });
+
+    it('needs fewer yes votes for unanimity when abstention is allowed', () => {
+      const first = createAgentId(1);
+      const second = createAgentId(2);
+      const participants = [first, second, createAgentId(3), createAgentId(4)];
+      const ballots = [createBallot(first, true), createBallot(second, true)];
+      const rules: VotingRules = {
+        requireUnanimity: true,
+        minimumParticipation: 0.75,
+        allowAbstention: true,
+      };
+
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, rules)
+      ).toBe(1);
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, {
+          ...rules,
+          allowAbstention: false,
+        })
+      ).toBe(2);
+    });
+
     it('needs one more yes vote for participation to reach 7 percent', () => {
       const participants = Array.from({ length: 100 }, (_, index) =>
         createAgentId(index)
