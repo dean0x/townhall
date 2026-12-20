@@ -426,15 +426,22 @@ describe('GenericVoteCalculator', () => {
     );
 
     it.each([
-      [3, 0],
-      [1, 3],
+      [4, 3, 0, 0],
+      [4, 1, 0, 2],
+      [5, 3, 0, 1],
+      [5, 3, 1, 0],
+      [5, 2, 1, 1],
+      [4, 1, 2, -1],
     ])(
-      'with majority rules, %i yes votes of four give %i votes needed',
-      (yesVotes, expected) => {
-        const participants = [1, 2, 3, 4].map(createAgentId);
+      'with majority rules, %i participants, %i yes and %i no give %i votes needed',
+      (participantCount, yesVotes, noVotes, expected) => {
+        const participants = Array.from(
+          { length: participantCount },
+          (_, index) => createAgentId(index)
+        );
         const ballots = participants
-          .slice(0, yesVotes)
-          .map((id) => createBallot(id, true));
+          .slice(0, yesVotes + noVotes)
+          .map((id, index) => createBallot(id, index < yesVotes));
 
         expect(
           calculator.calculateVotesNeeded(

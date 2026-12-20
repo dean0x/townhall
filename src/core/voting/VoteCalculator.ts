@@ -22,6 +22,10 @@ function meetsMinimumParticipation(
   return (participants > 0 ? count / participants : 0) >= minimum;
 }
 
+function majorityThreshold(participants: number): number {
+  return Math.floor(participants / 2) + 1;
+}
+
 /**
  * Calculate vote results from `BinaryBallot` values without a change to simulation state.
  *
@@ -75,9 +79,8 @@ export class GenericVoteCalculator {
         yesVotes === totalParticipants && totalVotes === totalParticipants;
       thresholdMet = hasConsensus;
     } else {
-      // Majority: 50%+1 of participants must vote yes
-      const majority = Math.floor(totalParticipants / 2) + 1;
-      hasConsensus = yesVotes >= majority && meetsParticipation;
+      hasConsensus =
+        yesVotes >= majorityThreshold(totalParticipants) && meetsParticipation;
       thresholdMet = meetsParticipation;
     }
 
@@ -136,13 +139,12 @@ export class GenericVoteCalculator {
 
   /**
    * Calculate how many more yes votes are needed for consensus.
-   * For unanimity with abstention, the count includes the votes needed to meet minimum participation.
+   * The count includes the votes necessary to meet the participation minimum when that rule applies.
    *
    * @param ballots - Collection of votes already cast
    * @param participantIds - All eligible voters
    * @param rules - Voting rules
-   * @returns 0 at consensus, or the number of yes votes needed. Returns -1 if unanimity has a no vote.
-   * With unanimity and abstention, it also returns -1 if there are no participants or the minimum is unreachable (including NaN).
+   * @returns 0 at consensus, or the number of yes votes needed. Returns -1 if consensus is not possible.
    */
   calculateVotesNeeded<TBallot extends BinaryBallot>(
     ballots: readonly TBallot[],
@@ -160,22 +162,29 @@ export class GenericVoteCalculator {
       return -1;
     }
 
-    if (rules.requireUnanimity && rules.allowAbstention) {
-      for (let k = Math.max(status.total, 1); k <= status.required; k++) {
-        if (
-          meetsMinimumParticipation(
-            k,
-            status.required,
-            rules.minimumParticipation
-          )
-        ) {
-          return k - status.total;
-        }
-      }
-      return -1;
+    if (rules.requireUnanimity && !rules.allowAbstention) {
+      return Math.max(0, status.required - status.yesVotes);
     }
 
-    return Math.max(0, status.required - status.yesVotes);
+    const minimumYesVotes = rules.requireUnanimity
+      ? 1
+      : majorityThreshold(status.required);
+    for (
+      let totalVotes = Math.max(status.total, status.noVotes + minimumYesVotes);
+      totalVotes <= status.required;
+      totalVotes++
+    ) {
+      if (
+        meetsMinimumParticipation(
+          totalVotes,
+          status.required,
+          rules.minimumParticipation
+        )
+      ) {
+        return totalVotes - status.total;
+      }
+    }
+    return -1;
   }
 
   /**

@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - A debate that allows abstention can reach unanimous consensus with fewer ballots than participants. The default debate rules do not change.
+- Under majority rules, the remaining yes-vote count accounts for both the majority and the participation minimum. It reports when consensus is not possible.
 
 ## [0.3.0] - 2026-12-17
 
