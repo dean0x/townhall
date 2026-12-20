@@ -348,6 +348,62 @@ describe('DebateSimulation Entity', () => {
       expect(simulation.votesToClose).toEqual(votes);
     });
 
+    it('rejects two close votes from the same participant', () => {
+      const topic = 'Test topic';
+      const id = expectOk(
+        SimulationIdGenerator.fromTopicAndTimestamp(
+          topic,
+          mockTimestamp,
+          cryptoService
+        )
+      );
+      const agentId = AgentIdGenerator.generate(cryptoService);
+      const otherParticipant = AgentIdGenerator.generate(cryptoService);
+      const vote = { agentId, vote: true, timestamp: mockTimestamp };
+
+      const result = DebateSimulation.reconstitute(
+        id,
+        topic,
+        mockTimestamp,
+        DebateStatus.VOTING,
+        [agentId, otherParticipant],
+        [],
+        [vote, { ...vote }]
+      );
+
+      expect(result).toMatchObject({
+        error: { message: 'A participant has more than one stored close vote' },
+      });
+    });
+
+    it('rejects a close vote from a non-participant', () => {
+      const topic = 'Test topic';
+      const id = expectOk(
+        SimulationIdGenerator.fromTopicAndTimestamp(
+          topic,
+          mockTimestamp,
+          cryptoService
+        )
+      );
+      const participant = AgentIdGenerator.generate(cryptoService);
+      const agentId = AgentIdGenerator.generate(cryptoService);
+      const vote = { agentId, vote: true, timestamp: mockTimestamp };
+
+      const result = DebateSimulation.reconstitute(
+        id,
+        topic,
+        mockTimestamp,
+        DebateStatus.VOTING,
+        [participant],
+        [],
+        [vote]
+      );
+
+      expect(result).toMatchObject({
+        error: { message: 'A stored close vote is from a non-participant' },
+      });
+    });
+
     it('should return error when ID is missing', () => {
       const error = expectErr(
         callWithUncheckedArgs(DebateSimulation.reconstitute, DebateSimulation, [

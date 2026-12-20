@@ -163,6 +163,32 @@ describe('DecisionVoteCalculator', () => {
     }
   );
 
+  it.each([false, true])(
+    'tallies unanimous approvals from two of three with allowAbstention=%s',
+    (allowAbstention) => {
+      const result = calculator.calculateResults({
+        ...defaults,
+        proposals: [first],
+        ballots: [ballot(alex, first.id), ballot(blair, first.id)],
+        participantIds: [alex, blair, casey],
+        rules: {
+          ...defaults.rules,
+          requireUnanimity: true,
+          minimumParticipation: 0.5,
+          countAbstentions: false,
+          allowAbstention,
+        },
+      });
+
+      expect(result).toEqual({
+        winningProposalId: first.id,
+        proposalResults: [proposalResult(first.id, 2, 1)],
+        totalVotes: 2,
+        participationRate: 2 / 3,
+      });
+    }
+  );
+
   it('still applies the approval threshold when all cast ballots agree', () => {
     const result = calculator.calculateResults({
       ...defaults,

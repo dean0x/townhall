@@ -96,6 +96,11 @@ export class VoteCalculator {
     };
   }
 
+  /**
+   * Count the ballots that exist at the time of the call.
+   * If abstention is allowed, `canClose` first becomes true when all consensus conditions hold.
+   * Each participant with no ballot then adds to the core `abstentions` count, but not to participation, yes, or no.
+   */
   public calculateVoteStatus(
     simulation: DebateSimulation,
     rules: VotingRules = this.defaultRules

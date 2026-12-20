@@ -158,6 +158,140 @@ describe('GenericVoteCalculator', () => {
     });
   });
 
+  describe('calculateStatus with unanimity and abstention', () => {
+    it.each([
+      [true, true],
+      [false, false],
+    ])(
+      'with allowAbstention=%s, two yes votes of three give consensus=%s',
+      (allowAbstention, hasConsensus) => {
+        const participants = [1, 2, 3].map(createAgentId);
+        const ballots = participants
+          .slice(0, 2)
+          .map((id) => createBallot(id, true));
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation: 0.5,
+          allowAbstention,
+        };
+
+        const status = calculator.calculateStatus(ballots, participants, rules);
+
+        expect(status).toMatchObject({
+          hasConsensus,
+          thresholdMet: hasConsensus,
+        });
+      }
+    );
+
+    it.each([
+      [true, false],
+      [false, true],
+    ])(
+      'with two yes votes and a no vote=%s, consensus is %s',
+      (hasNoVote, hasConsensus) => {
+        const first = createAgentId(1);
+        const second = createAgentId(2);
+        const third = createAgentId(3);
+        const participants = [first, second, third];
+        const ballots = [createBallot(first, true), createBallot(second, true)];
+        if (hasNoVote) {
+          ballots.push(createBallot(third, false));
+        }
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation: 0.5,
+          allowAbstention: true,
+        };
+
+        const status = calculator.calculateStatus(ballots, participants, rules);
+
+        expect(status).toMatchObject({ hasConsensus, thresholdMet: true });
+      }
+    );
+
+    it.each([
+      [0, false],
+      [1, true],
+    ])(
+      'with no participation minimum, %i yes votes give consensus=%s',
+      (yesVotes, hasConsensus) => {
+        const participants = [1, 2].map(createAgentId);
+        const ballots = participants
+          .slice(0, yesVotes)
+          .map((id) => createBallot(id, true));
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation: 0,
+          allowAbstention: true,
+        };
+
+        const status = calculator.calculateStatus(ballots, participants, rules);
+
+        expect(status).toMatchObject({ hasConsensus, thresholdMet: true });
+      }
+    );
+
+    it.each([
+      [3, true],
+      [2, false],
+    ])(
+      'at a 75 percent participation minimum, %i yes votes of four give consensus=%s',
+      (yesVotes, hasConsensus) => {
+        const participants = [1, 2, 3, 4].map(createAgentId);
+        const ballots = participants
+          .slice(0, yesVotes)
+          .map((id) => createBallot(id, true));
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation: 0.75,
+          allowAbstention: true,
+        };
+
+        const status = calculator.calculateStatus(ballots, participants, rules);
+
+        expect(status).toMatchObject({
+          hasConsensus,
+          thresholdMet: hasConsensus,
+        });
+      }
+    );
+
+    it.each([
+      [true, true, 1],
+      [true, false, 0],
+      [false, true, 1],
+      [false, false, 0],
+    ])(
+      'with requireUnanimity=%s and allowAbstention=%s, two ballots from three give %i abstentions',
+      (requireUnanimity, allowAbstention, abstentions) => {
+        const first = createAgentId(1);
+        const second = createAgentId(2);
+        const participants = [first, second, createAgentId(3)];
+        const ballots = [
+          createBallot(first, true),
+          createBallot(second, false),
+        ];
+        const rules: VotingRules = {
+          requireUnanimity,
+          minimumParticipation: 0.5,
+          allowAbstention,
+        };
+
+        const status = calculator.calculateStatus(ballots, participants, rules);
+
+        expect(status).toMatchObject({
+          total: 2,
+          required: 3,
+          yesVotes: 1,
+          noVotes: 1,
+          abstentions,
+          participationRate: 2 / 3,
+        });
+      }
+    );
+  });
+
   describe('getSummary', () => {
     it('should return correct summary structure', () => {
       const agent1 = createAgentId(1);
@@ -263,6 +397,173 @@ describe('GenericVoteCalculator', () => {
       );
 
       expect(needed).toBe(-1); // Impossible due to no vote
+    });
+
+    it.each([
+      [false, 0],
+      [true, -1],
+    ])(
+      'with unanimity and two yes votes, a no vote=%s gives %i votes needed',
+      (hasNoVote, expected) => {
+        const first = createAgentId(1);
+        const second = createAgentId(2);
+        const third = createAgentId(3);
+        const participants = [first, second, third];
+        const ballots = [createBallot(first, true), createBallot(second, true)];
+        if (hasNoVote) {
+          ballots.push(createBallot(third, false));
+        }
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation: 0.5,
+          allowAbstention: true,
+        };
+
+        expect(
+          calculator.calculateVotesNeeded(ballots, participants, rules)
+        ).toBe(expected);
+      }
+    );
+
+    it.each([
+      [4, 3, 0, 0],
+      [4, 1, 0, 2],
+      [5, 3, 0, 1],
+      [5, 3, 1, 0],
+      [5, 2, 1, 1],
+      [4, 1, 2, -1],
+    ])(
+      'with majority rules, %i participants, %i yes and %i no give %i votes needed',
+      (participantCount, yesVotes, noVotes, expected) => {
+        const participants = Array.from(
+          { length: participantCount },
+          (_, index) => createAgentId(index)
+        );
+        const ballots = participants
+          .slice(0, yesVotes + noVotes)
+          .map((id, index) => createBallot(id, index < yesVotes));
+
+        expect(
+          calculator.calculateVotesNeeded(
+            ballots,
+            participants,
+            MAJORITY_VOTING_RULES
+          )
+        ).toBe(expected);
+      }
+    );
+
+    it('needs only two more yes votes for majority without abstention', () => {
+      const first = createAgentId(1);
+      const participants = [first, ...[2, 3, 4].map(createAgentId)];
+      const ballots = [createBallot(first, true)];
+      const rules: VotingRules = {
+        ...MAJORITY_VOTING_RULES,
+        allowAbstention: false,
+      };
+
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, rules)
+      ).toBe(2);
+    });
+
+    it('needs fewer yes votes for unanimity when abstention is allowed', () => {
+      const first = createAgentId(1);
+      const second = createAgentId(2);
+      const participants = [first, second, createAgentId(3), createAgentId(4)];
+      const ballots = [createBallot(first, true), createBallot(second, true)];
+      const rules: VotingRules = {
+        requireUnanimity: true,
+        minimumParticipation: 0.75,
+        allowAbstention: true,
+      };
+
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, rules)
+      ).toBe(1);
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, {
+          ...rules,
+          allowAbstention: false,
+        })
+      ).toBe(2);
+    });
+
+    it('needs one more yes vote for participation to reach 7 percent', () => {
+      const participants = Array.from({ length: 100 }, (_, index) =>
+        createAgentId(index)
+      );
+      const ballots = participants
+        .slice(0, 6)
+        .map((id) => createBallot(id, true));
+      const rules: VotingRules = {
+        requireUnanimity: true,
+        minimumParticipation: 0.07,
+        allowAbstention: true,
+      };
+
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, rules)
+      ).toBe(1);
+    });
+
+    it.each([
+      [2, 1],
+      [0, -1],
+    ])(
+      'with %i participants and no ballots or participation minimum, votes needed is %i',
+      (participantCount, expected) => {
+        const participants = [1, 2]
+          .slice(0, participantCount)
+          .map(createAgentId);
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation: 0,
+          allowAbstention: true,
+        };
+
+        expect(calculator.calculateVotesNeeded([], participants, rules)).toBe(
+          expected
+        );
+      }
+    );
+
+    it.each([
+      [Number.NaN, -1],
+      [1.5, -1],
+      [1, 3],
+      [0.5, 1],
+    ])(
+      'with one yes vote of four and minimum participation %s, votes needed is %i',
+      (minimumParticipation, expected) => {
+        const first = createAgentId(1);
+        const participants = [first, ...[2, 3, 4].map(createAgentId)];
+        const ballots = [createBallot(first, true)];
+        const rules: VotingRules = {
+          requireUnanimity: true,
+          minimumParticipation,
+          allowAbstention: true,
+        };
+
+        expect(
+          calculator.calculateVotesNeeded(ballots, participants, rules)
+        ).toBe(expected);
+      }
+    );
+
+    it('needs every other participant to vote yes when unanimity excludes abstention', () => {
+      const first = createAgentId(1);
+      const participants = [first, createAgentId(2), createAgentId(3)];
+      const ballots = [createBallot(first, true)];
+      const rules: VotingRules = {
+        requireUnanimity: true,
+        minimumParticipation: 0.5,
+        allowAbstention: false,
+      };
+
+      expect(
+        calculator.calculateVotesNeeded(ballots, participants, rules)
+      ).toBe(2);
     });
   });
 

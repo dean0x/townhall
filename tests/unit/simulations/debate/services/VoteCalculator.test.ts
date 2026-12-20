@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ICryptoService } from '../../../../../src/core/services/ICryptoService';
 import { AgentIdGenerator } from '../../../../../src/core/value-objects/AgentId';
 import { TimestampGenerator } from '../../../../../src/core/value-objects/Timestamp';
+import { DEFAULT_VOTING_RULES } from '../../../../../src/core/voting/VotingRules';
 import {
   DebateSimulation,
   VoteCalculator,
@@ -139,6 +140,72 @@ describe('VoteCalculator', () => {
       expect(status.hasConsensus).toBe(false);
       expect(status.canClose).toBe(false);
       expect(status.participationRate).toBeCloseTo(0.333, 2);
+    });
+  });
+
+  describe('unanimity', () => {
+    const rules = {
+      requireUnanimity: true,
+      minimumParticipation: 0.5,
+      allowAbstention: true,
+    };
+
+    function simulateVotes(
+      votes: readonly (boolean | null)[]
+    ): DebateSimulation {
+      const timestamp = TimestampGenerator.now();
+      const simulation = expectOk(
+        DebateSimulation.create({
+          topic: 'Test Topic',
+          createdAt: timestamp,
+          cryptoService,
+        })
+      );
+      return votes.reduce((debate, vote) => {
+        const agentId = AgentIdGenerator.generate(cryptoService);
+        const withParticipant = debate.addParticipant(agentId);
+        return vote === null
+          ? withParticipant
+          : withParticipant.recordCloseVote(
+              agentId,
+              vote,
+              'Close vote',
+              timestamp
+            );
+      }, simulation);
+    }
+
+    it('canClose becomes true when all consensus conditions hold', () => {
+      const simulation = simulateVotes([true, true, null]);
+
+      expect(calculator.calculateVoteStatus(simulation, rules).canClose).toBe(
+        true
+      );
+    });
+
+    it('cannot close when one participant votes no and one has no ballot', () => {
+      const simulation = simulateVotes([true, false, null]);
+
+      expect(calculator.calculateVoteStatus(simulation, rules).canClose).toBe(
+        false
+      );
+    });
+
+    it('needs one more yes vote to reach half of four participants', () => {
+      const simulation = simulateVotes([true, null, null, null]);
+
+      expect(calculator.calculateTimeToConsensus(simulation, rules)).toBe(1);
+    });
+
+    it('requires a third yes vote with the default rules', () => {
+      const simulation = simulateVotes([true, true, null]);
+
+      const status = calculator.calculateVoteStatus(simulation);
+
+      expect(status.canClose).toBe(false);
+      expect(status).toEqual(
+        calculator.calculateVoteStatus(simulation, DEFAULT_VOTING_RULES)
+      );
     });
   });
 

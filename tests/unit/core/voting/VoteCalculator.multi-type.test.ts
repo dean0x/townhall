@@ -101,6 +101,72 @@ describe('GenericVoteCalculator with both simulation types', () => {
       });
     }
   );
+
+  it.each([
+    {
+      name: 'yes, yes, absent',
+      votes: [true, true],
+      hasConsensus: true,
+      winner: trees,
+    },
+    {
+      name: 'yes, no, absent',
+      votes: [true, false],
+      hasConsensus: false,
+      winner: null,
+    },
+    {
+      name: 'yes, yes, yes',
+      votes: [true, true, true],
+      hasConsensus: true,
+      winner: trees,
+    },
+    { name: 'all absent', votes: [], hasConsensus: false, winner: null },
+  ])(
+    'agrees on $name; the decision close gate checks participation',
+    ({ votes, hasConsensus, winner }) => {
+      const eligible = [ada, bea, cy];
+      const closeVotes = eligible.flatMap((agentId, index) => {
+        const vote = votes[index];
+        return vote === undefined
+          ? []
+          : [createCloseVote({ agentId, timestamp, vote })];
+      });
+      const rules = {
+        requireUnanimity: true,
+        allowAbstention: true,
+        minimumParticipation: 0,
+      };
+      const core = new GenericVoteCalculator();
+
+      const status = core.calculateStatus(closeVotes, eligible, rules);
+      const result = new DecisionVoteCalculator(core).calculateResults({
+        ballots: closeVotes.map(({ agentId, vote }) =>
+          expectOk(
+            ApprovalBallot.create({
+              agentId,
+              proposalIds: [vote ? trees : path],
+              timestamp,
+            })
+          )
+        ),
+        proposals: [
+          { id: trees, timestamp },
+          { id: path, timestamp },
+        ],
+        participantIds: eligible,
+        rules: {
+          ...DEFAULT_DECISION_VOTING_RULES,
+          ...rules,
+          approvalThreshold: 0.5,
+        },
+        evaluationCounts: new Map(),
+      });
+
+      expect(status.hasConsensus).toBe(hasConsensus);
+      expect(result.winningProposalId).toBe(winner);
+    }
+  );
 });
 
 describe.each([
