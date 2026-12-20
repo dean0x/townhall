@@ -122,7 +122,7 @@ export class DebateSimulation
   /**
    * Reconstitute a simulation from storage with original ID
    * Used during deserialization to preserve content-addressed IDs
-   * Returns error if data is corrupted (missing required fields)
+   * Returns a validation error if the stored data is invalid.
    */
   public static reconstitute(
     id: SimulationId,
@@ -141,6 +141,24 @@ export class DebateSimulation
           'Data corruption: Missing required fields in simulation data'
         )
       );
+    }
+
+    const participants = new Set(participantIds);
+    const voters = new Set<AgentId>();
+    for (const { agentId } of votesToClose) {
+      if (!participants.has(agentId)) {
+        return err(
+          new ValidationError('A stored close vote is from a non-participant')
+        );
+      }
+      if (voters.has(agentId)) {
+        return err(
+          new ValidationError(
+            'A participant has more than one stored close vote'
+          )
+        );
+      }
+      voters.add(agentId);
     }
 
     const simulation = new DebateSimulation(
