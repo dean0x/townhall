@@ -211,7 +211,7 @@ Or vote against closing:
 townhall vote --agent <uuid> --no --reason "More discussion needed"
 ```
 
-Debates close when majority of participants vote yes.
+A debate closes when every participant votes yes. One no vote stops the close, because each participant can vote only once.
 
 ## Advanced Usage
 
