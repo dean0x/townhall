@@ -10,8 +10,9 @@
  */
 export interface VotingRules {
   /**
-   * If true, all participants must vote yes for consensus.
-   * If false, majority (50%+1) is sufficient.
+   * If true, a no vote prevents consensus. If abstention is allowed, consensus also requires at least one yes vote and the minimum participation.
+   * If abstention is not allowed, every participant must vote yes.
+   * If `requireUnanimity` is false, consensus requires both a majority of eligible participants to vote yes and the minimum participation.
    */
   readonly requireUnanimity: boolean;
 
@@ -22,8 +23,9 @@ export interface VotingRules {
   readonly minimumParticipation: number;
 
   /**
-   * If true, participants can explicitly abstain.
-   * Abstentions count toward participation but not toward yes/no.
+   * If true, a participant with no ballot is an abstention. Abstentions count toward neither participation nor yes or no votes.
+   * Abstentions do not prevent consensus under unanimity. If false, unanimity requires a yes vote from every participant.
+   * This flag does not change consensus under majority rules.
    */
   readonly allowAbstention: boolean;
 }

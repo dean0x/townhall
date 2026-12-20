@@ -14,6 +14,14 @@ import type {
 import type { VotingRules } from './VotingRules';
 import { DEFAULT_VOTING_RULES } from './VotingRules';
 
+function meetsMinimumParticipation(
+  count: number,
+  participants: number,
+  minimum: number
+): boolean {
+  return (participants > 0 ? count / participants : 0) >= minimum;
+}
+
 /**
  * Calculate vote results from `BinaryBallot` values without a change to simulation state.
  *
@@ -22,6 +30,8 @@ import { DEFAULT_VOTING_RULES } from './VotingRules';
 export class GenericVoteCalculator {
   /**
    * Calculate voting status from a collection of ballots.
+   * The caller must supply at most one ballot per participant, and only from `participantIds`.
+   * This method does not check either condition.
    *
    * @param ballots - Collection of binary votes
    * @param participantIds - All eligible voters
@@ -48,13 +58,19 @@ export class GenericVoteCalculator {
     const participationRate =
       totalParticipants > 0 ? totalVotes / totalParticipants : 0;
 
-    const meetsParticipation = participationRate >= rules.minimumParticipation;
+    const meetsParticipation = meetsMinimumParticipation(
+      totalVotes,
+      totalParticipants,
+      rules.minimumParticipation
+    );
 
-    let hasConsensus = false;
-    let thresholdMet = false;
+    let hasConsensus: boolean;
+    let thresholdMet: boolean;
 
-    if (rules.requireUnanimity) {
-      // Unanimity: everyone must vote yes
+    if (rules.requireUnanimity && rules.allowAbstention) {
+      hasConsensus = noVotes === 0 && yesVotes >= 1 && meetsParticipation;
+      thresholdMet = meetsParticipation;
+    } else if (rules.requireUnanimity) {
       hasConsensus =
         yesVotes === totalParticipants && totalVotes === totalParticipants;
       thresholdMet = hasConsensus;
@@ -70,7 +86,9 @@ export class GenericVoteCalculator {
       required: totalParticipants,
       yesVotes,
       noVotes,
-      abstentions: 0, // Binary ballots don't support abstention
+      abstentions: rules.allowAbstention
+        ? Math.max(0, totalParticipants - totalVotes)
+        : 0,
       hasConsensus,
       thresholdMet,
       participationRate,
@@ -118,11 +136,13 @@ export class GenericVoteCalculator {
 
   /**
    * Calculate how many more yes votes are needed for consensus.
+   * For unanimity with abstention, the count includes the votes needed to meet minimum participation.
    *
    * @param ballots - Collection of votes already cast
    * @param participantIds - All eligible voters
    * @param rules - Voting rules
-   * @returns Number of yes votes needed (0 if consensus reached, -1 if impossible)
+   * @returns 0 at consensus, or the number of yes votes needed. Returns -1 if unanimity has a no vote.
+   * With unanimity and abstention, it also returns -1 if there are no participants or the minimum is unreachable (including NaN).
    */
   calculateVotesNeeded<TBallot extends BinaryBallot>(
     ballots: readonly TBallot[],
@@ -137,6 +157,21 @@ export class GenericVoteCalculator {
 
     // If unanimity required and there's a no vote, consensus is impossible
     if (rules.requireUnanimity && status.noVotes > 0) {
+      return -1;
+    }
+
+    if (rules.requireUnanimity && rules.allowAbstention) {
+      for (let k = Math.max(status.total, 1); k <= status.required; k++) {
+        if (
+          meetsMinimumParticipation(
+            k,
+            status.required,
+            rules.minimumParticipation
+          )
+        ) {
+          return k - status.total;
+        }
+      }
       return -1;
     }
 
