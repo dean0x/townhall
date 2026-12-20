@@ -488,6 +488,7 @@ describe('GenericVoteCalculator', () => {
     it.each([
       [Number.NaN, -1],
       [1.5, -1],
+      [1, 3],
       [0.5, 1],
     ])(
       'with one yes vote of four and minimum participation %s, votes needed is %i',
