@@ -3,7 +3,7 @@
  * Tests the complete citation lifecycle from creation to usage tracking
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -202,10 +202,11 @@ A test agent for citation testing.`,
       expect(statsResult).toContain('Total citations: 1');
       expect(statsResult).toContain('Test Source (1 uses)');
 
-      const listResult = execSync(`node ${cliPath} citation --list`, {
-        encoding: 'utf8',
-        cwd: process.cwd(),
-      });
+      const listResult = execFileSync(
+        process.execPath,
+        [cliPath, 'citation', '--list'],
+        { encoding: 'utf8', cwd: process.cwd() }
+      );
       expect(listResult).toContain('Referenced: 1 time(s)');
     });
 
