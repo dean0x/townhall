@@ -200,7 +200,13 @@ A test agent for citation testing.`,
         cwd: process.cwd(),
       });
       expect(statsResult).toContain('Total citations: 1');
-      expect(statsResult).toContain('Test Source');
+      expect(statsResult).toContain('Test Source (1 uses)');
+
+      const listResult = execSync(`node ${cliPath} citation --list`, {
+        encoding: 'utf8',
+        cwd: process.cwd(),
+      });
+      expect(listResult).toContain('Referenced: 1 time(s)');
     });
 
     it('should handle multiple citations in single argument', () => {

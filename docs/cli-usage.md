@@ -455,8 +455,8 @@ Options:
 - `--source <text>` - Source title (required for a new citation)
 - `--type <type>` - Type: paper|report|book|website|study (required for a new citation)
 - `--doi <doi>`, `--url <url>`, `--page <number>`, `--quote <text>`, `--authors <names>`, `--year <year>` - Optional details
-- `--list` - List the citations
-- `--stats` - Show the number of citations by type
+- `--list` - Show the 5 citations with the most uses
+- `--stats` - Show the number of citations by type, and the 3 citations with the most uses
 
 ### townhall log
 
