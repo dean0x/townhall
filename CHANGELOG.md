@@ -5,12 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-25
+
 ### Fixed
 
 - Rebuttals and concessions keep their target. `log --graph` shows each reply below its target, `trace` includes all replies, and `show` lists rebuttals and concessions.
 - `log` shows the same ID for a rebuttal as the `rebuttal` command. `show`, `trace` and `--target` accept this ID.
 - `trace --depth` limits the depth. Before, the command always used a depth of 5. A value that is not a whole number from 1 to 100 stops the command with an error.
 - `log --json` prints valid JSON.
+- `citation --list` and `citation --stats` count each use of a citation. Before, a use with a short ID did not count. Arguments from 0.3.1 and earlier that used a short ID still do not count.
 - `concede` stops with an error if the target is in another debate, as `rebuttal` does.
 - The README and the CLI guide show commands and options that work.
 
@@ -77,7 +80,8 @@ Townhall 0.3.1 and earlier did not store the target of a reply. These replies st
 
 - First development preview: debate simulation, arguments, rebuttals, concessions, close votes and agent records.
 
-[Unreleased]: https://github.com/dean0x/townhall/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/dean0x/townhall/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/dean0x/townhall/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/dean0x/townhall/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dean0x/townhall/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dean0x/townhall/compare/v0.1.0...v0.2.0
