@@ -79,7 +79,8 @@ export class CreateArgumentHandler
     }
 
     // Validate citations exist (if provided)
-    // Note: Citation IDs may be short IDs that need resolution
+    // Note: Citation IDs may be short IDs that need resolution. Store the full IDs.
+    const citationIds: string[] = [];
     if (command.citationIds && command.citationIds.length > 0) {
       for (const citationId of command.citationIds) {
         const citationIdString = citationId as string;
@@ -105,6 +106,7 @@ export class CreateArgumentHandler
         if (lookupResult.isErr()) {
           return err(new NotFoundError('Citation', citationId));
         }
+        citationIds.push(lookupResult.value.id);
       }
     }
 
@@ -137,7 +139,7 @@ export class CreateArgumentHandler
         simulationId: simulation.id,
         timestamp,
         sequenceNumber,
-        ...(command.citationIds && { citationIds: command.citationIds }),
+        citationIds,
       },
       this.cryptoService
     );
