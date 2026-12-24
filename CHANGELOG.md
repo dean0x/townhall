@@ -11,11 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `log` shows the same ID for a rebuttal as the `rebuttal` command. `show`, `trace` and `--target` accept this ID.
 - `trace --depth` limits the depth. Before, the command always used a depth of 5. A value that is not a whole number from 1 to 100 stops the command with an error.
 - `log --json` prints valid JSON.
+- `concede` stops with an error if the target is in another debate, as `rebuttal` does.
 - The README and the CLI guide show commands and options that work.
 
 ### Changed
 
-- A command prints only its result. Debug and info log lines come with the new `--debug` option. All log lines go to stderr.
+- Debug and info log lines come only with the new `--debug` option. All log lines go to stderr, so stdout has only the result.
 
 ### Replies from earlier releases
 

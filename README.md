@@ -127,7 +127,7 @@ Alice specializes in logical reasoning and structured argumentation...
 
 ## Commands Reference
 
-Each command prints only its result. Add `--debug` to print log lines to stderr.
+A command prints its result to stdout. Warnings and errors go to stderr. Add `--debug` to print all log lines to stderr.
 
 ### `townhall init`
 Initialize a new Townhall repository in the current directory.

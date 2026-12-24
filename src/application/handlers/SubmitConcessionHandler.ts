@@ -19,6 +19,7 @@ import {
   type ArgumentId,
   ArgumentType,
   Concession,
+  type RelationshipBuilder,
 } from '../../simulations/debate';
 import type {
   IArgumentRepository,
@@ -47,7 +48,9 @@ export class SubmitConcessionHandler
     @inject(Tokens.AgentRepository.symbol)
     private readonly agentRepo: IAgentRepository,
     @inject(Tokens.CryptoService.symbol)
-    private readonly cryptoService: ICryptoService
+    private readonly cryptoService: ICryptoService,
+    @inject(DebateTokens.RelationshipBuilder.symbol)
+    private readonly relationshipBuilder: RelationshipBuilder
   ) {}
 
   public async handle(
@@ -115,7 +118,7 @@ export class SubmitConcessionHandler
               'I acknowledge the validity of the target argument',
               'The evidence presented is compelling',
             ],
-            conclusion: `Therefore, I ${command.concessionType}ly concede to this argument`,
+            conclusion: `Therefore, I ${command.concessionType === 'full' ? 'fully' : `${command.concessionType}ly`} concede to this argument`,
           },
         },
         simulationId: simulation.id,
@@ -138,6 +141,15 @@ export class SubmitConcessionHandler
     }
 
     const concession = concessionResult.value;
+
+    const relationshipResult =
+      this.relationshipBuilder.createConcessionRelationship(
+        concession,
+        targetArgument
+      );
+    if (relationshipResult.isErr()) {
+      return err(relationshipResult.error);
+    }
 
     // Save concession
     const saveResult = await this.argumentRepo.saveConcession(concession);

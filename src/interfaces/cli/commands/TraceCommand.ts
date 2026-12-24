@@ -17,15 +17,16 @@ import { err, ok, type Result } from '../../../shared/result';
 import type { ArgumentId } from '../../../simulations/debate';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
 
+const depthError = 'Depth must be a whole number from 1 to 100';
 const traceOptions = z.tuple([
-  z.string().trim().min(1),
+  z.string().trim().min(1, 'Argument ID is required'),
   z.strictObject({
     depth: z
       .string()
       .trim()
-      .regex(/^\d+$/)
+      .regex(/^\d+$/, depthError)
       .transform(Number)
-      .pipe(z.int().min(1).max(100)),
+      .pipe(z.int(depthError).min(1, depthError).max(100, depthError)),
   }),
 ]);
 

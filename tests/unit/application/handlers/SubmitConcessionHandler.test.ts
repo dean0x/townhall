@@ -19,7 +19,11 @@ import {
   StorageError,
 } from '../../../../src/shared/errors';
 import { err, ok } from '../../../../src/shared/result';
-import { Argument, DebateSimulation } from '../../../../src/simulations/debate';
+import {
+  Argument,
+  DebateSimulation,
+  RelationshipBuilder,
+} from '../../../../src/simulations/debate';
 import type {
   IArgumentRepository,
   IDebateRepository,
@@ -75,7 +79,8 @@ describe('SubmitConcessionHandler', () => {
       mockArgumentRepo,
       mockSimulationRepo,
       mockAgentRepo,
-      cryptoService
+      cryptoService,
+      new RelationshipBuilder()
     );
   });
 

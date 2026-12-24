@@ -44,6 +44,17 @@ describe('Reply targets through the CLI', () => {
     return { stdout, stderr };
   }
 
+  function fail(...args: string[]): string {
+    const { status, stderr } = spawnSync(process.execPath, [cliPath, ...args], {
+      cwd,
+      encoding: 'utf8',
+      timeout: 10_000,
+      killSignal: 'SIGKILL',
+    });
+    expect(status).toBe(1);
+    return stderr;
+  }
+
   /** Run a command that stores one argument. Return the ID on disk. */
   function store(...args: string[]): string {
     const before = new Set(readdirSync(argumentsDir));
@@ -186,6 +197,27 @@ describe('Reply targets through the CLI', () => {
     expect(stdout).toContain('Total arguments: 2 | Max depth: 1');
     expect(stdout).toContain(`[${short(rebuttal)}]`);
     expect(stdout).not.toContain(`[${short(nested)}]`);
+  });
+
+  it.each(['0', '101', '1.5', 'abc'])('refuses trace --depth %s', (depth) => {
+    const root = argue(alice, 'Yes');
+
+    expect(fail('trace', root, '--depth', depth)).toContain(
+      'Depth must be a whole number from 1 to 100'
+    );
+  });
+
+  it('refuses a concession to an argument of another debate', () => {
+    const root = argue(alice, 'Yes');
+    run('debate', 'A second topic');
+
+    expect(
+      fail(
+        ...['concede', '--target', root, '--agent', bob],
+        ...['--reason', 'convinced']
+      )
+    ).toContain('Concession must target argument in same simulation');
+    expect(readdirSync(argumentsDir)).toEqual([`${root}.json`]);
   });
 
   it.each([

@@ -225,8 +225,8 @@ townhall show c143423cc5358b5e8ce6737b3658a1d0f2c94a95e2554275b80a493808f31b84
 townhall show c143423
 ```
 
-The decision commands accept short hashes for proposals and objections in the same way.
-Only `checkout` needs the full ID.
+The decision commands and `--cites` accept short hashes of 7 characters or more.
+`checkout` needs the full simulation ID, and `--agent` needs the full UUID.
 
 ### Argument Chains
 
