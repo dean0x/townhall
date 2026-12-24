@@ -5,16 +5,30 @@
  */
 
 import type { Command } from 'commander';
+import { z } from 'zod';
 import type {
   ArgumentNode,
   GetArgumentChainResult,
 } from '../../../application/handlers/GetArgumentChainHandler';
 import type { IQueryBus } from '../../../application/handlers/QueryBus';
 import type { GetArgumentChainQuery } from '../../../application/queries/GetArgumentChainQuery';
-import { type DomainError, ValidationError } from '../../../shared/errors';
+import type { DomainError, ValidationError } from '../../../shared/errors';
 import { err, ok, type Result } from '../../../shared/result';
 import type { ArgumentId } from '../../../simulations/debate';
 import { BaseCommand, type CommandContext } from '../base/BaseCommand';
+
+const depthError = 'Depth must be a whole number from 1 to 100';
+const traceOptions = z.tuple([
+  z.string().trim().min(1, 'Argument ID is required'),
+  z.strictObject({
+    depth: z
+      .string()
+      .trim()
+      .regex(/^\d+$/, depthError)
+      .transform(Number)
+      .pipe(z.int(depthError).min(1, depthError).max(100, depthError)),
+  }),
+]);
 
 interface ValidatedTraceOptions {
   argumentId: ArgumentId;
@@ -22,6 +36,8 @@ interface ValidatedTraceOptions {
 }
 
 export class TraceCommand extends BaseCommand {
+  protected override readonly optionsSchema = traceOptions;
+
   constructor(
     private readonly queryBus: IQueryBus,
     context: CommandContext
@@ -31,46 +47,17 @@ export class TraceCommand extends BaseCommand {
 
   protected setupOptions(command: Command): void {
     command
-      .argument('<argument-id>', 'Full argument ID (64-char hash) to trace')
+      .argument(
+        '<argument-id>',
+        'Argument ID (full hash or short hash) to trace'
+      )
       .option('--depth <number>', 'Maximum depth to traverse', '5');
   }
 
-  protected validateOptions(
-    rawOptions: unknown
-  ): Result<ValidatedTraceOptions, ValidationError> {
-    // Extract argument ID from first positional argument
-    let argumentId: string;
-    let depth: string | undefined;
-
-    if (typeof rawOptions === 'string') {
-      // Just the argument ID passed
-      argumentId = rawOptions;
-    } else if (typeof rawOptions === 'object' && rawOptions !== null) {
-      // Object with argumentId and options
-      const opts = rawOptions as Record<string, unknown>;
-      argumentId =
-        (typeof opts.argumentId === 'string' ? opts.argumentId : '') || '';
-      depth = typeof opts.depth === 'string' ? opts.depth : undefined;
-    } else {
-      argumentId = '';
-    }
-
-    if (!argumentId || argumentId.trim().length === 0) {
-      return err(new ValidationError('Argument ID is required', 'argumentId'));
-    }
-
-    // Validate depth
-    const maxDepth = depth ? parseInt(depth, 10) : 5;
-    if (Number.isNaN(maxDepth) || maxDepth < 1 || maxDepth > 100) {
-      return err(
-        new ValidationError('Depth must be a number between 1 and 100', 'depth')
-      );
-    }
-
-    return ok({
-      argumentId: argumentId.trim() as ArgumentId,
-      maxDepth,
-    });
+  protected validateOptions([argumentId, { depth }]: z.infer<
+    typeof traceOptions
+  >): Result<ValidatedTraceOptions, ValidationError> {
+    return ok({ argumentId: argumentId as ArgumentId, maxDepth: depth });
   }
 
   protected async execute(

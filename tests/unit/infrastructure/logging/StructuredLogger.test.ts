@@ -10,16 +10,10 @@ import { StructuredLogger } from '../../../../src/infrastructure/logging/Structu
 
 describe('StructuredLogger', () => {
   let logger: StructuredLogger;
-  let consoleDebugSpy: ReturnType<typeof vi.spyOn>;
-  let consoleInfoSpy: ReturnType<typeof vi.spyOn>;
-  let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     logger = new StructuredLogger({ component: 'test' });
-    consoleDebugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
-    consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
-    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -27,12 +21,29 @@ describe('StructuredLogger', () => {
     vi.restoreAllMocks();
   });
 
+  describe('Minimum level', () => {
+    it('should write only lines at the minimum level or above', () => {
+      const quiet = new StructuredLogger({}, 'warn');
+
+      quiet.debug('debug');
+      quiet.info('info');
+      quiet.child({ component: 'child' }).info('child info');
+      quiet.warn('warn');
+      quiet.error('error');
+
+      const messages = consoleErrorSpy.mock.calls.map(
+        ([line]) => JSON.parse(line as string).message
+      );
+      expect(messages).toEqual(['warn', 'error']);
+    });
+  });
+
   describe('Basic Logging', () => {
     it('should log debug messages with JSON structure', () => {
       logger.debug('Test debug message');
 
-      expect(consoleDebugSpy).toHaveBeenCalledOnce();
-      const logged = JSON.parse(consoleDebugSpy.mock.calls[0][0] as string);
+      expect(consoleErrorSpy).toHaveBeenCalledOnce();
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged).toMatchObject({
         level: 'debug',
@@ -45,8 +56,8 @@ describe('StructuredLogger', () => {
     it('should log info messages with JSON structure', () => {
       logger.info('Test info message');
 
-      expect(consoleInfoSpy).toHaveBeenCalledOnce();
-      const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
+      expect(consoleErrorSpy).toHaveBeenCalledOnce();
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged).toMatchObject({
         level: 'info',
@@ -58,8 +69,8 @@ describe('StructuredLogger', () => {
     it('should log warn messages with JSON structure', () => {
       logger.warn('Test warning message');
 
-      expect(consoleWarnSpy).toHaveBeenCalledOnce();
-      const logged = JSON.parse(consoleWarnSpy.mock.calls[0][0] as string);
+      expect(consoleErrorSpy).toHaveBeenCalledOnce();
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged).toMatchObject({
         level: 'warn',
@@ -86,7 +97,7 @@ describe('StructuredLogger', () => {
     it('should merge additional context with base context', () => {
       logger.info('Test message', { userId: '123', action: 'login' });
 
-      const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged.context).toMatchObject({
         component: 'test',
@@ -100,7 +111,7 @@ describe('StructuredLogger', () => {
 
       childLogger.info('Child message', { extra: 'data' });
 
-      const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged.context).toMatchObject({
         component: 'test',
@@ -113,7 +124,7 @@ describe('StructuredLogger', () => {
       const loggerWithoutContext = new StructuredLogger();
       loggerWithoutContext.info('Test message');
 
-      const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged.context).toBeUndefined();
     });
@@ -286,7 +297,7 @@ describe('StructuredLogger', () => {
     it('should include ISO 8601 timestamp in log entries', () => {
       logger.info('Test message');
 
-      const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged.timestamp).toBeDefined();
       expect(logged.timestamp).toMatch(
@@ -299,7 +310,7 @@ describe('StructuredLogger', () => {
       logger.info('Test message');
       const after = new Date().toISOString();
 
-      const logged = JSON.parse(consoleInfoSpy.mock.calls[0][0] as string);
+      const logged = JSON.parse(consoleErrorSpy.mock.calls[0][0] as string);
 
       expect(logged.timestamp >= before).toBe(true);
       expect(logged.timestamp <= after).toBe(true);

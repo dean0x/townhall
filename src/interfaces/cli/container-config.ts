@@ -91,9 +91,15 @@ import { HashResolver } from '../../infrastructure/storage/HashResolver';
 import { ObjectStorage } from '../../infrastructure/storage/ObjectStorage';
 import { SystemTimestampService } from '../../infrastructure/time/SystemTimestampService';
 
-export function configureContainer(): typeof container {
+export function configureContainer(
+  options: { readonly debug?: boolean } = {}
+): typeof container {
   container.register(Tokens.Logger.symbol, {
-    useFactory: () => new StructuredLogger({ component: 'townhall-cli' }),
+    useFactory: () =>
+      new StructuredLogger(
+        { component: 'townhall-cli' },
+        options.debug ? 'debug' : 'warn'
+      ),
   });
 
   const registry = createSimulationTypeRegistry();

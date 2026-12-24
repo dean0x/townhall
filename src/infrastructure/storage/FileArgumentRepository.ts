@@ -21,6 +21,7 @@ import {
   type ArgumentId,
   ArgumentIdGenerator,
   Concession,
+  type CreateArgumentParams,
   parseArgumentType,
   Rebuttal,
   VALID_CONCESSION_TYPES,
@@ -357,10 +358,11 @@ export class FileArgumentRepository implements IArgumentRepository {
     };
 
     for (const arg of referencingResult.value) {
-      // Check if it's a rebuttal or concession based on type
-      // For simplicity, treating all as rebuttals for now
-      // In a real implementation, we'd check the argument type
-      relationships.rebuttals.push(arg.id);
+      if (arg instanceof Rebuttal) {
+        relationships.rebuttals.push(arg.id);
+      } else if (arg instanceof Concession) {
+        relationships.concessions.push(arg.id);
+      }
     }
 
     return ok(relationships);
@@ -379,11 +381,21 @@ export class FileArgumentRepository implements IArgumentRepository {
   }
 
   /**
-   * Creates an Argument from Zod-validated storage data
+   * Validates the fields that each stored argument has
    * ARCHITECTURE: Domain validation after Zod schema validation
    * Rationale: Zod validates shape, domain validators ensure semantic correctness
    */
-  private deserializeBaseArgument(data: ArgumentData): Result<Argument, Error> {
+  private parseBaseFields(
+    data: ArgumentData
+  ): Result<CreateArgumentParams, Error> {
+    // Keep the stored ID. The content of an old reply does not give the same ID.
+    const idResult = ArgumentIdGenerator.fromHash(data.id);
+    if (idResult.isErr()) {
+      return err(
+        new Error(`Invalid id '${data.id}' - ${idResult.error.message}`)
+      );
+    }
+
     // Domain validation: Validate ArgumentType matches domain enum
     const typeResult = parseArgumentType(data.type);
     if (typeResult.isErr()) {
@@ -416,17 +428,22 @@ export class FileArgumentRepository implements IArgumentRepository {
 
     // SAFETY: Cast is safe because Zod validated the structure at runtime
     // exactOptionalPropertyTypes causes inference mismatch but runtime shape is correct
-    return Argument.create(
-      {
-        agentId: data.agentId as AgentId,
-        type: typeResult.value,
-        content: data.content as unknown as ArgumentContent,
-        simulationId: simIdResult.value,
-        timestamp: timestampResult.value,
-        sequenceNumber: data.metadata.sequenceNumber,
-        citationIds: data.citationIds || [],
-      },
-      this.cryptoService
+    return ok({
+      id: idResult.value,
+      agentId: data.agentId as AgentId,
+      type: typeResult.value,
+      content: data.content as unknown as ArgumentContent,
+      simulationId: simIdResult.value,
+      timestamp: timestampResult.value,
+      sequenceNumber: data.metadata.sequenceNumber,
+      citationIds: data.citationIds || [],
+    });
+  }
+
+  /** Creates an Argument from Zod-validated storage data */
+  private deserializeBaseArgument(data: ArgumentData): Result<Argument, Error> {
+    return this.parseBaseFields(data).andThen((base) =>
+      Argument.create(base, this.cryptoService)
     );
   }
 
@@ -436,34 +453,9 @@ export class FileArgumentRepository implements IArgumentRepository {
    * Rationale: Zod validates shape, domain validators ensure semantic correctness
    */
   private deserializeRebuttal(data: ArgumentData): Result<Rebuttal, Error> {
-    // Domain validation: Validate ArgumentType matches domain enum
-    const typeResult = parseArgumentType(data.type);
-    if (typeResult.isErr()) {
-      return err(
-        new Error(
-          `Invalid argument type '${data.type}' - ${typeResult.error.message}`
-        )
-      );
-    }
-
-    // Domain validation: Validate SimulationId format
-    const simIdResult = SimulationIdGenerator.fromHash(data.simulationId);
-    if (simIdResult.isErr()) {
-      return err(
-        new Error(
-          `Invalid simulationId '${data.simulationId}' - ${simIdResult.error.message}`
-        )
-      );
-    }
-
-    // Domain validation: Validate Timestamp format
-    const timestampResult = TimestampGenerator.fromString(data.timestamp);
-    if (timestampResult.isErr()) {
-      return err(
-        new Error(
-          `Invalid timestamp '${data.timestamp}' - ${timestampResult.error.message}`
-        )
-      );
+    const baseResult = this.parseBaseFields(data);
+    if (baseResult.isErr()) {
+      return err(baseResult.error);
     }
 
     // Domain validation: Validate targetArgumentId (required for rebuttals)
@@ -493,18 +485,12 @@ export class FileArgumentRepository implements IArgumentRepository {
       );
     }
 
-    // SAFETY: Cast is safe because Zod validated the structure at runtime
     return Rebuttal.create(
       {
-        agentId: data.agentId as AgentId,
-        type: typeResult.value,
-        content: data.content as unknown as ArgumentContent,
-        simulationId: simIdResult.value,
-        timestamp: timestampResult.value,
+        ...baseResult.value,
         targetArgumentId: targetIdResult.value,
         rebuttalType:
           data.rebuttalType as (typeof VALID_REBUTTAL_TYPES)[number],
-        citationIds: data.citationIds || [],
       },
       this.cryptoService
     );
@@ -516,34 +502,9 @@ export class FileArgumentRepository implements IArgumentRepository {
    * Rationale: Zod validates shape, domain validators ensure semantic correctness
    */
   private deserializeConcession(data: ArgumentData): Result<Concession, Error> {
-    // Domain validation: Validate ArgumentType matches domain enum
-    const typeResult = parseArgumentType(data.type);
-    if (typeResult.isErr()) {
-      return err(
-        new Error(
-          `Invalid argument type '${data.type}' - ${typeResult.error.message}`
-        )
-      );
-    }
-
-    // Domain validation: Validate SimulationId format
-    const simIdResult = SimulationIdGenerator.fromHash(data.simulationId);
-    if (simIdResult.isErr()) {
-      return err(
-        new Error(
-          `Invalid simulationId '${data.simulationId}' - ${simIdResult.error.message}`
-        )
-      );
-    }
-
-    // Domain validation: Validate Timestamp format
-    const timestampResult = TimestampGenerator.fromString(data.timestamp);
-    if (timestampResult.isErr()) {
-      return err(
-        new Error(
-          `Invalid timestamp '${data.timestamp}' - ${timestampResult.error.message}`
-        )
-      );
+    const baseResult = this.parseBaseFields(data);
+    if (baseResult.isErr()) {
+      return err(baseResult.error);
     }
 
     // Domain validation: Validate targetArgumentId (required for concessions)
@@ -573,16 +534,10 @@ export class FileArgumentRepository implements IArgumentRepository {
       );
     }
 
-    // SAFETY: Cast is safe because Zod validated the structure at runtime
     const params = {
-      agentId: data.agentId as AgentId,
-      type: typeResult.value,
-      content: data.content as unknown as ArgumentContent,
-      simulationId: simIdResult.value,
-      timestamp: timestampResult.value,
+      ...baseResult.value,
       targetArgumentId: targetIdResult.value,
       concessionType: data.concessionType as 'full' | 'partial' | 'conditional',
-      citationIds: data.citationIds || [],
       ...(data.conditions !== undefined && { conditions: data.conditions }),
       ...(data.explanation !== undefined && { explanation: data.explanation }),
     };

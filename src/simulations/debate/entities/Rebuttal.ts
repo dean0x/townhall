@@ -109,7 +109,9 @@ export class Rebuttal extends Argument {
       rebuttalType: params.rebuttalType,
     });
 
-    const id = ArgumentIdGenerator.fromContent(contentString, cryptoService);
+    const id =
+      params.id ??
+      ArgumentIdGenerator.fromContent(contentString, cryptoService);
 
     const metadata = {
       hash: id,

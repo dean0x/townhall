@@ -117,7 +117,8 @@ export class TownhallCLI {
     this.program
       .name('townhall')
       .description('Git-inspired CLI for structured agent simulations')
-      .version(CLI_VERSION);
+      .version(CLI_VERSION)
+      .option('--debug', 'Print debug log lines to stderr');
 
     // Register all commands (using Result types)
     const initCommand = new InitCommand(this.commandBus, this.context);

@@ -109,6 +109,7 @@ export class GetArgumentChainHandler
     const relationships = relationshipsResult.value;
     const childIds = [
       ...(relationships.rebuttals || []),
+      ...(relationships.concessions || []),
       ...(relationships.supports || []),
     ];
 

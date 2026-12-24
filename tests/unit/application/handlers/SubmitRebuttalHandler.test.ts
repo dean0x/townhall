@@ -48,6 +48,7 @@ describe('SubmitRebuttalHandler', () => {
 
     mockArgumentRepo = {
       save: vi.fn(),
+      saveRebuttal: vi.fn(),
       findById: vi.fn(),
       findBySimulation: vi.fn(),
       exists: vi.fn(),
@@ -155,7 +156,7 @@ describe('SubmitRebuttalHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveRebuttal).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -168,7 +169,7 @@ describe('SubmitRebuttalHandler', () => {
         expect(result.value.rebuttalType).toBe('logical');
         expect(result.value.timestamp).toBeDefined();
       }
-      expect(mockArgumentRepo.save).toHaveBeenCalled();
+      expect(mockArgumentRepo.saveRebuttal).toHaveBeenCalled();
       expect(mockSimulationRepo.save).toHaveBeenCalled();
     });
 
@@ -240,7 +241,7 @@ describe('SubmitRebuttalHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveRebuttal).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -312,7 +313,7 @@ describe('SubmitRebuttalHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveRebuttal).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -753,7 +754,7 @@ describe('SubmitRebuttalHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(
+      vi.mocked(mockArgumentRepo.saveRebuttal).mockResolvedValue(
         err(new StorageError('Storage failed', 'write'))
       );
 
@@ -822,7 +823,7 @@ describe('SubmitRebuttalHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveRebuttal).mockResolvedValue(ok(undefined));
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(
         err(new StorageError('Storage failed', 'write'))
       );

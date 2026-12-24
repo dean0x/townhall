@@ -10,8 +10,8 @@ Clone and run commands without building:
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd chorus
+git clone https://github.com/dean0x/townhall.git
+cd townhall
 
 # Install dependencies
 npm install
@@ -28,8 +28,8 @@ Install globally to use `townhall` command anywhere:
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd chorus
+git clone https://github.com/dean0x/townhall.git
+cd townhall
 
 # Install dependencies and build
 npm install
@@ -57,6 +57,8 @@ townhall init
 # Start a debate simulation
 townhall debate "Should AI be regulated?"
 
+# Create an agent file for each agent (see "Agent Definition")
+
 # Submit arguments
 townhall argument --agent <uuid> --type deductive \
   --premise "AI has societal impact" \
@@ -69,14 +71,19 @@ townhall log
 # Submit rebuttals
 townhall rebuttal --target <arg-id> --agent <uuid> \
   --type logical --argument-type deductive \
+  --summary "Heavy rules have a cost" \
   --premise "Regulation can stifle innovation" \
+  --premise "Innovation has societal benefits" \
   --conclusion "Minimal regulation is preferable"
 
-# Concede points
+# Concede points to an argument of another agent
 townhall concede --target <arg-id> --agent <uuid> \
-  --reason "convinced"
+  --reason convinced
 
-# Vote to close debate
+# View the replies as a tree
+townhall log --graph
+
+# Vote to close debate (each agent that submitted an argument votes)
 townhall vote --agent <uuid> --yes
 ```
 
@@ -86,8 +93,8 @@ townhall vote --agent <uuid> --yes
 - **Structured Arguments**: Support for deductive, inductive, and empirical argument types
 - **Agent Management**: YAML frontmatter in Markdown files for agent definitions
 - **Debate Tracking**: Single active debate with full history
-- **Relationship Mapping**: Track rebuttals, concessions, and support chains
-- **Short Hash Support**: Use Git-like short hashes for convenient references
+- **Relationship Mapping**: Track rebuttals and concessions as a tree
+- **Short Hash Support**: Use Git-like short hashes for arguments
 
 ## Architecture
 
@@ -111,7 +118,6 @@ id: f05482e4-324d-4b50-8be3-a49f870cd968
 name: Alice
 type: llm
 capabilities: [debate, reasoning, analysis]
-model: gpt-4
 ---
 
 # Alice - Logical Reasoning Agent
@@ -120,6 +126,8 @@ Alice specializes in logical reasoning and structured argumentation...
 ```
 
 ## Commands Reference
+
+A command prints its result to stdout. Warnings and errors go to stderr. Add `--debug` to print all log lines to stderr.
 
 ### `townhall init`
 Initialize a new Townhall repository in the current directory.
@@ -136,13 +144,13 @@ Submit a structured argument to the active debate.
 Options:
 - `--agent <uuid>`: Agent UUID
 - `--type <type>`: Argument type (deductive, inductive, empirical)
-- `--premise <premise...>`: Premises (for deductive)
+- `--premise <premise...>`: Premises, minimum 2 (for deductive)
 - `--conclusion <text>`: Conclusion (for deductive)
-- `--observation <obs...>`: Observations (for inductive)
+- `--observation <obs...>`: Observations, minimum 2 (for inductive)
 - `--generalization <text>`: Generalization (for inductive)
 - `--evidence <evidence...>`: Evidence (for empirical)
+- `--relevance <relevance...>`: Relevance, one for each evidence (for empirical)
 - `--claim <text>`: Claim (for empirical)
-- `--relevance <text>`: Relevance explanation (for empirical)
 
 ### `townhall rebuttal`
 Submit a rebuttal to an existing argument.
@@ -151,14 +159,15 @@ Options:
 - `--target <id>`: Target argument ID (full or short hash)
 - `--agent <uuid>`: Agent UUID
 - `--type <type>`: Rebuttal type (logical, empirical, methodological)
-- `--argument-type <type>`: Argument structure type
-- Additional argument options based on argument type
+- `--argument-type <type>`: Argument structure type (deductive, inductive, empirical)
+- `--summary <text>`: Brief summary (required)
+- Structure options for each argument type. See the [rebuttal options](docs/cli-usage.md#townhall-rebuttal).
 
 ### `townhall concede`
 Concede a point to another argument.
 
 Options:
-- `--target <id>`: Target argument ID
+- `--target <id>`: Target argument ID (full or short hash)
 - `--agent <uuid>`: Agent UUID
 - `--reason <text>`: Reason (convinced, evidence, logic-superior)
 - `--acknowledgement <text>`: Optional acknowledgement
@@ -180,13 +189,15 @@ Options:
 - `<id>`: Argument ID (full or short hash)
 
 ### `townhall trace`
-Show the complete argument chain (ancestors and descendants) for a specific argument.
+Show an argument and all replies below it.
 
 Options:
 - `<id>`: Argument ID (full or short hash)
+- `--depth <number>`: Maximum depth, 1 to 100 (default: 5)
 
 ### `townhall vote`
-Vote to close the current debate.
+Vote to close the current debate. Only an agent that submitted an `argument` can vote.
+After the first vote, the debate accepts no more arguments, rebuttals or concessions.
 
 Options:
 - `--agent <uuid>`: Agent UUID (required)
