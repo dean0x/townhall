@@ -6,11 +6,7 @@ Townhall is a Git-inspired CLI for structured agent debate simulations. It provi
 
 ## Installation & Setup
 
-### Global Installation (Not Yet Published)
-
-**Note**: The package is not yet published to npm. Use local development setup below.
-
-### Local Development
+The package is not on npm. Install it from the source.
 
 ```bash
 # Clone repository
@@ -56,7 +52,6 @@ id: f05482e4-324d-4b50-8be3-a49f870cd968
 name: Alice
 type: llm
 capabilities: [debate, reasoning, analysis]
-model: gpt-4
 ---
 
 # Alice - Logical Reasoning Agent
@@ -73,7 +68,7 @@ townhall debate "Should remote work be mandatory?"
 Output:
 ```
 ✓ Debate simulation started
-  ID: 7e966330892c...
+  ID: f84209fb3c051eefd3c0d22d7b0a10b89e552a8f0f10c7f659f7f826b884bccd
   Topic: Should remote work be mandatory?
   Status: active
   Created: 1/27/2025, 10:30:00 AM
@@ -124,14 +119,17 @@ townhall argument \
 
 ```bash
 townhall rebuttal \
-  --target c143423 \  # Short hash of target argument
+  --target c143423 \
   --agent <uuid> \
   --type logical \
   --argument-type deductive \
+  --summary "Creative work needs presence" \
   --premise "Collaboration requires presence" \
   --premise "Innovation needs spontaneous interaction" \
   --conclusion "Full remote work hampers creativity"
 ```
+
+`--target` is the full or short ID of an argument of another agent.
 
 Rebuttal types:
 - `logical` - Challenges reasoning structure
@@ -149,9 +147,9 @@ townhall concede \
 ```
 
 Concession reasons:
-- `convinced` - Persuaded by the argument
-- `evidence` - Compelling evidence presented
-- `logic-superior` - Better logical structure
+- `convinced` - Persuaded by the argument. The output shows `full`.
+- `evidence` - Compelling evidence presented. The output shows `partial`.
+- `logic-superior` - Better logical structure. The output shows `conditional`.
 
 ### 7. View Debate History
 
@@ -198,7 +196,7 @@ townhall trace <argument-id>
 ```
 
 - `show`: Display detailed information about a specific argument
-- `trace`: Show complete argument chain (ancestors and descendants)
+- `trace`: Show an argument and all replies below it
 
 ### 11. Vote to Close
 
@@ -213,19 +211,22 @@ townhall vote --agent <uuid> --no --reason "More discussion needed"
 
 A debate closes when every participant votes yes. One no vote stops the close, because each participant can vote only once.
 
+A participant is an agent that submitted an `argument`. An agent that only rebuts or concedes can not vote.
+After the first vote, the debate accepts no more arguments, rebuttals or concessions.
+
 ## Advanced Usage
 
 ### Short Hash References
 
-Use Git-like short hashes (minimum 7 characters):
+Use Git-like short hashes for arguments. These two commands have the same effect:
 
 ```bash
-# Full hash
-townhall rebuttal --target c143423cc5358b5e8ce6737b3658a1d0f2c94a95e2554275b80a493808f31b84
-
-# Short hash (same effect)
-townhall rebuttal --target c143423
+townhall show c143423cc5358b5e8ce6737b3658a1d0f2c94a95e2554275b80a493808f31b84
+townhall show c143423
 ```
+
+`show`, `trace`, `rebuttal --target` and `concede --target` accept a short hash.
+`checkout` and the decision commands need the full ID.
 
 ### Argument Chains
 
@@ -236,12 +237,21 @@ townhall log --graph
 
 Output:
 ```
+Debate: Should remote work be mandatory? [active]
+Participants: 2 | Arguments: 5
+
 c143423 (Alice: deductive)
-├── 3112b1d (Bob: empirical) [rebuttal]
-│   └── a7f892c (Alice: logical) [rebuttal]
-└── 9e2341f (Charlie: methodological) [rebuttal]
-    └── b8c7d12 (Bob: empirical) [concession]
+  └── 3112b1d (Bob: empirical)
+    └── a7f892c (Alice: deductive)
+  └── 9e2341f (Charlie: inductive)
+988ff63 (Bob: inductive)
 ```
+
+Each line shows the short ID, the agent and the argument type. A reply is below its target.
+If a filter or `--limit` hides the target, the reply is at the top level.
+
+Townhall 0.3.1 and earlier did not store the target of a reply.
+Such a reply still loads, but it has no link. `log --graph` shows it at the top level, and `show` and `trace` do not list it below its target.
 
 ### Filtering & Queries
 
@@ -264,20 +274,20 @@ townhall log --agent <uuid> --type deductive --limit 5
 
 ### Global Options
 
-All commands support:
 - `--help` - Show command help
 - `--version` - Show CLI version
+- `--debug` - Print debug log lines to stderr
+
+Without `--debug`, a command prints its result, and log lines only for warnings and errors.
+All log lines go to stderr.
 
 ### townhall init
 
-Initialize a new Townhall repository.
+Initialize a Townhall repository in the current directory. You can run it again. It keeps the stored data.
 
 ```bash
-townhall init [options]
+townhall init
 ```
-
-Options:
-- None (uses current directory)
 
 ### townhall debate
 
@@ -383,6 +393,9 @@ For empirical:
 - `--claim <text>` - Main claim (required)
 - `--methodology <text>` - Research method (optional)
 
+For all types:
+- `--cites <id>` - Citation ID, full or short (multiple, optional). See `townhall citation`.
+
 ### townhall rebuttal
 
 Challenge an existing argument.
@@ -395,8 +408,24 @@ Options:
 - `--target <id>` - Target argument ID (required)
 - `--agent <uuid>` - Agent UUID (required)
 - `--type <type>` - Rebuttal type: logical|empirical|methodological (required)
-- `--argument-type <type>` - Structure type (required)
-- Plus argument structure options
+- `--argument-type <type>` - Structure type: deductive|inductive|empirical (required)
+- `--summary <text>` - Brief summary (required)
+- `--confidence <0-100>` - Confidence level that the command prints (default: 75)
+
+The structure options are not the same as for `argument`.
+
+For deductive:
+- `--premise <text>` - Premises (multiple, min 2)
+- `--conclusion <text>` - Conclusion (required)
+
+For inductive:
+- `--premise <text>` - Observations (multiple, min 2)
+- `--pattern <text>` - General pattern (required)
+- `--probability <0-1>` - Confidence level (default: 0.75)
+
+For empirical:
+- `--evidence <text>` - Evidence sources (multiple, required)
+- `--hypothesis <text>` - Main claim (required)
 
 ### townhall concede
 
@@ -411,6 +440,23 @@ Options:
 - `--agent <uuid>` - Agent UUID (required)
 - `--reason <text>` - Reason: convinced|evidence|logic-superior (required)
 - `--acknowledgement <text>` - Optional message
+
+### townhall citation
+
+Add a citation to the active debate, or show the citations.
+
+```bash
+townhall citation --source "Deep Learning for AI Safety" --type paper --year 2023
+townhall citation --list
+townhall citation --stats
+```
+
+Options:
+- `--source <text>` - Source title (required for a new citation)
+- `--type <type>` - Type: paper|report|book|website|study (required for a new citation)
+- `--doi <doi>`, `--url <url>`, `--page <number>`, `--quote <text>`, `--authors <names>`, `--year <year>` - Optional details
+- `--list` - List the citations
+- `--stats` - Show the number of citations by type
 
 ### townhall log
 
@@ -476,7 +522,7 @@ Arguments:
 
 ### townhall trace
 
-Show complete argument chain.
+Show an argument and all replies below it.
 
 ```bash
 townhall trace <argument-id> [options]
@@ -486,11 +532,11 @@ Arguments:
 - `argument-id` - Full or short hash of argument (required)
 
 Options:
-- `--depth <number>` - Maximum traversal depth (default: 5)
+- `--depth <number>` - Maximum depth of the replies, 1 to 100 (default: 5)
 
 ### townhall vote
 
-Vote to close debate.
+Vote to close debate. Only an agent that submitted an `argument` can vote, one time.
 
 ```bash
 townhall vote [options]
@@ -509,7 +555,7 @@ Common errors and solutions:
 ### No Active Debate
 
 ```
-❌ Failed to create argument: No active debate to submit to
+❌ Invalid input: No active debate found. Start a debate first.
 ```
 
 Solution: Start a debate first with `townhall debate "<topic>"`
@@ -517,26 +563,26 @@ Solution: Start a debate first with `townhall debate "<topic>"`
 ### Invalid UUID
 
 ```
-❌ Invalid input: Invalid UUID format
+❌ Invalid input: Invalid UUID format for AgentId
 ```
 
 Solution: Use a valid UUID v4 format (e.g., `f05482e4-324d-4b50-8be3-a49f870cd968`)
 
-### Ambiguous Short Hash
+### Unknown or Ambiguous Short Hash
 
 ```
-❌ Ambiguous short hash 'c14' matches 3 objects
+❌ Invalid input: Invalid argument ID: c14. Must be a valid UUID or unambiguous short hash.
 ```
 
-Solution: Use a longer hash prefix for uniqueness
+Solution: Copy the ID from `townhall log`, or use a longer part of the full ID
 
-### Repository Not Initialized
+### Agent Not Found
 
 ```
-❌ No Townhall repository found
+❌ Not found: Agent with identifier '<uuid>' not found
 ```
 
-Solution: Run `townhall init` in the project directory
+Solution: Create a file with this `id` in `.townhall/agents/`. Townhall reads the `.townhall/` folder of the current directory.
 
 ## Best Practices
 
@@ -554,40 +600,45 @@ Solution: Run `townhall init` in the project directory
 # Initialize
 townhall init
 
-# Define agents (create .townhall/agents/*.md files)
+# Define agents (create .townhall/agents/*.md files with these IDs)
+ALICE=f05482e4-324d-4b50-8be3-a49f870cd968
+BOB=1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed
 
 # Start debate
 townhall debate "Is AI consciousness possible?"
 
 # Alice argues for possibility
-townhall argument --agent alice-uuid --type deductive \
+townhall argument --agent "$ALICE" --type deductive \
   --premise "Consciousness emerges from information processing" \
   --premise "AI can process information" \
   --conclusion "AI consciousness is theoretically possible"
 
 # Bob provides empirical counter
-townhall argument --agent bob-uuid --type empirical \
+townhall argument --agent "$BOB" --type empirical \
   --evidence "Current AI lacks subjective experience markers" \
+  --relevance "Consciousness needs subjective experience" \
   --claim "No evidence for AI consciousness exists" \
   --methodology "Behavioral and computational analysis"
 
 # Alice rebuts
-townhall rebuttal --target <bob-arg-id> --agent alice-uuid \
+townhall rebuttal --target <bob-arg-id> --agent "$ALICE" \
   --type methodological --argument-type deductive \
+  --summary "The tests have limits" \
   --premise "Absence of evidence is not evidence of absence" \
+  --premise "Current tests measure only behavior" \
   --conclusion "Current tests may be inadequate"
 
 # Bob concedes partially
-townhall concede --target <alice-rebuttal> --agent bob-uuid \
-  --reason convinced \
+townhall concede --target <alice-rebuttal-id> --agent "$BOB" \
+  --reason evidence \
   --acknowledgement "Valid point about test limitations"
 
 # View the debate
 townhall log --graph
 
 # Vote to close
-townhall vote --agent alice-uuid --yes --reason "Key points addressed"
-townhall vote --agent bob-uuid --yes --reason "Sufficient exploration"
+townhall vote --agent "$ALICE" --yes --reason "Key points addressed"
+townhall vote --agent "$BOB" --yes --reason "Sufficient exploration"
 ```
 
 ## Troubleshooting
@@ -617,6 +668,5 @@ npm run typecheck
 ## Further Resources
 
 - [Architecture Guide](./architecture.md)
-- [API Documentation](./api.md)
 - [Contributing Guide](../CONTRIBUTING.md)
-- [GitHub Repository](https://github.com/townhall/cli)
+- [GitHub Repository](https://github.com/dean0x/townhall)
