@@ -13,7 +13,10 @@ import { TownhallCLI } from './TownhallCLI';
 async function main(): Promise<void> {
   try {
     // Configure dependency injection
-    const container = configureContainer();
+    // The logger exists before Commander reads the options.
+    const container = configureContainer({
+      debug: process.argv.includes('--debug'),
+    });
 
     // Create and run CLI
     const cli = container.resolve(TownhallCLI);

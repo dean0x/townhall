@@ -40,6 +40,7 @@ describe('SubmitConcessionHandler', () => {
 
     mockArgumentRepo = {
       save: vi.fn(),
+      saveConcession: vi.fn(),
       findById: vi.fn(),
       findBySimulation: vi.fn(),
       exists: vi.fn(),
@@ -132,7 +133,9 @@ describe('SubmitConcessionHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveConcession).mockResolvedValue(
+        ok(undefined)
+      );
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -144,7 +147,7 @@ describe('SubmitConcessionHandler', () => {
         expect(result.value.reason).toBe('full');
         expect(result.value.createdAt).toBeDefined();
       }
-      expect(mockArgumentRepo.save).toHaveBeenCalled();
+      expect(mockArgumentRepo.saveConcession).toHaveBeenCalled();
       expect(mockSimulationRepo.save).toHaveBeenCalled();
     });
 
@@ -201,7 +204,9 @@ describe('SubmitConcessionHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveConcession).mockResolvedValue(
+        ok(undefined)
+      );
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -266,7 +271,9 @@ describe('SubmitConcessionHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveConcession).mockResolvedValue(
+        ok(undefined)
+      );
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(ok(undefined));
 
       const result = await handler.handle(command);
@@ -596,7 +603,7 @@ describe('SubmitConcessionHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(
+      vi.mocked(mockArgumentRepo.saveConcession).mockResolvedValue(
         err(new StorageError('Storage failed', 'write'))
       );
 
@@ -658,7 +665,9 @@ describe('SubmitConcessionHandler', () => {
         ok(targetArgument)
       );
       vi.mocked(mockAgentRepo.findById).mockResolvedValue(ok(agent));
-      vi.mocked(mockArgumentRepo.save).mockResolvedValue(ok(undefined));
+      vi.mocked(mockArgumentRepo.saveConcession).mockResolvedValue(
+        ok(undefined)
+      );
       vi.mocked(mockSimulationRepo.save).mockResolvedValue(
         err(new StorageError('Storage failed', 'write'))
       );

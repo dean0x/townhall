@@ -63,6 +63,8 @@ export interface ArgumentMetadata {
 }
 
 export interface CreateArgumentParams {
+  /** The stored ID, for an argument from storage. Without it, the content gives the ID. */
+  readonly id?: ArgumentId;
   readonly agentId: AgentId;
   readonly type: ArgumentType;
   readonly content: ArgumentContent;
@@ -127,7 +129,9 @@ export class Argument implements IAction<ArgumentId> {
       timestamp: params.timestamp,
     });
 
-    const id = ArgumentIdGenerator.fromContent(contentString, cryptoService);
+    const id =
+      params.id ??
+      ArgumentIdGenerator.fromContent(contentString, cryptoService);
 
     const metadata: ArgumentMetadata = {
       hash: id,

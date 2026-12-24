@@ -33,7 +33,7 @@ export class ShowCommand extends BaseCommand {
   protected setupOptions(command: Command): void {
     command.argument(
       '<argument-id>',
-      'Full argument ID (64-char hash) to display'
+      'Argument ID (full hash or short hash) to display'
     );
   }
 

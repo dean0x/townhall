@@ -217,9 +217,13 @@ export class LogCommand extends BaseCommand {
       }
     });
 
-    // Find root arguments (those not referenced by others)
+    // Find root arguments. A filter or a limit can hide the target of a reply.
+    // Then show the reply as a root.
+    const shownIds = new Set(history.arguments.map((arg) => arg.id));
     const referencedIds = new Set<string>(
-      history.relationships?.map((r) => r.fromId) || []
+      history.relationships
+        ?.filter((r) => shownIds.has(r.toId))
+        .map((r) => r.fromId) || []
     );
     const rootArguments = history.arguments.filter(
       (arg) => !referencedIds.has(arg.id)

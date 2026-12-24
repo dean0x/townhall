@@ -24,11 +24,22 @@ interface LogEntry {
   };
 }
 
+const LEVEL_ORDER: Readonly<Record<LogLevel, number>> = {
+  debug: 0,
+  info: 1,
+  warn: 2,
+  error: 3,
+};
+
 @injectable()
 export class StructuredLogger implements ILogger {
   private readonly baseContext: LogContext;
 
-  constructor(baseContext: LogContext = {}) {
+  /** Write the lines at minLevel or above to stderr. stdout holds only results. */
+  constructor(
+    baseContext: LogContext = {},
+    private readonly minLevel: LogLevel = 'debug'
+  ) {
     this.baseContext = baseContext;
   }
 
@@ -91,10 +102,15 @@ export class StructuredLogger implements ILogger {
   }
 
   public child(context: LogContext): ILogger {
-    return new StructuredLogger({ ...this.baseContext, ...context });
+    return new StructuredLogger(
+      { ...this.baseContext, ...context },
+      this.minLevel
+    );
   }
 
   private log(level: LogLevel, message: string, context?: LogContext): void {
+    if (LEVEL_ORDER[level] < LEVEL_ORDER[this.minLevel]) return;
+
     const timestamp = new Date().toISOString();
     const mergedContext = { ...this.baseContext, ...context };
     const entry: LogEntry = {
@@ -104,22 +120,6 @@ export class StructuredLogger implements ILogger {
       ...(Object.keys(mergedContext).length > 0 && { context: mergedContext }),
     };
 
-    const output = escapeControlChars(JSON.stringify(entry));
-
-    // Route to appropriate console method based on level
-    switch (level) {
-      case 'debug':
-        console.debug(output);
-        break;
-      case 'info':
-        console.info(output);
-        break;
-      case 'warn':
-        console.warn(output);
-        break;
-      case 'error':
-        console.error(output);
-        break;
-    }
+    console.error(escapeControlChars(JSON.stringify(entry)));
   }
 }

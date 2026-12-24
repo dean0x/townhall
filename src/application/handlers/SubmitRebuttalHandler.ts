@@ -185,7 +185,7 @@ export class SubmitRebuttalHandler
     }
 
     // Save rebuttal
-    const saveResult = await this.argumentRepo.save(rebuttal);
+    const saveResult = await this.argumentRepo.saveRebuttal(rebuttal);
     if (saveResult.isErr()) {
       return err(saveResult.error);
     }

@@ -34,20 +34,10 @@ export class GetArgumentHandler
   public async handle(
     query: GetArgumentQuery
   ): Promise<Result<GetArgumentResult, NotFoundError>> {
-    // LIMITATION: Currently only supports full hash lookup
-    // TODO(future): Implement short hash resolution via repository.findByShortHash()
-    // For now, treat string input as full hash - short hashes will return NotFoundError
-    let argumentId: ArgumentId;
-    if (typeof query.argumentId === 'string') {
-      argumentId = query.argumentId as ArgumentId;
-    } else {
-      argumentId = query.argumentId;
-    }
-
     // Retrieve argument
-    const argumentResult = await this.argumentRepo.findById(argumentId);
+    const argumentResult = await this.argumentRepo.findById(query.argumentId);
     if (argumentResult.isErr()) {
-      return err(new NotFoundError('Argument', argumentId));
+      return err(new NotFoundError('Argument', query.argumentId));
     }
 
     const argument = argumentResult.value;
@@ -59,8 +49,10 @@ export class GetArgumentHandler
 
     // Add relationships if requested
     if (query.includeRelationships) {
-      const relationshipsResult =
-        await this.argumentRepo.findRelationships(argumentId);
+      // The query can hold a short ID. Relationships need the full ID.
+      const relationshipsResult = await this.argumentRepo.findRelationships(
+        argument.id
+      );
       if (relationshipsResult.isOk()) {
         return ok({
           argument,

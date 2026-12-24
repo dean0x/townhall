@@ -140,7 +140,7 @@ export class SubmitConcessionHandler
     const concession = concessionResult.value;
 
     // Save concession
-    const saveResult = await this.argumentRepo.save(concession);
+    const saveResult = await this.argumentRepo.saveConcession(concession);
     if (saveResult.isErr()) {
       return err(saveResult.error);
     }
