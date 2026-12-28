@@ -47,9 +47,7 @@ export interface EmpiricalStructure {
 }
 
 export type ArgumentStructure =
-  | DeductiveStructure
-  | InductiveStructure
-  | EmpiricalStructure;
+  DeductiveStructure | InductiveStructure | EmpiricalStructure;
 
 export interface ArgumentContent {
   readonly text: string;

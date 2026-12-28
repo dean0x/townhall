@@ -6,8 +6,7 @@ import type { SimulationId } from '../value-objects/SimulationId';
 type LookupError = NotFoundError | StorageError;
 
 export type SimulationCatalogEntry =
-  | SimulationSummary
-  | { readonly id: string; readonly error: LookupError };
+  SimulationSummary | { readonly id: string; readonly error: LookupError };
 
 /** Read summaries and select the active simulation across all types. */
 export interface ISimulationCatalog {

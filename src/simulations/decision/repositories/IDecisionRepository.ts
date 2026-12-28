@@ -12,9 +12,7 @@ import type { DecisionSimulationConfig } from '../DecisionSimulationConfig';
 import type { DecisionStatus } from '../value-objects/DecisionStatus';
 
 type DecisionLookupError =
-  | NotFoundError
-  | StorageError
-  | SimulationTypeMismatchError;
+  NotFoundError | StorageError | SimulationTypeMismatchError;
 
 export interface IDecisionRepository
   extends ISimulationRepository<
